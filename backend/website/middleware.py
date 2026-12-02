@@ -6,6 +6,7 @@ from .geo_utils import (
     get_ip_location,
     parse_device_info,
 )
+from .traffic_utils import classify_page_traffic
 
 logger = logging.getLogger(__name__)
 
@@ -50,8 +51,11 @@ class VisitorTrackingMiddleware:
             user_agent = request.META.get('HTTP_USER_AGENT', '')
             visitor_hash = generate_visitor_hash(ip, user_agent, session_key)
             visit_hash = generate_visit_hash(visitor_hash, path)
+            traffic_scope, calculator_module = classify_page_traffic(path)
             request.current_visitor_hash = visitor_hash
             request.current_visit_hash = visit_hash
+            request.current_traffic_scope = traffic_scope
+            request.current_calculator_module = calculator_module
 
         response = self.get_response(request)
 
@@ -79,6 +83,9 @@ class VisitorTrackingMiddleware:
         session_key = getattr(request.session, 'session_key', '') or ''
         user_agent = request.META.get('HTTP_USER_AGENT', '')
         referer = request.META.get('HTTP_REFERER', '')[:500]
+        traffic_scope, calculator_module = classify_page_traffic(path)
+        req_user = getattr(request, 'user', None)
+        user = req_user if req_user and req_user.is_authenticated else None
 
         loc = get_ip_location(ip)
         dev = parse_device_info(user_agent)
@@ -86,10 +93,13 @@ class VisitorTrackingMiddleware:
         VisitorCount.objects.create(
             visitor_hash=visitor_hash,
             visit_hash=visit_hash,
+            user=user,
             ip_address=ip or None,
             session_key=session_key or None,
             page_url=path[:255],
             referer=referer,
+            traffic_scope=traffic_scope,
+            calculator_module=calculator_module,
             country=loc.get('country', '')[:100],
             country_code=loc.get('country_code', '')[:10],
             city=loc.get('city', '')[:100],

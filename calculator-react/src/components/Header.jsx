@@ -18,6 +18,7 @@ import {
   LogIn,
   HelpCircle
 } from 'lucide-react';
+import { trackCalculatorApply } from '../utils/visitorTracker';
 
 export default function Header({ 
   activePage, 
@@ -182,6 +183,11 @@ export default function Header({
   };
 
   const handleActionClick = (actionName) => {
+    trackCalculatorApply(actionName, {
+      module_slug: activePage,
+      sub_tool: activeSubTool && activeSubTool !== 'hub' ? activeSubTool : '',
+      source: 'header',
+    });
     if (onHeaderAction) {
       onHeaderAction(actionName);
     } else {

@@ -5,6 +5,8 @@ from django.utils import timezone
 from rest_framework import viewsets, mixins, status, filters
 from rest_framework.response import Response
 from rest_framework.decorators import action, api_view, permission_classes, authentication_classes
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser
 from rest_framework.authtoken.models import Token
 from django.contrib.auth import authenticate
@@ -33,6 +35,7 @@ from .models import (
     PaintProduct,
     UserProfile,
     VisitorCount,
+    CalculatorActivityLog,
     UserCoatingSystem,
     QualityTestItem,
 )
@@ -60,10 +63,28 @@ from .serializers import (
     UserRegistrationSerializer,
     UserProfileUpdateSerializer,
     VisitorCountSerializer,
+    CalculatorActivityLogSerializer,
     UserCoatingSystemSerializer,
     QualityTestItemSerializer,
+    resolve_user_tier,
+)
+from .traffic_utils import (
+    CANONICAL_CALCULATOR_MODULES,
+    TRAFFIC_SCOPE_CALCULATOR,
+    TRAFFIC_SCOPE_WEBSITE,
+    classify_page_traffic,
+    normalize_calculator_module,
+    resolve_traffic_classification,
 )
 from . import calculator_engine
+from coating_calculator.models import CalculatorLog as CoatingCalculatorLog
+from unit_rate_estimation.models import UnitRateRecord
+from manpower_estimation.models import ManpowerRecord
+from blaster_qualification.models import BlasterRecord
+from painter_qualification.models import PainterRecord
+from specification_reading.models import SpecificationRecord
+from coating_procedure.models import ProcedureRecord
+from inspection_reporting.models import InspectionRecord
 
 
 def get_client_ip(request):
@@ -71,7 +92,47 @@ def get_client_ip(request):
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
     if x_forwarded_for:
         return x_forwarded_for.split(',')[0].strip()
+    x_real_ip = request.META.get('HTTP_X_REAL_IP')
+    if x_real_ip:
+        return x_real_ip.strip()
     return request.META.get('REMOTE_ADDR')
+
+
+def _parse_json_payload(request):
+    """Parse request body as a dict, supporting JSON and sendBeacon text payloads."""
+    data = request.data
+    if not data and request.body:
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def _resolve_optional_user(request):
+    """
+    Resolve an authenticated User from DRF TokenAuthentication or Django session
+    without rejecting anonymous or invalid-token requests.
+    """
+    try:
+        auth_result = TokenAuthentication().authenticate(request)
+        if auth_result:
+            token_user, _ = auth_result
+            if token_user and token_user.is_authenticated:
+                return token_user
+    except Exception:
+        pass
+
+    django_request = getattr(request, '_request', request)
+    session_user = getattr(django_request, 'user', None)
+    if session_user and session_user.is_authenticated:
+        return session_user
+
+    req_user = getattr(request, 'user', None)
+    if req_user and req_user.is_authenticated:
+        return req_user
+
+    return None
 
 
 def verify_google_credential(credential_str):
@@ -947,6 +1008,57 @@ class QualityTestItemViewSet(viewsets.ModelViewSet):
         serializer.save(user=user)
 
 
+def _apply_scope_filter(qs, scope_param):
+    """Filter VisitorCount queryset by traffic_scope ('website', 'calculator', or 'all')."""
+    scope = (scope_param or TRAFFIC_SCOPE_WEBSITE).strip().lower()
+    if scope in (TRAFFIC_SCOPE_WEBSITE, TRAFFIC_SCOPE_CALCULATOR):
+        return qs.filter(traffic_scope=scope)
+    if scope == 'all':
+        return qs
+    return qs.filter(traffic_scope=TRAFFIC_SCOPE_WEBSITE)
+
+
+def _apply_date_filter(qs, field_name, date_from, date_to):
+    """Apply optional inclusive YYYY-MM-DD date range bounds to a datetime field."""
+    if date_from:
+        qs = qs.filter(**{f'{field_name}__date__gte': date_from})
+    if date_to:
+        qs = qs.filter(**{f'{field_name}__date__lte': date_to})
+    return qs
+
+
+def _apply_user_tier_filter(qs, user_tier):
+    """Filter any queryset with a nullable `user` FK by 'guest', 'free', or 'pro'."""
+    tier = (user_tier or '').strip().lower()
+    if tier == 'guest':
+        return qs.filter(user__isnull=True)
+    if tier == 'pro':
+        return qs.filter(user__isnull=False, user__profile__is_pro=True)
+    if tier == 'free':
+        return qs.filter(user__isnull=False).exclude(user__profile__is_pro=True)
+    return qs
+
+
+def _format_duration_display(seconds):
+    """Format duration in seconds into a human-readable string."""
+    secs = int(seconds or 0)
+    mins = secs // 60
+    rem_secs = secs % 60
+    return f"{mins}m {rem_secs}s" if mins else f"{rem_secs}s"
+
+
+MODULAR_CALC_RUN_SOURCES = (
+    ('coating-calculator', CoatingCalculatorLog, {}),
+    ('unit-rate-estimation', UnitRateRecord, {'is_active_draft': False}),
+    ('manpower-estimation', ManpowerRecord, {'is_active_draft': False}),
+    ('blaster-qualification', BlasterRecord, {'is_active_draft': False}),
+    ('painter-qualification', PainterRecord, {'is_active_draft': False}),
+    ('specification-reading', SpecificationRecord, {'is_active_draft': False}),
+    ('coating-procedure', ProcedureRecord, {'is_active_draft': False}),
+    ('inspection-reporting', InspectionRecord, {'is_active_draft': False}),
+)
+
+
 @csrf_exempt
 @api_view(['POST'])
 @authentication_classes([])
@@ -957,21 +1069,20 @@ def api_update_visitor_duration(request):
     for a given visit_hash. Upserts visit record if not yet recorded so duration is never dropped.
     """
     try:
-        data = request.data
-        if not data and request.body:
-            import json
-            try:
-                data = json.loads(request.body.decode('utf-8'))
-            except Exception:
-                data = {}
+        data = _parse_json_payload(request)
 
-        if not isinstance(data, dict):
-            data = {}
-
-        visit_hash = (data.get('visit_hash') or request.POST.get('visit_hash') or '').strip()
-        visitor_hash = (data.get('visitor_hash') or request.POST.get('visitor_hash') or '').strip()
+        visit_hash = str(data.get('visit_hash') or request.POST.get('visit_hash') or '').strip()
+        visitor_hash = str(data.get('visitor_hash') or request.POST.get('visitor_hash') or '').strip()
         duration = data.get('duration') if data.get('duration') is not None else request.POST.get('duration')
-        page_url = (data.get('page_url') or request.POST.get('page_url') or '').strip()[:255]
+        page_url = str(data.get('page_url') or request.POST.get('page_url') or '').strip()[:255]
+        traffic_scope_hint = str(data.get('traffic_scope') or request.POST.get('traffic_scope') or '').strip()
+        calculator_module_hint = str(
+            data.get('calculator_module')
+            or data.get('module_slug')
+            or request.POST.get('calculator_module')
+            or request.POST.get('module_slug')
+            or ''
+        ).strip()
 
         if duration is None:
             return Response({'error': 'duration is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -984,6 +1095,13 @@ def api_update_visitor_duration(request):
         if duration_sec < 0:
             duration_sec = 0
 
+        traffic_scope, calculator_module = resolve_traffic_classification(
+            page_url,
+            traffic_scope_hint=traffic_scope_hint,
+            calculator_module_hint=calculator_module_hint,
+        )
+        user = _resolve_optional_user(request)
+
         # 1. Try matching hit directly by visit_hash
         hit = None
         if visit_hash:
@@ -991,11 +1109,7 @@ def api_update_visitor_duration(request):
 
         # 2. Fallback matching by session_key or IP
         session_key = getattr(request.session, 'session_key', '') or ''
-        ip = (
-            request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
-            or request.META.get('HTTP_X_REAL_IP', '').strip()
-            or request.META.get('REMOTE_ADDR', '')
-        )
+        ip = get_client_ip(request) or ''
         user_agent = request.META.get('HTTP_USER_AGENT', '')
 
         if not hit and session_key:
@@ -1004,7 +1118,7 @@ def api_update_visitor_duration(request):
         if not hit and ip and page_url:
             hit = VisitorCount.objects.filter(ip_address=ip, page_url=page_url).order_by('-visited_at').first()
 
-        # 3. Update existing hit duration
+        # 3. Update existing hit duration and backfill classification/user when empty
         if hit:
             update_fields = []
             if duration_sec > hit.duration_seconds:
@@ -1013,6 +1127,17 @@ def api_update_visitor_duration(request):
             if not hit.visitor_hash and visitor_hash:
                 hit.visitor_hash = visitor_hash
                 update_fields.append('visitor_hash')
+            if hit.user_id is None and user is not None:
+                hit.user = user
+                update_fields.append('user')
+            if not hit.traffic_scope or (
+                traffic_scope == TRAFFIC_SCOPE_CALCULATOR and hit.traffic_scope != TRAFFIC_SCOPE_CALCULATOR
+            ):
+                hit.traffic_scope = traffic_scope
+                update_fields.append('traffic_scope')
+            if not hit.calculator_module and calculator_module:
+                hit.calculator_module = calculator_module
+                update_fields.append('calculator_module')
             if update_fields:
                 update_fields.append('updated_at')
                 hit.save(update_fields=update_fields)
@@ -1020,7 +1145,9 @@ def api_update_visitor_duration(request):
                 'status': 'success',
                 'visit_hash': hit.visit_hash,
                 'visitor_hash': hit.visitor_hash,
-                'duration_seconds': hit.duration_seconds
+                'duration_seconds': hit.duration_seconds,
+                'traffic_scope': hit.traffic_scope,
+                'calculator_module': hit.calculator_module,
             }, status=status.HTTP_200_OK)
 
         # 4. Upsert new hit record if visit wasn't pre-recorded
@@ -1033,7 +1160,10 @@ def api_update_visitor_duration(request):
         hit = VisitorCount.objects.create(
             visitor_hash=computed_visitor_hash,
             visit_hash=final_hash,
+            user=user,
             page_url=page_url or '/',
+            traffic_scope=traffic_scope,
+            calculator_module=calculator_module,
             ip_address=ip or None,
             session_key=session_key or None,
             duration_seconds=duration_sec,
@@ -1051,34 +1181,90 @@ def api_update_visitor_duration(request):
             'status': 'created',
             'visit_hash': hit.visit_hash,
             'visitor_hash': hit.visitor_hash,
-            'duration_seconds': hit.duration_seconds
+            'duration_seconds': hit.duration_seconds,
+            'traffic_scope': hit.traffic_scope,
+            'calculator_module': hit.calculator_module,
         }, status=status.HTTP_200_OK)
     except Exception as ex:
         return Response({'error': str(ex)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+@csrf_exempt
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def api_track_calculator_event(request):
+    """
+    Ingestion endpoint for client-side CoatingOS / calculator interactions
+    (module_open, tool_switch, calculate, preset_apply, export, save_project, etc.).
+    """
+    data = _parse_json_payload(request)
+
+    raw_action = data.get('action_type')
+    if not isinstance(raw_action, str) or not raw_action.strip():
+        return Response({'error': 'action_type is required.'}, status=status.HTTP_400_BAD_REQUEST)
+    action_type = raw_action.strip()[:64]
+
+    metadata = data.get('metadata')
+    if metadata is None:
+        metadata = {}
+    elif not isinstance(metadata, dict):
+        return Response({'error': 'metadata must be a JSON object.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    visitor_hash = str(data.get('visitor_hash') or '').strip()[:64]
+    visit_hash = str(data.get('visit_hash') or '').strip()[:64]
+    sub_tool = str(data.get('sub_tool') or '').strip()[:120]
+    page_url = str(data.get('page_url') or '').strip()[:255]
+
+    raw_module = str(data.get('module_slug') or data.get('calculator_module') or '').strip()
+    if raw_module:
+        module_slug = normalize_calculator_module(raw_module) or raw_module.lower()[:80]
+    else:
+        _, module_slug = classify_page_traffic(page_url)
+
+    user = _resolve_optional_user(request)
+    ip_address = get_client_ip(request) or None
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+
+    entry = CalculatorActivityLog.objects.create(
+        visitor_hash=visitor_hash,
+        visit_hash=visit_hash,
+        user=user,
+        module_slug=module_slug[:80],
+        sub_tool=sub_tool,
+        action_type=action_type,
+        page_url=page_url,
+        metadata=metadata,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+    return Response(
+        {
+            'status': 'created',
+            'id': entry.id,
+            'module_slug': entry.module_slug,
+            'action_type': entry.action_type,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
 class VisitorCountViewSet(viewsets.ReadOnlyModelViewSet):
     """
     API endpoint for retrieving visitor traffic logs and aggregated analytics.
-    Supports filtering by date range (date_from, date_to), country, city, visitor hash, and search.
+    Defaults to website traffic (`scope=website`), with `scope=calculator` or `scope=all` overrides.
     """
     serializer_class = VisitorCountSerializer
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        qs = VisitorCount.objects.all().order_by('-visited_at')
+        qs = VisitorCount.objects.select_related('user', 'user__profile').order_by('-visited_at')
         params = self.request.query_params
 
-        # Filter by Date range
-        date_from = params.get('date_from')
-        if date_from:
-            qs = qs.filter(visited_at__date__gte=date_from)
+        qs = _apply_scope_filter(qs, params.get('scope'))
+        qs = _apply_date_filter(qs, 'visited_at', params.get('date_from'), params.get('date_to'))
 
-        date_to = params.get('date_to')
-        if date_to:
-            qs = qs.filter(visited_at__date__lte=date_to)
-
-        # Filter by Location
         country = params.get('country')
         if country:
             qs = qs.filter(country__iexact=country)
@@ -1087,17 +1273,14 @@ class VisitorCountViewSet(viewsets.ReadOnlyModelViewSet):
         if city:
             qs = qs.filter(city__iexact=city)
 
-        # Filter by specific Visitor Hash
         visitor_hash = params.get('visitor_hash')
         if visitor_hash:
             qs = qs.filter(visitor_hash=visitor_hash)
 
-        # Filter by Device
         device_type = params.get('device_type')
         if device_type:
             qs = qs.filter(device_type__iexact=device_type)
 
-        # General search query
         search = params.get('search')
         if search:
             qs = qs.filter(
@@ -1115,7 +1298,7 @@ class VisitorCountViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """
-        Return comprehensive visitor analytics summary for the selected period.
+        Return comprehensive visitor analytics summary for the selected period and scope.
         """
         from django.db.models import Count, Avg
 
@@ -1124,13 +1307,12 @@ class VisitorCountViewSet(viewsets.ReadOnlyModelViewSet):
         total_visits = qs.count()
         unique_visitors = qs.exclude(visitor_hash='').values('visitor_hash').distinct().count()
 
-        # Average duration for non-zero visits
-        durations = qs.filter(duration_seconds__gt=0).values_list('duration_seconds', flat=True)
-        avg_duration = round(sum(durations) / len(durations)) if durations else 0
+        avg_val = qs.filter(duration_seconds__gt=0).aggregate(avg=Avg('duration_seconds'))['avg']
+        avg_duration = round(avg_val or 0)
 
-        # Top pages
         top_pages = list(
-            qs.exclude(page_url='')
+            qs.order_by()
+            .exclude(page_url='')
             .values('page_url')
             .annotate(hits=Count('id'), avg_stay=Avg('duration_seconds'))
             .order_by('-hits')[:10]
@@ -1138,42 +1320,519 @@ class VisitorCountViewSet(viewsets.ReadOnlyModelViewSet):
         for tp in top_pages:
             tp['avg_stay'] = round(tp['avg_stay'] or 0)
 
-        # Top countries & cities
         top_locations = list(
-            qs.exclude(country__in=['', 'Unknown'])
+            qs.order_by()
+            .exclude(country__in=['', 'Unknown'])
             .values('country', 'city')
             .annotate(hits=Count('id'))
             .order_by('-hits')[:10]
         )
 
-        # Device breakdown
         device_stats = list(
-            qs.exclude(device_type='')
+            qs.order_by()
+            .exclude(device_type='')
             .values('device_type')
             .annotate(count=Count('id'))
             .order_by('-count')
         )
 
-        # Filter dropdown values
+        countries_qs = _apply_scope_filter(VisitorCount.objects.all(), request.query_params.get('scope'))
         available_countries = list(
-            VisitorCount.objects.exclude(country__in=['', 'Unknown'])
+            countries_qs.exclude(country__in=['', 'Unknown'])
             .values_list('country', flat=True)
             .distinct()
             .order_by('country')
         )
 
-        mins = avg_duration // 60
-        secs = avg_duration % 60
-        avg_duration_display = f"{mins}m {secs}s" if mins else f"{secs}s"
-
         return Response({
             'total_visits': total_visits,
             'unique_visitors': unique_visitors,
             'avg_duration_seconds': avg_duration,
-            'avg_duration_display': avg_duration_display,
+            'avg_duration_display': _format_duration_display(avg_duration),
             'top_pages': top_pages,
             'top_locations': top_locations,
             'devices': device_stats,
             'available_countries': available_countries,
+        })
+
+
+class CalculatorTrafficPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 200
+
+
+class CalculatorTrafficViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Admin-only analytics API for CoatingOS / calculator traffic, user tier breakdowns,
+    per-module metrics, and combined calculation/activity feeds.
+    """
+    serializer_class = VisitorCountSerializer
+    permission_classes = [IsAdminUser]
+    pagination_class = CalculatorTrafficPagination
+
+    def _normalized_module_param(self):
+        raw = (self.request.query_params.get('module') or '').strip()
+        if not raw:
+            return ''
+        return normalize_calculator_module(raw) or raw.lower()
+
+    def get_queryset(self):
+        params = self.request.query_params
+        qs = (
+            VisitorCount.objects
+            .filter(traffic_scope=TRAFFIC_SCOPE_CALCULATOR)
+            .select_related('user', 'user__profile')
+            .order_by('-visited_at')
+        )
+        qs = _apply_date_filter(qs, 'visited_at', params.get('date_from'), params.get('date_to'))
+
+        module_slug = self._normalized_module_param()
+        if module_slug:
+            qs = qs.filter(calculator_module=module_slug)
+
+        qs = _apply_user_tier_filter(qs, params.get('user_tier'))
+
+        country = params.get('country')
+        if country:
+            qs = qs.filter(country__iexact=country)
+
+        city = params.get('city')
+        if city:
+            qs = qs.filter(city__iexact=city)
+
+        device_type = params.get('device_type')
+        if device_type:
+            qs = qs.filter(device_type__iexact=device_type)
+
+        visitor_hash = params.get('visitor_hash')
+        if visitor_hash:
+            qs = qs.filter(visitor_hash=visitor_hash)
+
+        search = (params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(
+                models.Q(page_url__icontains=search) |
+                models.Q(calculator_module__icontains=search) |
+                models.Q(ip_address__icontains=search) |
+                models.Q(visitor_hash__icontains=search) |
+                models.Q(visit_hash__icontains=search) |
+                models.Q(city__icontains=search) |
+                models.Q(country__icontains=search) |
+                models.Q(referer__icontains=search) |
+                models.Q(user__username__icontains=search) |
+                models.Q(user__email__icontains=search) |
+                models.Q(user__profile__full_name__icontains=search)
+            )
+
+        return qs
+
+    def _get_activity_queryset(self):
+        params = self.request.query_params
+        qs = CalculatorActivityLog.objects.select_related('user', 'user__profile').order_by('-created_at')
+        qs = _apply_date_filter(qs, 'created_at', params.get('date_from'), params.get('date_to'))
+
+        module_slug = self._normalized_module_param()
+        if module_slug:
+            qs = qs.filter(module_slug=module_slug)
+
+        qs = _apply_user_tier_filter(qs, params.get('user_tier'))
+
+        visitor_hash = params.get('visitor_hash')
+        if visitor_hash:
+            qs = qs.filter(visitor_hash=visitor_hash)
+
+        action_type = (params.get('action_type') or '').strip()
+        if action_type:
+            qs = qs.filter(action_type__iexact=action_type)
+
+        search = (params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(
+                models.Q(module_slug__icontains=search) |
+                models.Q(sub_tool__icontains=search) |
+                models.Q(action_type__icontains=search) |
+                models.Q(page_url__icontains=search) |
+                models.Q(visitor_hash__icontains=search) |
+                models.Q(visit_hash__icontains=search) |
+                models.Q(ip_address__icontains=search) |
+                models.Q(user__username__icontains=search) |
+                models.Q(user__email__icontains=search)
+            )
+
+        return qs
+
+    def _get_calc_logs_queryset(self):
+        params = self.request.query_params
+        module_slug = self._normalized_module_param()
+        if module_slug and module_slug != 'coating-calculator':
+            return CalculationLog.objects.none()
+        if params.get('visitor_hash'):
+            return CalculationLog.objects.none()
+
+        qs = CalculationLog.objects.select_related('user', 'user__profile').order_by('-created_at')
+        qs = _apply_date_filter(qs, 'created_at', params.get('date_from'), params.get('date_to'))
+        qs = _apply_user_tier_filter(qs, params.get('user_tier'))
+
+        action_type = (params.get('action_type') or '').strip().lower()
+        if action_type and action_type != 'calculate':
+            return CalculationLog.objects.none()
+
+        search = (params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(
+                models.Q(calculator_type__icontains=search) |
+                models.Q(ip_address__icontains=search) |
+                models.Q(user__username__icontains=search) |
+                models.Q(user__email__icontains=search)
+            )
+
+        return qs
+
+    def _get_coating_calc_logs_queryset(self):
+        params = self.request.query_params
+        module_slug = self._normalized_module_param()
+        if module_slug and module_slug != 'coating-calculator':
+            return CoatingCalculatorLog.objects.none()
+        if params.get('visitor_hash'):
+            return CoatingCalculatorLog.objects.none()
+
+        qs = CoatingCalculatorLog.objects.select_related('user', 'user__profile').order_by('-created_at')
+        qs = _apply_date_filter(qs, 'created_at', params.get('date_from'), params.get('date_to'))
+        qs = _apply_user_tier_filter(qs, params.get('user_tier'))
+
+        action_type = (params.get('action_type') or '').strip().lower()
+        if action_type and action_type != 'calculate':
+            return CoatingCalculatorLog.objects.none()
+
+        search = (params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(
+                models.Q(tool_id__icontains=search) |
+                models.Q(tool_name__icontains=search) |
+                models.Q(category__icontains=search) |
+                models.Q(project_name__icontains=search) |
+                models.Q(ip_address__icontains=search) |
+                models.Q(user__username__icontains=search) |
+                models.Q(user__email__icontains=search)
+            )
+
+        return qs
+
+    def _get_modular_calc_counts(self):
+        params = self.request.query_params
+        if params.get('visitor_hash'):
+            return {}, 0
+
+        date_from = params.get('date_from')
+        date_to = params.get('date_to')
+        user_tier = params.get('user_tier')
+        module_filter = self._normalized_module_param()
+
+        per_module = {}
+        total = 0
+        for module_slug, model_cls, base_filters in MODULAR_CALC_RUN_SOURCES:
+            if module_filter and module_slug != module_filter:
+                continue
+            qs = model_cls.objects.filter(**base_filters)
+            qs = _apply_date_filter(qs, 'created_at', date_from, date_to)
+            qs = _apply_user_tier_filter(qs, user_tier)
+            count = qs.count()
+            if count:
+                per_module[module_slug] = per_module.get(module_slug, 0) + count
+                total += count
+        return per_module, total
+
+    def _build_combined_activity(self, limit=None):
+        source_filter = (self.request.query_params.get('source') or '').strip().lower()
+        entries = []
+
+        if not source_filter or source_filter == 'calculator_activity':
+            act_qs = self._get_activity_queryset()
+            if limit:
+                act_qs = act_qs[:limit]
+            for item in act_qs:
+                target = item.sub_tool or item.module_slug or 'calculator'
+                entries.append({
+                    '_sort_ts': item.created_at,
+                    'id': item.id,
+                    'timestamp': item.created_at.isoformat() if item.created_at else None,
+                    'source': 'calculator_activity',
+                    'module_slug': item.module_slug or '',
+                    'sub_tool': item.sub_tool or '',
+                    'action_type': item.action_type,
+                    'summary': f"{item.action_type} · {target}",
+                    'user_tier': resolve_user_tier(item.user),
+                    'username': item.user.username if item.user else None,
+                    'ip_address': item.ip_address,
+                    'page_url': item.page_url or '',
+                    'visitor_hash': item.visitor_hash or '',
+                    'visit_hash': item.visit_hash or '',
+                    'payload': item.metadata if isinstance(item.metadata, dict) else {},
+                })
+
+        if not source_filter or source_filter == 'calculation_log':
+            calc_qs = self._get_calc_logs_queryset()
+            if limit:
+                calc_qs = calc_qs[:limit]
+            for item in calc_qs:
+                entries.append({
+                    '_sort_ts': item.created_at,
+                    'id': item.id,
+                    'timestamp': item.created_at.isoformat() if item.created_at else None,
+                    'source': 'calculation_log',
+                    'module_slug': 'coating-calculator',
+                    'sub_tool': item.calculator_type,
+                    'action_type': 'calculate',
+                    'summary': f"Calculated {item.get_calculator_type_display()}",
+                    'user_tier': resolve_user_tier(item.user),
+                    'username': item.user.username if item.user else None,
+                    'ip_address': item.ip_address,
+                    'page_url': '',
+                    'visitor_hash': '',
+                    'visit_hash': '',
+                    'payload': {
+                        'calculator_type': item.calculator_type,
+                        'input_data': item.input_data,
+                        'result_data': item.result_data,
+                    },
+                })
+
+        if not source_filter or source_filter == 'coating_calculator_log':
+            cc_qs = self._get_coating_calc_logs_queryset()
+            if limit:
+                cc_qs = cc_qs[:limit]
+            for item in cc_qs:
+                entries.append({
+                    '_sort_ts': item.created_at,
+                    'id': item.id,
+                    'timestamp': item.created_at.isoformat() if item.created_at else None,
+                    'source': 'coating_calculator_log',
+                    'module_slug': 'coating-calculator',
+                    'sub_tool': item.tool_id,
+                    'action_type': 'calculate',
+                    'summary': f"Calculated {item.tool_name or item.tool_id}",
+                    'user_tier': resolve_user_tier(item.user),
+                    'username': item.user.username if item.user else None,
+                    'ip_address': item.ip_address,
+                    'page_url': '',
+                    'visitor_hash': '',
+                    'visit_hash': '',
+                    'payload': {
+                        'tool_id': item.tool_id,
+                        'tool_name': item.tool_name,
+                        'category': item.category,
+                        'inputs': item.inputs,
+                        'results': item.results,
+                    },
+                })
+
+        entries.sort(key=lambda row: (row['_sort_ts'], row['id']), reverse=True)
+        if limit:
+            entries = entries[:limit]
+        for row in entries:
+            row.pop('_sort_ts', None)
+        return entries
+
+    @action(detail=False, methods=['get'])
+    def activity(self, request):
+        """Return paginated combined & filtered calculator activity and calculation logs."""
+        items = self._build_combined_activity()
+        page = self.paginate_queryset(items)
+        if page is not None:
+            return self.get_paginated_response(page)
+        return Response(items)
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Return aggregated calculator traffic, user tier breakdown, and module metrics."""
+        from django.db.models import Avg, Count, Q
+
+        hits_qs = self.get_queryset()
+        activity_qs = self._get_activity_queryset()
+        calc_logs_qs = self._get_calc_logs_queryset()
+        modular_counts, modular_total = self._get_modular_calc_counts()
+
+        total_hits = hits_qs.count()
+        unique_visitors = hits_qs.exclude(visitor_hash='').values('visitor_hash').distinct().count()
+
+        avg_val = hits_qs.filter(duration_seconds__gt=0).aggregate(avg=Avg('duration_seconds'))['avg']
+        avg_duration = round(avg_val or 0)
+
+        total_action_events = activity_qs.count()
+        activity_calc_count = activity_qs.filter(action_type='calculate').count()
+        calc_logs_count = calc_logs_qs.count()
+        total_calculations = calc_logs_count + modular_total + activity_calc_count
+
+        guest_qs = hits_qs.filter(user__isnull=True)
+        pro_qs = hits_qs.filter(user__isnull=False, user__profile__is_pro=True)
+        free_qs = hits_qs.filter(user__isnull=False).exclude(user__profile__is_pro=True)
+
+        user_breakdown = {
+            'guest_hits': guest_qs.count(),
+            'free_hits': free_qs.count(),
+            'pro_hits': pro_qs.count(),
+            'guest_unique': guest_qs.exclude(visitor_hash='').values('visitor_hash').distinct().count(),
+            'free_unique': free_qs.exclude(visitor_hash='').values('visitor_hash').distinct().count(),
+            'pro_unique': pro_qs.exclude(visitor_hash='').values('visitor_hash').distinct().count(),
+        }
+
+        hits_by_module = {
+            row['calculator_module']: row
+            for row in (
+                hits_qs.order_by()
+                .exclude(calculator_module='')
+                .values('calculator_module')
+                .annotate(
+                    hits=Count('id'),
+                    unique_visitors=Count('visitor_hash', distinct=True, filter=~Q(visitor_hash='')),
+                    avg_stay=Avg('duration_seconds'),
+                )
+            )
+        }
+        activity_by_module = {
+            row['module_slug']: row
+            for row in (
+                activity_qs.order_by()
+                .exclude(module_slug='')
+                .values('module_slug')
+                .annotate(
+                    events_count=Count('id'),
+                    calc_events=Count('id', filter=Q(action_type='calculate')),
+                )
+            )
+        }
+
+        all_module_keys = set(hits_by_module.keys()) | set(activity_by_module.keys()) | set(modular_counts.keys())
+        if calc_logs_count > 0:
+            all_module_keys.add('coating-calculator')
+
+        module_stats = []
+        for mod in all_module_keys:
+            hit_info = hits_by_module.get(mod, {})
+            act_info = activity_by_module.get(mod, {})
+            mod_calcs = (
+                act_info.get('calc_events', 0)
+                + (calc_logs_count if mod == 'coating-calculator' else 0)
+                + modular_counts.get(mod, 0)
+            )
+            module_stats.append({
+                'module': mod,
+                'hits': hit_info.get('hits', 0),
+                'unique_visitors': hit_info.get('unique_visitors', 0),
+                'avg_stay': round(hit_info.get('avg_stay') or 0),
+                'events_count': act_info.get('events_count', 0),
+                'calculations_count': mod_calcs,
+            })
+
+        module_stats.sort(
+            key=lambda m: (-m['hits'], -m['calculations_count'], -m['events_count'], m['module'])
+        )
+
+        top_calculation_types = list(
+            calc_logs_qs.order_by()
+            .values('calculator_type')
+            .annotate(count=Count('id'))
+            .order_by('-count')[:10]
+        )
+
+        top_actions = list(
+            activity_qs.order_by()
+            .values('action_type')
+            .annotate(count=Count('id'))
+            .order_by('-count')[:10]
+        )
+
+        top_locations = list(
+            hits_qs.order_by()
+            .exclude(country__in=['', 'Unknown'])
+            .values('country', 'city')
+            .annotate(hits=Count('id'))
+            .order_by('-hits')[:10]
+        )
+
+        devices = list(
+            hits_qs.order_by()
+            .exclude(device_type='')
+            .values('device_type')
+            .annotate(count=Count('id'))
+            .order_by('-count')
+        )
+
+        available_countries = list(
+            VisitorCount.objects.filter(traffic_scope=TRAFFIC_SCOPE_CALCULATOR)
+            .exclude(country__in=['', 'Unknown'])
+            .values_list('country', flat=True)
+            .distinct()
+            .order_by('country')
+        )
+
+        db_modules = set(
+            VisitorCount.objects.filter(traffic_scope=TRAFFIC_SCOPE_CALCULATOR)
+            .exclude(calculator_module='')
+            .values_list('calculator_module', flat=True)
+            .distinct()
+        ) | set(
+            CalculatorActivityLog.objects.exclude(module_slug='')
+            .values_list('module_slug', flat=True)
+            .distinct()
+        )
+        available_modules = list(CANONICAL_CALCULATOR_MODULES) + sorted(
+            m for m in db_modules if m not in CANONICAL_CALCULATOR_MODULES
+        )
+
+        recent_activity = self._build_combined_activity(limit=20)
+
+        from django.db.models.functions import TruncDate
+        daily_hits_map = {
+            row['day'].isoformat(): row['hits']
+            for row in (
+                hits_qs.order_by()
+                .annotate(day=TruncDate('visited_at'))
+                .values('day')
+                .annotate(hits=Count('id'))
+            )
+            if row['day']
+        }
+        daily_calcs_map = {}
+        for qs_src in (calc_logs_qs, activity_qs.filter(action_type='calculate')):
+            date_field = 'created_at'
+            for row in (
+                qs_src.order_by()
+                .annotate(day=TruncDate(date_field))
+                .values('day')
+                .annotate(cnt=Count('id'))
+            ):
+                if row['day']:
+                    d_key = row['day'].isoformat()
+                    daily_calcs_map[d_key] = daily_calcs_map.get(d_key, 0) + row['cnt']
+
+        all_days = sorted(set(daily_hits_map.keys()) | set(daily_calcs_map.keys()))[-14:]
+        daily_trend = [
+            {
+                'date': d,
+                'hits': daily_hits_map.get(d, 0),
+                'calculations': daily_calcs_map.get(d, 0),
+            }
+            for d in all_days
+        ]
+
+        return Response({
+            'total_hits': total_hits,
+            'unique_visitors': unique_visitors,
+            'avg_duration_seconds': avg_duration,
+            'avg_duration_display': _format_duration_display(avg_duration),
+            'total_calculations': total_calculations,
+            'total_action_events': total_action_events,
+            'user_breakdown': user_breakdown,
+            'module_stats': module_stats,
+            'top_calculation_types': top_calculation_types,
+            'top_actions': top_actions,
+            'top_locations': top_locations,
+            'devices': devices,
+            'available_countries': available_countries,
+            'available_modules': available_modules,
+            'daily_trend': daily_trend,
+            'recent_activity': recent_activity,
         })
 

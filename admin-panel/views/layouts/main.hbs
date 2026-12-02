@@ -7,7 +7,7 @@
   <title>{{title}} | BG Coating Admin Panel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -16,7 +16,7 @@
         extend: {
           fontFamily: {
             sans: ['Poppins', 'sans-serif'],
-            mono: ['Poppins', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
           },
           colors: {
             brand: {
@@ -37,18 +37,18 @@
 
   <!-- Mobile Overlay Backdrop -->
   <div id="drawerBackdrop"
-    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden opacity-0 transition-opacity duration-150 ease-out lg:hidden"></div>
 
   <!-- Reusable Fixed/Sticky Sidebar (~240px) -->
   {{> sidebar}}
 
   <!-- Main Content Wrapper -->
-  <div class="lg:pl-60 flex flex-col flex-1 min-h-screen bg-[#f8fafc]">
+  <div id="mainWrapper" class="lg:pl-60 flex flex-col flex-1 min-h-screen bg-[#f8fafc]">
     <!-- Reusable Topbar Header (~56px) -->
     {{> header}}
 
     <!-- Main Dynamic Workspace Content Area -->
-    <main class="flex-1 p-4 sm:p-6  w-full mx-auto space-y-6">
+    <main id="mainContent" class="flex-1 p-4 sm:p-6  w-full mx-auto space-y-6">
       {{{body}}}
     </main>
 
@@ -67,19 +67,101 @@
     // Mobile Drawer Toggle Logic
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const sidebarNav = document.getElementById('sidebarNav');
+    const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
     const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const mainWrapper = document.getElementById('mainWrapper');
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let drawerCloseTimer = null;
 
-    function toggleDrawer() {
-      if (sidebarNav) sidebarNav.classList.toggle('-translate-x-full');
-      if (drawerBackdrop) drawerBackdrop.classList.toggle('hidden');
+    function syncDrawerA11y(isOpen) {
+      if (mobileMenuBtn) {
+        mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        mobileMenuBtn.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      }
+      if (window.innerWidth < 1024) {
+        if (sidebarNav) {
+          if (isOpen) sidebarNav.removeAttribute('inert');
+          else sidebarNav.setAttribute('inert', '');
+        }
+        if (mainWrapper) {
+          if (isOpen) mainWrapper.setAttribute('inert', '');
+          else mainWrapper.removeAttribute('inert');
+        }
+      } else {
+        if (sidebarNav) sidebarNav.removeAttribute('inert');
+        if (mainWrapper) mainWrapper.removeAttribute('inert');
+      }
+    }
+
+    function toggleDrawer(forceClose) {
+      if (!sidebarNav) return;
+      const shouldOpen = forceClose === true ? false : sidebarNav.classList.contains('-translate-x-full');
+      if (shouldOpen) {
+        if (drawerCloseTimer) { clearTimeout(drawerCloseTimer); drawerCloseTimer = null; }
+        sidebarNav.classList.remove('-translate-x-full');
+        if (drawerBackdrop) {
+          drawerBackdrop.classList.remove('hidden');
+          requestAnimationFrame(function () {
+            drawerBackdrop.classList.remove('opacity-0');
+            drawerBackdrop.classList.add('opacity-100');
+          });
+        }
+        syncDrawerA11y(true);
+        const target = sidebarCloseBtn || sidebarNav.querySelector('a[href]');
+        if (target) target.focus();
+      } else {
+        sidebarNav.classList.add('-translate-x-full');
+        if (drawerBackdrop) {
+          drawerBackdrop.classList.remove('opacity-100');
+          drawerBackdrop.classList.add('opacity-0');
+          if (prefersReducedMotion) {
+            drawerBackdrop.classList.add('hidden');
+          } else {
+            drawerCloseTimer = setTimeout(function () {
+              drawerBackdrop.classList.add('hidden');
+            }, 150);
+          }
+        }
+        syncDrawerA11y(false);
+        if (mobileMenuBtn && window.innerWidth < 1024 && forceClose !== 'init') {
+          mobileMenuBtn.focus();
+        }
+      }
     }
 
     if (mobileMenuBtn) {
-      mobileMenuBtn.addEventListener('click', toggleDrawer);
+      mobileMenuBtn.addEventListener('click', function () { toggleDrawer(); });
+    }
+    if (sidebarCloseBtn) {
+      sidebarCloseBtn.addEventListener('click', function () { toggleDrawer(true); });
     }
     if (drawerBackdrop) {
-      drawerBackdrop.addEventListener('click', toggleDrawer);
+      drawerBackdrop.addEventListener('click', function () { toggleDrawer(true); });
     }
+    document.addEventListener('keydown', function (e) {
+      if (!sidebarNav || sidebarNav.classList.contains('-translate-x-full') || window.innerWidth >= 1024) return;
+      if (e.key === 'Escape') {
+        toggleDrawer(true);
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = Array.from(sidebarNav.querySelectorAll('a[href], button:not([disabled])'));
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    window.addEventListener('resize', function () {
+      syncDrawerA11y(sidebarNav ? !sidebarNav.classList.contains('-translate-x-full') && window.innerWidth < 1024 : false);
+    });
+    syncDrawerA11y(false);
 
     // Image File & URL Live Preview Helpers
     function previewImageFile(fileInput, previewImgId, placeholderId, urlInputId) {

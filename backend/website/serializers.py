@@ -20,6 +20,7 @@ from .models import (
     PaintProduct,
     UserProfile,
     VisitorCount,
+    CalculatorActivityLog,
     UserCoatingSystem,
     QualityTestItem,
 )
@@ -394,11 +395,26 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
+def resolve_user_tier(user):
+    """Return 'guest', 'free', or 'pro' safely for a nullable User instance."""
+    if not user:
+        return 'guest'
+    try:
+        profile = getattr(user, 'profile', None)
+        if profile and profile.is_pro:
+            return 'pro'
+    except Exception:
+        pass
+    return 'free'
+
+
 class VisitorCountSerializer(serializers.ModelSerializer):
     duration_display = serializers.CharField(read_only=True)
     location_display = serializers.CharField(read_only=True)
     short_visitor_hash = serializers.CharField(read_only=True)
     short_visit_hash = serializers.CharField(read_only=True)
+    username = serializers.SerializerMethodField()
+    user_tier = serializers.SerializerMethodField()
 
     class Meta:
         model = VisitorCount
@@ -408,11 +424,16 @@ class VisitorCountSerializer(serializers.ModelSerializer):
             'visit_hash',
             'short_visitor_hash',
             'short_visit_hash',
+            'user',
+            'username',
+            'user_tier',
             'ip_address',
             'session_key',
             'page_url',
             'page_title',
             'referer',
+            'traffic_scope',
+            'calculator_module',
             'country',
             'country_code',
             'city',
@@ -428,6 +449,42 @@ class VisitorCountSerializer(serializers.ModelSerializer):
             'updated_at',
         ]
         read_only_fields = fields
+
+    def get_username(self, obj):
+        return obj.user.username if obj.user else None
+
+    def get_user_tier(self, obj):
+        return resolve_user_tier(obj.user)
+
+
+class CalculatorActivityLogSerializer(serializers.ModelSerializer):
+    username = serializers.SerializerMethodField()
+    user_tier = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CalculatorActivityLog
+        fields = [
+            'id',
+            'visitor_hash',
+            'visit_hash',
+            'user',
+            'username',
+            'user_tier',
+            'module_slug',
+            'sub_tool',
+            'action_type',
+            'page_url',
+            'metadata',
+            'ip_address',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+    def get_username(self, obj):
+        return obj.user.username if obj.user else None
+
+    def get_user_tier(self, obj):
+        return resolve_user_tier(obj.user)
 
 
 class UserCoatingSystemSerializer(serializers.ModelSerializer):

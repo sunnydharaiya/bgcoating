@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { calculatorService } from '../services/calculatorService';
 import { useToast } from '../context/ToastContext';
+import { trackCalculatorApply } from '../utils/visitorTracker';
 
 export default function CalculationLogDrawer({ isOpen, onClose, onRestoreTool }) {
   const { addToast } = useToast();
@@ -74,6 +75,12 @@ export default function CalculationLogDrawer({ isOpen, onClose, onRestoreTool })
       return;
     }
     calculatorService.exportLogsAsCsv(filteredLogs);
+    trackCalculatorApply('export', {
+      module_slug: 'coating-calculator',
+      format: 'csv',
+      count: filteredLogs.length,
+      category: selectedCategory,
+    });
     addToast('CSV Exported', 'Calculation audit log downloaded successfully.', 'success');
   };
 
@@ -106,6 +113,11 @@ ${resultEntries || '  None'}`;
   const handleRestore = (log) => {
     if (onRestoreTool) {
       onRestoreTool(log);
+      trackCalculatorApply('restore', {
+        module_slug: 'coating-calculator',
+        sub_tool: log.tool_id || '',
+        tool_name: log.tool_name || '',
+      });
       onClose();
       addToast('Calculation Restored', `Loaded ${log.tool_name} parameters.`, 'success');
     }

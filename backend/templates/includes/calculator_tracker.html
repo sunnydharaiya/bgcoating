@@ -1,0 +1,258 @@
+<!-- Shared CoatingOS™ calculator traffic & action telemetry -->
+<script>
+  (function () {
+    if (window.__bgCalculatorTrackerLoaded) return;
+    window.__bgCalculatorTrackerLoaded = true;
+
+    var EXPLICIT_MODULE = '{{ module_slug|default:""|escapejs }}'.trim().toLowerCase();
+    var SERVER_MODULE = '{{ request.current_calculator_module|default:""|escapejs }}'.trim().toLowerCase();
+    var SERVER_VISIT_HASH = '{{ current_visit_hash|default:""|escapejs }}'.trim();
+    var SERVER_VISITOR_HASH = '{{ current_visitor_hash|default:""|escapejs }}'.trim();
+
+    var MODULE_ALIASES = [
+      ['dashboard', ['dashboard']],
+      ['coating-calculator', ['coating-calculator', 'calc']],
+      ['specification-reading', ['specification-reading', 'design']],
+      ['coating-procedure', ['coating-procedure', 'procedure']],
+      ['unit-rate-estimation', ['unit-rate-estimation', 'cost-estimation']],
+      ['manpower-estimation', ['manpower-estimation']],
+      ['blaster-qualification', ['blaster-qualification', 'blaster']],
+      ['painter-qualification', ['spray-painter-qualification', 'painter-qualification', 'spray-painter', 'painter']],
+      ['tsa-qualification', ['tsa-qualification', 'tsa']],
+      ['inspection-reporting', ['inspection-reporting', 'qa-qc-inspection']],
+      ['contractor-management', ['contractor-management', 'contractor']],
+      ['academy-lms', ['academy-lms']],
+      ['knowledge', ['knowledge']],
+      ['support', ['support']],
+      ['settings', ['settings']]
+    ];
+
+    function getCookie(name) {
+      try {
+        var escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + escaped + '=([^;]+)'));
+        return m ? decodeURIComponent(m[1]) : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setCookie(name, value, maxAgeSeconds) {
+      try {
+        document.cookie = name + '=' + encodeURIComponent(value) + '; path=/; max-age=' + maxAgeSeconds + '; SameSite=Lax';
+      } catch (e) {}
+    }
+
+    function getMetaContent(selector) {
+      try {
+        var el = document.querySelector(selector);
+        var content = el ? el.getAttribute('content') : '';
+        return content ? content.trim() : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function normalizeModuleSlug(rawSlug) {
+      var clean = String(rawSlug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+      if (!clean) return '';
+      for (var i = 0; i < MODULE_ALIASES.length; i++) {
+        var canonical = MODULE_ALIASES[i][0];
+        var aliases = MODULE_ALIASES[i][1];
+        if (clean === canonical) return canonical;
+        for (var j = 0; j < aliases.length; j++) {
+          if (clean === aliases[j]) return canonical;
+        }
+      }
+      return '';
+    }
+
+    function resolveCalculatorModule(pathname) {
+      var explicitResolved = normalizeModuleSlug(EXPLICIT_MODULE);
+      if (explicitResolved) return explicitResolved;
+      if (EXPLICIT_MODULE) return EXPLICIT_MODULE;
+
+      var path = String(pathname || window.location.pathname || '/').toLowerCase().replace(/\/+/g, '/');
+      if (path.charAt(0) !== '/') path = '/' + path;
+      if (path === '/calculator' || path === '/calculator/' || path === '/calculator.html') {
+        return 'dashboard';
+      }
+
+      var candidate = path.indexOf('/calculator/') === 0 ? path.slice('/calculator'.length) : path;
+      for (var i = 0; i < MODULE_ALIASES.length; i++) {
+        var slug = MODULE_ALIASES[i][0];
+        var aliases = MODULE_ALIASES[i][1];
+        for (var j = 0; j < aliases.length; j++) {
+          var alias = aliases[j];
+          if (
+            candidate === '/' + alias ||
+            candidate === '/' + alias + '.html' ||
+            candidate.indexOf('/' + alias + '/') === 0
+          ) {
+            return slug;
+          }
+        }
+      }
+
+      for (var k = 0; k < MODULE_ALIASES.length; k++) {
+        var fallbackSlug = MODULE_ALIASES[k][0];
+        var fallbackAliases = MODULE_ALIASES[k][1];
+        for (var m = 0; m < fallbackAliases.length; m++) {
+          if (candidate.indexOf(fallbackAliases[m]) !== -1) {
+            return fallbackSlug;
+          }
+        }
+      }
+
+      return normalizeModuleSlug(SERVER_MODULE) || SERVER_MODULE || 'dashboard';
+    }
+
+    function resolveVisitorHash() {
+      var hash = '';
+      try {
+        hash = localStorage.getItem('bg_visitor_hash') || '';
+      } catch (e) {}
+      if (!hash) hash = getCookie('bg_visitor_hash');
+      if (!hash) hash = SERVER_VISITOR_HASH || getMetaContent('meta[name="visitor-hash"]');
+      if (!hash) {
+        hash = 'vh_v_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      }
+      try {
+        localStorage.setItem('bg_visitor_hash', hash);
+      } catch (e) {}
+      setCookie('bg_visitor_hash', hash, 31536000);
+      return hash;
+    }
+
+    function resolveVisitHash() {
+      var hash = SERVER_VISIT_HASH || getMetaContent('meta[name="visit-hash"]') || getCookie('bg_visit_hash');
+      if (!hash) {
+        hash = 'vh_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+        setCookie('bg_visit_hash', hash, 86400);
+      }
+      return hash;
+    }
+
+    function getAuthToken() {
+      try {
+        var lsToken = localStorage.getItem('bg_auth_token');
+        if (lsToken && lsToken.trim()) return lsToken.trim();
+      } catch (e) {}
+      return getMetaContent('meta[name="bg-auth-token"], meta[name="auth-token"]');
+    }
+
+    function buildHeaders() {
+      var headers = { 'Content-Type': 'application/json' };
+      var token = getAuthToken();
+      if (token) {
+        headers['Authorization'] = 'Token ' + token;
+      }
+      return headers;
+    }
+
+    var visitorHash = resolveVisitorHash();
+    var visitHash = resolveVisitHash();
+    var startTime = Date.now();
+    var lastReportedSec = 0;
+    var moduleOpenSent = false;
+
+    function sendDuration(isFinal) {
+      var elapsedSec = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+      if (!isFinal && elapsedSec <= lastReportedSec) return;
+      lastReportedSec = elapsedSec;
+
+      var payload = JSON.stringify({
+        visit_hash: visitHash,
+        visitor_hash: visitorHash,
+        duration: elapsedSec,
+        page_url: window.location.pathname,
+        traffic_scope: 'calculator',
+        calculator_module: resolveCalculatorModule()
+      });
+
+      var endpoint = '/api/v1/visitors/duration/';
+      var token = getAuthToken();
+
+      if (isFinal && !token && navigator.sendBeacon) {
+        try {
+          var blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon(endpoint, blob);
+          return;
+        } catch (e) {}
+      }
+
+      try {
+        fetch(endpoint, {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: payload,
+          keepalive: Boolean(isFinal),
+          credentials: 'same-origin'
+        }).catch(function () {});
+      } catch (e) {
+        if (isFinal && navigator.sendBeacon) {
+          try {
+            navigator.sendBeacon(endpoint, new Blob([payload], { type: 'application/json' }));
+          } catch (err) {}
+        }
+      }
+    }
+
+    window.bgTrackCalculatorAction = function (actionName, details, subTool) {
+      var actionType = typeof actionName === 'string' ? actionName.trim() : '';
+      if (!actionType) return Promise.resolve(null);
+
+      var metadata = {};
+      if (details && typeof details === 'object' && !Array.isArray(details)) {
+        metadata = details;
+      } else if (details !== undefined && details !== null) {
+        metadata = { value: details };
+      }
+
+      var payload = JSON.stringify({
+        action_type: actionType,
+        module_slug: resolveCalculatorModule(),
+        sub_tool: subTool ? String(subTool).trim() : '',
+        visitor_hash: visitorHash,
+        visit_hash: visitHash,
+        page_url: window.location.pathname,
+        metadata: metadata
+      });
+
+      try {
+        return fetch('/api/v1/calculator/events/', {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: payload,
+          keepalive: true,
+          credentials: 'same-origin'
+        }).catch(function () { return null; });
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    };
+
+    function trackModuleOpenOnce() {
+      if (moduleOpenSent) return;
+      moduleOpenSent = true;
+      window.bgTrackCalculatorAction(
+        'module_open',
+        {
+          title: document.title || '',
+          referrer: document.referrer || ''
+        },
+        ''
+      );
+    }
+
+    sendDuration(false);
+    trackModuleOpenOnce();
+
+    setInterval(function () { sendDuration(false); }, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') sendDuration(true);
+    });
+    window.addEventListener('pagehide', function () { sendDuration(true); });
+    window.addEventListener('beforeunload', function () { sendDuration(true); });
+  })();
+</script>

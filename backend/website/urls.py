@@ -25,9 +25,11 @@ router.register('calculator/systems', api_views.UserCoatingSystemViewSet, basena
 router.register('calculator/test-catalog', api_views.QualityTestItemViewSet, basename='qualitytestitem')
 router.register('users', api_views.UserViewSet, basename='user')
 router.register('visitor-logs', api_views.VisitorCountViewSet, basename='visitorcount')
+router.register('calculator/traffic', api_views.CalculatorTrafficViewSet, basename='calculatortraffic')
 
 urlpatterns = [
     path('api/v1/visitors/duration/', api_views.api_update_visitor_duration, name='api_update_visitor_duration'),
+    path('api/v1/calculator/events/', api_views.api_track_calculator_event, name='api_track_calculator_event'),
     path('api/v1/auth/register/', api_views.api_register, name='api_register'),
     path('api/v1/auth/login/', api_views.api_login, name='api_login'),
     path('api/v1/auth/google/', api_views.api_google_auth, name='api_google_auth'),

@@ -462,13 +462,21 @@ class ContactSubmission(models.Model):
 
 class VisitorCount(models.Model):
     """Tracks visitor page hits across the platform with location, duration, and cryptographic hashes."""
+    TRAFFIC_SCOPE_CHOICES = [
+        ('website', 'Website'),
+        ('calculator', 'Calculator'),
+    ]
+
     visitor_hash = models.CharField(max_length=64, blank=True, db_index=True, help_text="Unique hash identifier per visitor/device")
     visit_hash = models.CharField(max_length=64, blank=True, db_index=True, help_text="Unique hash identifier per page visit")
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='visitor_hits')
     ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
     session_key = models.CharField(max_length=100, blank=True, null=True, db_index=True)
     page_url = models.CharField(max_length=255, blank=True)
     page_title = models.CharField(max_length=255, blank=True)
     referer = models.CharField(max_length=500, blank=True)
+    traffic_scope = models.CharField(max_length=20, choices=TRAFFIC_SCOPE_CHOICES, default='website', db_index=True)
+    calculator_module = models.CharField(max_length=80, blank=True, default='', db_index=True)
 
     # Location from IP
     country = models.CharField(max_length=100, blank=True, default='')
@@ -526,6 +534,37 @@ class VisitorCount(models.Model):
 
 VisitorLog = VisitorCount
 Visitor = VisitorCount
+
+
+class CalculatorActivityLog(models.Model):
+    """Records client-side calculator tool interactions, selections, and execution events."""
+    visitor_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    visit_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='calculator_activity_logs',
+    )
+    module_slug = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    sub_tool = models.CharField(max_length=120, blank=True, default='', db_index=True)
+    action_type = models.CharField(max_length=64, db_index=True)
+    page_url = models.CharField(max_length=255, blank=True, default='')
+    metadata = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    user_agent = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Calculator Activity Log"
+        verbose_name_plural = "Calculator Activity Logs"
+
+    def __str__(self):
+        user_str = self.user.username if self.user else 'Guest'
+        target = self.sub_tool or self.module_slug or self.page_url or 'calculator'
+        return f"[{self.action_type}] {target} by {user_str}"
 
 
 class UserProject(models.Model):

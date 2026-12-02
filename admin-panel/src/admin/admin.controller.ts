@@ -72,7 +72,7 @@ export class AdminController {
   @Render('analytics/visitors')
   async getVisitorAnalytics(@Req() req: Request, @Query() query: any) {
     const token = req.cookies?.admin_token;
-    const ctx = this.getAdminContext(req, 'Visitor Analytics & Traffic Logs', 'analytics-visitors');
+    const ctx = this.getAdminContext(req, 'Website Visitor Analytics & Traffic Logs', 'analytics-visitors');
 
     const page = parseInt(query?.page as string, 10) || 1;
     const pageSize = 25;
@@ -80,6 +80,7 @@ export class AdminController {
     const apiParams: Record<string, any> = {
       page,
       page_size: pageSize,
+      scope: 'website',
     };
 
     if (query?.date_from) apiParams.date_from = query.date_from;
@@ -137,6 +138,128 @@ export class AdminController {
           devices: [],
           available_countries: [],
         },
+        filters: {},
+      };
+    }
+  }
+
+  // ================= CALCULATOR & COATINGOS TRAFFIC ANALYTICS =================
+  @Get('analytics/calculators')
+  @Render('analytics/calculators')
+  async getCalculatorAnalytics(@Req() req: Request, @Query() query: any) {
+    const token = req.cookies?.admin_token;
+    const ctx = this.getAdminContext(req, 'Calculator Traffic Analytics', 'analytics-calculators');
+
+    const page = parseInt(query?.page as string, 10) || 1;
+    const activityPage = parseInt(query?.activity_page as string, 10) || page;
+    const pageSize = 25;
+
+    const apiParams: Record<string, any> = {
+      page,
+      page_size: pageSize,
+    };
+
+    if (query?.date_from) apiParams.date_from = query.date_from;
+    if (query?.date_to) apiParams.date_to = query.date_to;
+    if (query?.module) apiParams.module = query.module;
+    if (query?.user_tier) apiParams.user_tier = query.user_tier;
+    if (query?.country) apiParams.country = query.country;
+    if (query?.device_type) apiParams.device_type = query.device_type;
+    if (query?.visitor_hash) apiParams.visitor_hash = query.visitor_hash;
+    if (query?.search) apiParams.search = query.search;
+
+    const activityParams: Record<string, any> = {
+      ...apiParams,
+      page: activityPage,
+    };
+    if (query?.action_type) activityParams.action_type = query.action_type;
+    if (query?.source) activityParams.source = query.source;
+
+    const defaultStats = {
+      total_hits: 0,
+      unique_visitors: 0,
+      avg_duration_seconds: 0,
+      avg_duration_display: '0s',
+      total_calculations: 0,
+      total_action_events: 0,
+      user_breakdown: {
+        guest_hits: 0,
+        free_hits: 0,
+        pro_hits: 0,
+        guest_unique: 0,
+        free_unique: 0,
+        pro_unique: 0,
+      },
+      module_stats: [],
+      top_calculation_types: [],
+      top_actions: [],
+      top_locations: [],
+      devices: [],
+      available_countries: [],
+      available_modules: [],
+      daily_trend: [],
+      recent_activity: [],
+    };
+
+    const actionLabels: Record<string, string> = {
+      calculate: 'Calculate',
+      export_pdf: 'Export PDF',
+      save_record: 'Save Record',
+      module_open: 'Module Open',
+      tool_switch: 'Tool Switch',
+      preset_apply: 'Preset Apply',
+      view: 'View',
+    };
+
+    try {
+      const [rawTraffic, stats, rawActivity] = await Promise.all([
+        this.apiClient.get<any>('/calculator/traffic/', apiParams, token).catch(() => ({ results: [], count: 0 })),
+        this.apiClient.get<any>('/calculator/traffic/stats/', apiParams, token).catch(() => defaultStats),
+        this.apiClient.get<any>('/calculator/traffic/activity/', activityParams, token).catch(() => ({ results: [], count: 0 })),
+      ]);
+
+      const pagination = this.apiClient.adaptPaginated(rawTraffic, page, pageSize);
+      const activityPagination = this.apiClient.adaptPaginated(rawActivity, activityPage, pageSize);
+
+      const seenActions = new Set<string>(['calculate', 'export_pdf', 'save_record', 'module_open', 'view']);
+      for (const item of stats?.top_actions || []) {
+        if (item?.action_type) seenActions.add(String(item.action_type));
+      }
+      const availableActions = Array.from(seenActions).map((value) => ({
+        value,
+        label: actionLabels[value] || value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      }));
+
+      return {
+        ...ctx,
+        pagination,
+        logs: pagination.items,
+        activityPagination,
+        activityLogs: activityPagination.items,
+        stats,
+        availableActions,
+        filters: {
+          date_from: query?.date_from || '',
+          date_to: query?.date_to || '',
+          module: query?.module || '',
+          user_tier: query?.user_tier || '',
+          country: query?.country || '',
+          device_type: query?.device_type || '',
+          visitor_hash: query?.visitor_hash || '',
+          action_type: query?.action_type || '',
+          source: query?.source || '',
+          search: query?.search || '',
+        },
+      };
+    } catch (err) {
+      return {
+        ...ctx,
+        pagination: this.apiClient.adaptPaginated([], 1, pageSize),
+        logs: [],
+        activityPagination: this.apiClient.adaptPaginated([], 1, pageSize),
+        activityLogs: [],
+        stats: defaultStats,
+        availableActions: Object.entries(actionLabels).slice(0, 5).map(([value, label]) => ({ value, label })),
         filters: {},
       };
     }

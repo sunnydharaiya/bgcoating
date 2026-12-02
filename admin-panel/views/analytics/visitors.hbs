@@ -2,16 +2,27 @@
   <!-- Section Header Banner -->
   <div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-2xs">
     <div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">Analytics &amp; Intelligence</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 font-mono">
+          Website Traffic
+        </span>
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live Tracking
         </span>
       </div>
-      <h2 class="text-lg font-bold text-slate-900 mt-1">Visitor Traffic &amp; Page Engagement Logs</h2>
-      <p class="text-xs text-slate-500 mt-0.5">Real-time audit log of user visits, IP-derived geo location, page dwell time, device specs, and unique cryptographic hashes.</p>
+      <h2 class="text-lg font-bold text-slate-900 mt-1">Website Visitor Traffic &amp; Page Engagement Logs</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Real-time audit log of Website Traffic (excluding CoatingOS calculator modules) &mdash; user visits, IP-derived geo location, page dwell time, device specs, and unique cryptographic hashes.</p>
     </div>
-    <div class="flex items-center gap-2.5 shrink-0">
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a
+        href="/admin/analytics/calculators"
+        class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs"
+        title="Inspect CoatingOS &amp; calculator module traffic"
+      >
+        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        <span>View Calculator Traffic</span>
+      </a>
       <button 
         onclick="exportToCSV()"
         class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs"
