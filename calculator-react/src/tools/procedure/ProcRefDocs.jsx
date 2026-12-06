@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Zap } from 'lucide-react';
 import { PROC_REF_DOCS_LIB } from '../../data/procedureDatabase';
 
 export default function ProcRefDocs({ state, onChange, onNext, onPrev, onReset }) {
@@ -49,7 +50,10 @@ export default function ProcRefDocs({ state, onChange, onNext, onPrev, onReset }
       {/* Quick Add Library Bar */}
       <div className="bg-gradient-to-r from-gray-50 to-amber-50/40 border border-gray-200 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <span className="text-xs font-bold text-gray-700 whitespace-nowrap">⚡ Quick Add From Library:</span>
+          <span className="text-xs font-bold text-gray-700 whitespace-nowrap flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>Quick Add From Library:</span>
+          </span>
           <select
             value={selectedLibraryDoc}
             onChange={(e) => {

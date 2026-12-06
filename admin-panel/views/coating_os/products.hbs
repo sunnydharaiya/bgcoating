@@ -1,0 +1,198 @@
+<!-- Section Header Banner -->
+<div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+  <div>
+    <div class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">CoatingOS Catalog</div>
+    <h2 class="text-lg font-bold text-slate-900 mt-0.5">Paint Products Catalog</h2>
+    <p class="text-xs text-slate-500">Manage industrial coating products, volume solids, specific gravity, and recommended DFT for CoatingOS calculations.</p>
+  </div>
+  <button onclick="openProductModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-md shadow-2xs transition flex items-center gap-2 shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <span>Add Paint Product</span>
+  </button>
+</div>
+
+<!-- Products Table -->
+<div class="bg-white border border-slate-200 rounded-md overflow-hidden shadow-2xs">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-[11px]">
+        <tr>
+          <th class="px-4 py-3 w-16">Order</th>
+          <th class="px-4 py-3">Manufacturer</th>
+          <th class="px-4 py-3">Product Name</th>
+          <th class="px-4 py-3">Volume Solids (%)</th>
+          <th class="px-4 py-3">Specific Gravity</th>
+          <th class="px-4 py-3">Default DFT (µm)</th>
+          <th class="px-4 py-3">Description</th>
+          <th class="px-4 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 text-slate-700">
+        {{#each products}}
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3 font-mono text-slate-500 font-semibold">{{this.order}}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
+              {{this.manufacturer}}
+            </span>
+          </td>
+          <td class="px-4 py-3 font-semibold text-slate-900">{{this.name}}</td>
+          <td class="px-4 py-3 font-mono">{{this.volume_solids_pct}}%</td>
+          <td class="px-4 py-3 font-mono">{{this.specific_gravity}}</td>
+          <td class="px-4 py-3 font-mono">{{this.default_dft_microns}} µm</td>
+          <td class="px-4 py-3 text-slate-600 max-w-xs truncate">{{#if this.description}}{{this.description}}{{else}}<span class="italic text-slate-400">No description</span>{{/if}}</td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button
+              onclick="editProductModal({{json this}})"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-medium border border-slate-200 transition"
+            >
+              Edit
+            </button>
+            <button
+              onclick="openConfirmModal({
+                title: 'Delete Paint Product',
+                description: 'Are you sure you want to delete product &quot;{{this.manufacturer}} - {{this.name}}&quot;? This action cannot be undone.',
+                confirmActionUrl: '/admin/coating-os/products/{{this.id}}/delete',
+                confirmText: 'Delete Product'
+              })"
+              class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-md text-xs font-medium border border-red-200 transition"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="8" class="p-0">
+            {{> empty_state emptyTitle="No Paint Products Found" emptyDescription="No paint product specifications have been added to the CoatingOS catalog yet." createUrl="javascript:openProductModal()" createText="Add First Product"}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Form for Create / Edit Paint Product -->
+<div id="productModalBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden transition-opacity flex items-center justify-center p-4">
+  <div id="productModalCard" role="dialog" aria-modal="true" aria-labelledby="productModalHeading" class="bg-white border border-slate-200 rounded-lg shadow-xl max-w-lg w-full p-6 space-y-5 transform scale-95 transition-all max-h-[90vh] overflow-y-auto custom-scrollbar">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3.5">
+      <div>
+        <h3 id="productModalHeading" class="text-base font-semibold text-slate-900">Add Paint Product</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Define manufacturer, product name, and technical datasheet defaults.</p>
+      </div>
+      <button type="button" onclick="closeProductModal()" aria-label="Close modal" class="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-100">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="productItemForm" method="POST" action="/admin/coating-os/products/create" class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Manufacturer *</label>
+          <input type="text" id="productManufacturer" name="manufacturer" required placeholder="e.g. Jotun" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Display Order</label>
+          <input type="number" id="productOrder" name="order" value="0" min="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Product Name *</label>
+        <input type="text" id="productName" name="name" required placeholder="e.g. Penguard Express" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Volume Solids (%)</label>
+          <input type="number" id="productVolumeSolids" name="volume_solids_pct" step="0.1" value="60.0" min="1" max="100" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Specific Gravity</label>
+          <input type="number" id="productSpecificGravity" name="specific_gravity" step="0.01" value="1.30" min="0.1" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Default DFT (µm)</label>
+          <input type="number" id="productDefaultDft" name="default_dft_microns" value="75" min="1" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Description</label>
+        <textarea id="productDescription" name="description" rows="3" placeholder="Two-component amine cured epoxy primer/intermediate..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+        <button type="button" onclick="closeProductModal()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-md border border-slate-200 transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md shadow-2xs transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span id="productSubmitText">Save Paint Product</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function showProductModal() {
+    const backdrop = document.getElementById('productModalBackdrop');
+    const card = document.getElementById('productModalCard');
+    backdrop.classList.remove('hidden');
+    setTimeout(() => {
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+    }, 10);
+  }
+
+  function openProductModal() {
+    const form = document.getElementById('productItemForm');
+    form.action = '/admin/coating-os/products/create';
+    document.getElementById('productModalHeading').textContent = 'Add Paint Product';
+    document.getElementById('productSubmitText').textContent = 'Save Paint Product';
+    document.getElementById('productManufacturer').value = '';
+    document.getElementById('productOrder').value = '0';
+    document.getElementById('productName').value = '';
+    document.getElementById('productVolumeSolids').value = '60.0';
+    document.getElementById('productSpecificGravity').value = '1.30';
+    document.getElementById('productDefaultDft').value = '75';
+    document.getElementById('productDescription').value = '';
+    showProductModal();
+  }
+
+  function editProductModal(item) {
+    const form = document.getElementById('productItemForm');
+    form.action = '/admin/coating-os/products/' + item.id + '/edit';
+    document.getElementById('productModalHeading').textContent = 'Edit Paint Product';
+    document.getElementById('productSubmitText').textContent = 'Update Paint Product';
+    document.getElementById('productManufacturer').value = item.manufacturer || '';
+    document.getElementById('productOrder').value = item.order ?? 0;
+    document.getElementById('productName').value = item.name || '';
+    document.getElementById('productVolumeSolids').value = item.volume_solids_pct ?? '60.0';
+    document.getElementById('productSpecificGravity').value = item.specific_gravity ?? '1.30';
+    document.getElementById('productDefaultDft').value = item.default_dft_microns ?? '75';
+    document.getElementById('productDescription').value = item.description || '';
+    showProductModal();
+  }
+
+  function closeProductModal() {
+    const backdrop = document.getElementById('productModalBackdrop');
+    const card = document.getElementById('productModalCard');
+    card.classList.remove('scale-100');
+    card.classList.add('scale-95');
+    setTimeout(() => {
+      backdrop.classList.add('hidden');
+    }, 150);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      const backdrop = document.getElementById('productModalBackdrop');
+      if (backdrop && !backdrop.classList.contains('hidden')) {
+        closeProductModal();
+      }
+    }
+  });
+</script>

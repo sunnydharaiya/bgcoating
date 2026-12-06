@@ -5,9 +5,11 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { WORKER_CATEGORY_OPTIONS } from '../../data/manpowerDatabase';
+import { WORKER_CATEGORY_OPTIONS, CURRENCY_CONFIG } from '../../data/manpowerDatabase';
 
 export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+
   const {
     workerBasic = 0,
     workerOT = 0,
@@ -16,7 +18,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
     workerMisc = 0,
     workerProfit = 0,
     workerTotalMonthlyCTC = 0,
-    formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })
+    formatCur = (v) => Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 })
   } = (metrics || {});
 
   const worker = state.worker || {};
@@ -117,7 +119,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
                     WAGE / DAY
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}</span>
                 </div>
                 <input
                   type="number"
@@ -214,7 +216,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
                     INSURANCE / MONTH
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}</span>
                 </div>
                 <input
                   type="number"
@@ -338,7 +340,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   BASIC SALARY
                 </span>
                 <div className="text-lg font-black font-mono text-[#C23A1B]">
-                  ₹{formatCur(workerBasic)}
+                  {currObj.sym}{formatCur(workerBasic)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Wage × Days
@@ -350,7 +352,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   OVERTIME
                 </span>
                 <div className="text-lg font-black font-mono text-slate-900">
-                  ₹{formatCur(workerOT)}
+                  {currObj.sym}{formatCur(workerOT)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Days × OT × Mult × Wage/8
@@ -362,7 +364,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   GOVT. LIABILITIES
                 </span>
                 <div className="text-lg font-black font-mono text-[#0066CC]">
-                  ₹{formatCur(workerGovLib)}
+                  {currObj.sym}{formatCur(workerGovLib)}
                 </div>
                 <div className="text-[10px] font-mono text-blue-600 font-bold">
                   PF + Bonus + Leave + Ins.
@@ -374,7 +376,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   MISC COST
                 </span>
                 <div className="text-lg font-black font-mono text-emerald-700">
-                  ₹{formatCur(workerMisc)}
+                  {currObj.sym}{formatCur(workerMisc)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Room+Travel+Med+PPE
@@ -389,7 +391,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   PROFIT MARGIN
                 </span>
                 <div className="text-lg font-black font-mono text-slate-900">
-                  ₹{formatCur(workerProfit)}
+                  {currObj.sym}{formatCur(workerProfit)}
                 </div>
               </div>
 
@@ -398,7 +400,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                   LEAVE PROVISION
                 </span>
                 <div className="text-lg font-black font-mono text-[#C23A1B]">
-                  ₹{formatCur(workerLeave)}
+                  {currObj.sym}{formatCur(workerLeave)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Wage × 1.33
@@ -412,7 +414,7 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
                 TOTAL MONTHLY CTC
               </div>
               <div className="text-3xl sm:text-4xl font-black font-mono text-[#C23A1B]">
-                ₹{formatCur(workerTotalMonthlyCTC)}
+                {currObj.sym}{formatCur(workerTotalMonthlyCTC)}
               </div>
               <div className="text-xs font-mono font-bold text-slate-700">
                 Per worker · Including all liabilities, costs and profit
@@ -421,30 +423,6 @@ export default function ManpowerWorkerCTC({ state, onChange, metrics, onNavigate
 
           </div>
         )}
-      </div>
-
-      {/* BRANDED FOOTER (Matches 5.png) */}
-      <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
-          </span>
-        </div>
-        <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
-        </div>
-        <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
-        </div>
       </div>
 
     </div>

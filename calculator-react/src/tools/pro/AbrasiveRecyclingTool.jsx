@@ -1,4 +1,19 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Recycle,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  CheckCircle2,
+  Info,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
@@ -19,10 +34,10 @@ const RECYCLE_DB = {
 };
 
 function arcCls(eff) {
-  if (eff >= 95) return { t: 'Excellent Recycling Efficiency', ic: '✅', bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32' };
-  if (eff >= 85) return { t: 'Good Recycling Efficiency', ic: '🔵', bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0' };
-  if (eff >= 70) return { t: 'Moderate Efficiency — Review Air Wash / Sieve', ic: '⚠️', bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00' };
-  return { t: 'Low Efficiency — High Abrasive Breakdown / Loss', ic: '❌', bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828' };
+  if (eff >= 95) return { t: 'Excellent Recycling Efficiency', ic: 'pass', bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32' };
+  if (eff >= 85) return { t: 'Good Recycling Efficiency', ic: 'good', bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0' };
+  if (eff >= 70) return { t: 'Moderate Efficiency — Review Air Wash / Sieve', ic: 'warn', bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00' };
+  return { t: 'Low Efficiency — High Abrasive Breakdown / Loss', ic: 'fail', bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828' };
 }
 
 export default function AbrasiveRecyclingTool() {
@@ -236,12 +251,12 @@ ${res.saving !== null ? `Cost Saving vs Single-Use: ${formatCur(res.saving)}` : 
   return (
     <div className="sub-sec card active" id="pro-arc">
       <div className="ch">
-        <div className="ci">♻️</div>
+        <div className="ci"><Recycle className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Abrasive Recycling Calculator</div>
           <div className="cs">Recovery rate · recycling efficiency · reusable quantity · waste generation · fresh makeup — ISO 11124 / ISO 11126</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('pro-arc')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('pro-arc')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · ARC-1</div>
       </div>
 
@@ -459,8 +474,8 @@ ${res.saving !== null ? `Cost Saving vs Single-Use: ${formatCur(res.saving)}` : 
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Recycling Performance</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Recycling Performance</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -470,8 +485,9 @@ ${res.saving !== null ? `Cost Saving vs Single-Use: ${formatCur(res.saving)}` : 
 
               {/* Verdict Banner */}
               <div style={{ background: res.g.bg, border: `1.5px solid ${res.g.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }}>
-                  {res.g.ic} Recycling Efficiency {formatNum(res.eff, 1)}% — {res.g.t}
+                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }} className="flex items-center justify-center gap-2">
+                  {res.g.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : res.g.ic === 'good' ? <Info className="w-5 h-5 shrink-0" /> : res.g.ic === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                  <span>Recycling Efficiency {formatNum(res.eff, 1)}% — {res.g.t}</span>
                 </div>
                 <div style={{ fontSize: '12.5px', fontWeight: 600, color: res.g.c2, marginTop: '3px' }}>
                   Recovery Rate: {formatNum(res.recovRate, 1)}% &nbsp;·&nbsp; Reusable Abrasive: {formatNum(res.reusable, 1)} kg &nbsp;·&nbsp; Fresh Makeup: {formatNum(res.makeup, 1)} kg
@@ -594,7 +610,7 @@ ${res.saving !== null ? `Cost Saving vs Single-Use: ${formatCur(res.saving)}` : 
 
               {/* Input Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Abrasive Recycling Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Abrasive Recycling Summary</div>
                 <div className="dr"><span className="dk">Abrasive Type</span><span className="dv">{res.type} ({res.db.rating})</span></div>
                 <div className="dr"><span className="dk">Expected Recyclability</span><span className="dv">{res.db.life} Cycles (Breakdown ~{res.db.brk}%/pass)</span></div>
                 <div className="dr"><span className="dk">Current Cycles Run</span><span className="dv">{res.cycVal} Cycles</span></div>
@@ -608,11 +624,11 @@ ${res.saving !== null ? `Cost Saving vs Single-Use: ${formatCur(res.saving)}` : 
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-share" onClick={handleShare}>📤 Share Text</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-share" onClick={handleShare}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting recycling performance...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

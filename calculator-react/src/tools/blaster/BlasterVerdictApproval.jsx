@@ -1,4 +1,17 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import {
+  User,
+  ClipboardList,
+  Flag,
+  PenTool,
+  X,
+  Bookmark,
+  Save,
+  Check,
+  RotateCcw
+} from 'lucide-react';
+import brandingService from '../../services/brandingService';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function BlasterVerdictApproval({
   state,
@@ -9,6 +22,34 @@ export default function BlasterVerdictApproval({
   onApprove,
   onReset
 }) {
+  const prefilledRef = useRef(false);
+
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    prefilledRef.current = true;
+    const creds = brandingService.getInspectorCredentials();
+    if (!state?.sig2Name && creds.name) {
+      onChange?.('sig2Name', creds.name);
+    }
+    const stampOrSig = creds.stamp || creds.signature;
+    if (!state?.sig2Stamp && stampOrSig) {
+      onChange?.('sig2Stamp', stampOrSig);
+    }
+  }, []);
+
+  const handleApprove = () => {
+    const existing = brandingService.getInspectorCredentials();
+    const updatedName = (state?.sig2Name || '').trim();
+    const updatedStamp = state?.sig2Stamp || null;
+    if (updatedName || updatedStamp) {
+      brandingService.saveInspectorCredentials({
+        ...existing,
+        name: updatedName || existing.name || '',
+        stamp: updatedStamp || existing.stamp || null
+      });
+    }
+    onApprove?.();
+  };
   const {
     postPct = 0,
     improvement = 0,
@@ -35,14 +76,14 @@ export default function BlasterVerdictApproval({
   const okEnvCount = evaluatedEnvRows.filter(r => r.ok).length;
   const c5Met = validEnvCount > 0 ? (okEnvCount === validEnvCount && envFinalOK) : true;
 
-  const handleStampUpload = (sigNum, e) => {
+  const handleStampUpload = async (sigNum, e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange(`sig${sigNum}Stamp`, reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'qualification');
+      onChange(`sig${sigNum}Stamp`, res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Stamp upload failed:', err);
     }
   };
 
@@ -106,7 +147,7 @@ export default function BlasterVerdictApproval({
             <img src={state.operatorPhoto} alt="Operator" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }} />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--txt3)', textAlign: 'center', padding: '8px' }}>
-              <div style={{ fontSize: '30px', color: 'var(--bdr2)' }}>👤</div>
+              <div style={{ color: 'var(--bdr2)' }}><User className="w-5 h-5" /></div>
               <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', color: 'var(--txt3)' }}>Operator<br />Photo</div>
               <div style={{ fontSize: '8.5px', color: 'var(--txt3)', marginTop: '3px', fontStyle: 'italic' }}>Upload from<br />Project &amp; Operator</div>
             </div>
@@ -115,7 +156,7 @@ export default function BlasterVerdictApproval({
       </div>
 
       {/* SECTION 0: QUALIFICATION CRITERIA AUTO-EVALUATION */}
-      <div className="xl-sec-h" id="sec-verdict-0"><span className="ic">📋</span>Qualification Criteria Auto-Evaluation</div>
+      <div className="xl-sec-h" id="sec-verdict-0"><span className="ic inline-flex items-center"><ClipboardList className="w-4 h-4" /></span>Qualification Criteria Auto-Evaluation</div>
       <div className="xl-tbl-w">
         <table className="xl-tbl">
           <thead>
@@ -210,7 +251,7 @@ export default function BlasterVerdictApproval({
 
       {/* EXAMINER REMARK */}
       <div className="remark-box">
-        <div className="remark-l">🏁 Final Examiner Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><Flag className="w-4 h-4" /> Final Examiner Remark</div>
         <textarea
           className="remark-t"
           id="f-remark-final"
@@ -221,7 +262,7 @@ export default function BlasterVerdictApproval({
       </div>
 
       {/* SECTION 1: AUTHORIZATION & SIGNATURE */}
-      <div className="xl-sec-h" id="sec-verdict-1"><span className="ic">✍️</span>Authorization &amp; Signature</div>
+      <div className="xl-sec-h" id="sec-verdict-1"><span className="ic inline-flex items-center"><PenTool className="w-4 h-4" /></span>Authorization &amp; Signature</div>
       <div className="sig-grid">
         {/* SIGNATORY 1: Performed By */}
         <div className="sig-box">
@@ -254,11 +295,11 @@ export default function BlasterVerdictApproval({
             {state.sig1Stamp ? (
               <>
                 <img src={state.sig1Stamp} alt="Stamp" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(1, e)}>✕</button>
+                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(1, e)}><X className="w-4 h-4" /></button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp / Sign</div>
               </>
             )}
@@ -303,11 +344,11 @@ export default function BlasterVerdictApproval({
             {state.sig2Stamp ? (
               <>
                 <img src={state.sig2Stamp} alt="Stamp" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(2, e)}>✕</button>
+                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(2, e)}><X className="w-4 h-4" /></button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp / Sign</div>
               </>
             )}
@@ -352,11 +393,11 @@ export default function BlasterVerdictApproval({
             {state.sig3Stamp ? (
               <>
                 <img src={state.sig3Stamp} alt="Stamp" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(3, e)}>✕</button>
+                <button className="sig-stamp-rm" type="button" onClick={(e) => handleRemoveStamp(3, e)}><X className="w-4 h-4" /></button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp / Sign</div>
               </>
             )}
@@ -372,9 +413,9 @@ export default function BlasterVerdictApproval({
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onApprove}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={handleApprove}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button type="button" className="btn nx" onClick={() => onNavigate('reports')}>Next: Report Register →</button>
       </div>
     </div>

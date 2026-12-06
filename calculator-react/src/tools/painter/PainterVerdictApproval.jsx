@@ -1,5 +1,17 @@
 // src/tools/painter/PainterVerdictApproval.jsx
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import {
+  User,
+  ClipboardList,
+  Flag,
+  PenTool,
+  X,
+  Bookmark,
+  Save,
+  Check,
+  RotateCcw
+} from 'lucide-react';
+import brandingService from '../../services/brandingService';
 
 export default function PainterVerdictApproval({
   formData,
@@ -33,6 +45,37 @@ export default function PainterVerdictApproval({
   const fileInputRef1 = useRef(null);
   const fileInputRef2 = useRef(null);
   const fileInputRef3 = useRef(null);
+  const prefilledRef = useRef(false);
+
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    prefilledRef.current = true;
+    const creds = brandingService.getInspectorCredentials();
+    if (!formData?.['sig2-name'] && creds.name) {
+      onChange?.('sig2-name', creds.name);
+    }
+    const stampOrSig = creds.stamp || creds.signature;
+    if (!formData?._sigStamps?.[2] && stampOrSig) {
+      onChange?.('_sigStamps', {
+        ...(formData?._sigStamps || { 1: null, 2: null, 3: null }),
+        2: stampOrSig
+      });
+    }
+  }, []);
+
+  const handleValidateApprove = () => {
+    const existing = brandingService.getInspectorCredentials();
+    const updatedName = (formData?.['sig2-name'] || '').trim();
+    const updatedStamp = sigStamps[2] || null;
+    if (updatedName || updatedStamp) {
+      brandingService.saveInspectorCredentials({
+        ...existing,
+        name: updatedName || existing.name || '',
+        stamp: updatedStamp || existing.stamp || null
+      });
+    }
+    onValidateApprove?.();
+  };
 
   const name = formData?.['f-name'] || 'Operator';
   const category = formData?.['f-category'] || 'Spray Painter';
@@ -132,7 +175,7 @@ export default function PainterVerdictApproval({
               textAlign: 'center',
               padding: '8px'
             }}>
-              <div style={{ fontSize: '30px', color: 'var(--bdr2)' }}>👤</div>
+              <div style={{ color: 'var(--bdr2)' }}><User className="w-5 h-5" /></div>
               <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', color: 'var(--txt3)' }}>
                 Operator<br />Photo
               </div>
@@ -146,7 +189,7 @@ export default function PainterVerdictApproval({
 
       {/* Criteria Auto-Evaluation Table */}
       <div className="xl-sec-h" id="sec-verdict-0">
-        <span className="ic">📋</span>Qualification Criteria Auto-Evaluation
+        <span className="ic inline-flex items-center"><ClipboardList className="w-4 h-4" /></span>Qualification Criteria Auto-Evaluation
       </div>
       <div className="xl-tbl-w">
         <table className="xl-tbl">
@@ -263,7 +306,7 @@ export default function PainterVerdictApproval({
 
       {/* Remark Box */}
       <div className="remark-box" style={{ marginTop: '14px' }}>
-        <div className="remark-l">🏁 Final Examiner Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><Flag className="w-4 h-4" /> Final Examiner Remark</div>
         <textarea
           className="remark-t"
           id="f-remark-final"
@@ -279,7 +322,7 @@ export default function PainterVerdictApproval({
 
       {/* Authorization & Signature Section */}
       <div className="xl-sec-h" id="sec-verdict-1">
-        <span className="ic">✍️</span>Authorization &amp; Signature
+        <span className="ic inline-flex items-center"><PenTool className="w-4 h-4" /></span>Authorization &amp; Signature
       </div>
       <div className="sig-grid">
         {/* Signature 1: Site Team */}
@@ -328,12 +371,12 @@ export default function PainterVerdictApproval({
                   }}
                   title="Remove Stamp"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp</div>
               </>
             )}
@@ -394,12 +437,12 @@ export default function PainterVerdictApproval({
                   }}
                   title="Remove Stamp"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp</div>
               </>
             )}
@@ -460,12 +503,12 @@ export default function PainterVerdictApproval({
                   }}
                   title="Remove Stamp"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <div className="sa-ic" style={{ fontSize: '18px' }}>🔖</div>
+                <div className="sa-ic flex items-center justify-center"><Bookmark className="w-5 h-5" /></div>
                 <div className="sa-l">Stamp</div>
               </>
             )}
@@ -483,9 +526,9 @@ export default function PainterVerdictApproval({
 
       {/* Standard Button Row */}
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidateApprove}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={handleValidateApprove}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button
           type="button"
           className="btn nx"

@@ -1,7 +1,9 @@
 import React from 'react';
 import { RotateCcw, Save, Eye } from 'lucide-react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
 
 export default function ManpowerFreezeBar({ state, metrics, onReset, onSaveDraft, onPreview }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
   const {
     completionPct = 0,
     grandTotal = 0,
@@ -20,9 +22,9 @@ export default function ManpowerFreezeBar({ state, metrics, onReset, onSaveDraft
     totalAbrCost = 0,
     totalDieselL = 0,
     totalDieselCost = 0,
-    currencyObj = { sym: '₹', loc: 'en-IN' },
+    currencyObj = currObj,
     formatCur,
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = (metrics || {});
 
   let stageLabel = 'PROJECT SETUP';

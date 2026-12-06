@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Eye, Printer, X } from 'lucide-react';
 import ProcPrintDossier from './ProcPrintDossier';
 
 export default function ProcPreviewModal({ state, companyProfile, watermarkSettings, onClose, onPrint }) {
@@ -9,7 +10,10 @@ export default function ProcPreviewModal({ state, companyProfile, watermarkSetti
       {/* Top Floating Control Bar */}
       <div className="w-full max-w-5xl bg-[#1E2530] text-white p-3.5 rounded-t-xl shadow-2xl flex items-center justify-between border-b border-gray-700">
         <div className="flex items-center gap-3">
-          <span className="text-amber-400 font-bold text-sm">👁️ Technical Procedure Document Preview</span>
+          <span className="text-amber-400 font-bold text-sm flex items-center gap-1.5">
+            <Eye className="w-4 h-4" />
+            <span>Technical Procedure Document Preview</span>
+          </span>
           <span className="text-xs font-mono text-gray-300">
             {state.docNo || 'UNTITLED-DOC'} (Rev {state.revNo || '0'})
           </span>
@@ -38,17 +42,19 @@ export default function ProcPreviewModal({ state, companyProfile, watermarkSetti
           <button
             type="button"
             onClick={onPrint}
-            className="px-4 py-1.5 text-xs font-bold bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-600 hover:to-amber-500 text-white rounded-lg shadow transition"
+            className="px-4 py-1.5 text-xs font-bold bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-600 hover:to-amber-500 text-white rounded-lg shadow transition flex items-center gap-1.5"
           >
-            🖨️ Print / PDF
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print / PDF</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white font-bold px-2 py-1 rounded"
+            className="text-gray-400 hover:text-white font-bold px-2 py-1 rounded flex items-center gap-1"
           >
-            ✕ Close
+            <X className="w-3.5 h-3.5" />
+            <span>Close</span>
           </button>
         </div>
       </div>

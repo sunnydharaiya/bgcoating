@@ -9,34 +9,47 @@ export default function ContractorStockModal({
   sites = [],
   onSave
 }) {
-  const [itemName, setItemName] = useState('Copper Slag Grit Grade G-24');
-  const [siteId, setSiteId] = useState(sites[0]?.id || '');
+  const [itemName, setItemName] = useState(consumables?.[0]?.name || '');
+  const [siteId, setSiteId] = useState(sites?.[0]?.id || '');
   const [transactionType, setTransactionType] = useState('Inward');
   const [quantity, setQuantity] = useState(50);
   const [unit, setUnit] = useState('MT');
-  const [clientRef, setClientRef] = useState('L&T Hazira');
+  const [clientRef, setClientRef] = useState('');
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const qtyNum = Number(quantity) || 0;
+    const siteName = sites.find(s => s.id === siteId || s.name === siteId)?.name || sites?.[0]?.name || '';
     const newTx = {
       id: 'TX-' + Date.now(),
-      item: 'Copper Slag',
-      note: `${transactionType.toLowerCase()} • ${quantity} ${unit} • ${clientRef}`,
+      item: itemName,
+      transactionType,
+      quantity: qtyNum,
+      unit,
+      site: siteName,
+      note: `${transactionType.toLowerCase()} • ${qtyNum} ${unit} • ${clientRef}`,
       date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     };
 
     const newLog = {
       id: 'LOG-' + Date.now(),
-      date: new Date().toISOString().slice(0, 10),
+      date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()),
       action: transactionType === 'Inward' ? 'Transfer In' : 'Transfer Out',
-      details: `${itemName} • ${quantity} ${unit} • ${clientRef}`,
-      site: sites.find(s => s.id === siteId)?.name || 'Hazira Yard',
+      details: `${itemName} • ${qtyNum} ${unit} • ${clientRef}`,
+      site: siteName,
       type: 'transfer'
     };
 
-    onSave(newTx, newLog);
+    onSave(newTx, newLog, {
+      itemName,
+      transactionType,
+      quantity: qtyNum,
+      unit,
+      clientRef,
+      siteName
+    });
     onClose();
   };
 

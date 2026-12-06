@@ -1,4 +1,5 @@
 import React from 'react';
+import { Droplets, Save, Check } from 'lucide-react';
 
 export default function PainterWatermarkSheet({
   watermark,
@@ -23,18 +24,9 @@ export default function PainterWatermarkSheet({
         </div>
       </div>
 
-      <div className="pro-note">
-        <div className="pro-note-ic">💧</div>
-        <div className="pro-note-t">
-          <b>Free version:</b> watermark is <b>mandatory</b> and cannot be removed — every Preview &amp; Print page carries a low-opacity
-          diagonal "BG Group of Paint and Coating Consultant" watermark.<br />
-          <b>Pro version:</b> the toggle below unlocks and the watermark can be switched ON / OFF for Preview &amp; Print.
-        </div>
-      </div>
-
       <div className="wm-card">
         <div className="wm-card-l">
-          <div className="wm-card-t">💧 Diagonal Watermark on Preview &amp; Print</div>
+          <div className="wm-card-t flex items-center gap-1.5"><Droplets className="w-4 h-4" /> Diagonal Watermark on Preview &amp; Print</div>
           <div className="wm-card-s" id="wm-status-text">
             Watermark: <b>{isEnabled ? 'ON (Pro — toggle available)' : 'OFF (Watermark Removed)'}</b>
           </div>
@@ -72,8 +64,8 @@ export default function PainterWatermarkSheet({
       </div>
 
       <div className="btn-row btn-row-std">
-        <button className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button className="btn va" onClick={onValidate}>✓ Validate &amp; Approve</button>
+        <button className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button className="btn va" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
         <button className="btn nx" onClick={() => onNavigate && onNavigate('info')}>Start Qualification →</button>
       </div>
     </div>

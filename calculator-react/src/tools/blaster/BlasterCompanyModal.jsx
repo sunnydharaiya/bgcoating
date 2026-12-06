@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { X, Building2, Upload, Trash2, Save } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function BlasterCompanyModal({
   isOpen,
@@ -10,14 +11,14 @@ export default function BlasterCompanyModal({
   if (!isOpen) return null;
   const fileInputRef = useRef(null);
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange('logo', reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'branding');
+      onChange('logo', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
     }
   };
 

@@ -82,7 +82,7 @@ export default function SpecRevisionNotes({
             className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 Guideline</span>
+            <span>Guideline</span>
           </button>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function SpecRevisionNotes({
               className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Revision Row</span>
+              <span>Add Revision Row</span>
             </button>
           </div>
 

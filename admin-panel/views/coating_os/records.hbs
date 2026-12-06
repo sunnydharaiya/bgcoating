@@ -1,0 +1,98 @@
+<!-- Section Header Banner -->
+<div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+  <div>
+    <div class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">CoatingOS Operations</div>
+    <h2 class="text-lg font-bold text-slate-900 mt-0.5">CoatingOS Module Records</h2>
+    <p class="text-xs text-slate-500">Live saved record counts across CoatingOS modules and recent module activity.</p>
+  </div>
+  <a href="/admin/analytics/calculators" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-md border border-slate-200 transition flex items-center gap-2 shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    <span>Open Full Traffic Analytics</span>
+  </a>
+</div>
+
+<!-- Summary KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <div class="bg-white border border-slate-200 rounded-md p-4 shadow-2xs">
+    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Saved Records</div>
+    <div class="text-2xl font-bold text-slate-900 mt-1 font-mono">{{summary.totalRecords}}</div>
+    <div class="text-[11px] text-slate-500 mt-1">Across all CoatingOS modules</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-md p-4 shadow-2xs">
+    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tracked OS Modules</div>
+    <div class="text-2xl font-bold text-slate-900 mt-1 font-mono">{{modules.length}}</div>
+    <div class="text-[11px] text-slate-500 mt-1">Live module record stores</div>
+  </div>
+</div>
+
+<!-- Saved OS Module Records Table -->
+<div class="bg-white border border-slate-200 rounded-md overflow-hidden shadow-2xs">
+  <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between">
+    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Saved OS Module Records</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-[11px]">
+        <tr>
+          <th class="px-4 py-3">Module</th>
+          <th class="px-4 py-3 text-right">Saved Records</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 text-slate-700">
+        {{#each modules}}
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3 font-semibold text-slate-900">{{this.label}}</td>
+          <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">{{this.recordCount}}</td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="2" class="p-0">
+            {{> empty_state emptyTitle="No OS Modules Found" emptyDescription="No CoatingOS module record counts are currently available."}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Activity Table -->
+<div class="bg-white border border-slate-200 rounded-md overflow-hidden shadow-2xs">
+  <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between">
+    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Recent Activity</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-[11px]">
+        <tr>
+          <th class="px-4 py-3">Module</th>
+          <th class="px-4 py-3">Title</th>
+          <th class="px-4 py-3">Subtitle</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Updated</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 text-slate-700">
+        {{#each summary.recentActivity}}
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3 font-mono text-[11px] text-blue-700 font-semibold">{{this.page}}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900">{{this.title}}</td>
+          <td class="px-4 py-3 text-slate-600">{{this.subtitle}}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold">
+              {{this.status}}
+            </span>
+          </td>
+          <td class="px-4 py-3 font-mono text-slate-500">{{formatDateTime this.updated_at}}</td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="5" class="p-0">
+            {{> empty_state emptyTitle="No Recent Activity" emptyDescription="No recent CoatingOS module records were found."}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

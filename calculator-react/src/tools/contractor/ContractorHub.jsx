@@ -1,5 +1,6 @@
 // src/tools/contractor/ContractorHub.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { brandingService } from '../../services/brandingService';
 import {
   Folder,
   Flame,
@@ -22,7 +23,6 @@ import {
   Maximize2,
   LayoutGrid,
   SlidersHorizontal,
-  CloudSun,
   ClipboardList,
   Boxes,
   UserPlus,
@@ -42,6 +42,15 @@ import {
   ChevronRight
 } from 'lucide-react';
 
+function getIstTimeString(date = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(date);
+}
+
 export default function ContractorHub({
   state,
   kpis,
@@ -52,19 +61,174 @@ export default function ContractorHub({
   onNavigateSection
 }) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [liveTime, setLiveTime] = useState('');
+  const [liveTime, setLiveTime] = useState(() => getIstTimeString());
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const h = String(now.getHours()).padStart(2, '0');
-      const m = String(now.getMinutes()).padStart(2, '0');
-      setLiveTime(`${h}:${m}`);
-    };
+    const updateTime = () => setLiveTime(getIstTimeString());
     updateTime();
     const interval = setInterval(updateTime, 10000);
     return () => clearInterval(interval);
   }, []);
+
+  const now = new Date();
+  const istHour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour: 'numeric',
+      hour12: false
+    }).format(now)
+  ) % 24;
+  const greeting = istHour < 12 ? 'Good morning' : istHour < 17 ? 'Good afternoon' : 'Good evening';
+  const userName = state?.user?.name || 'Operations Lead';
+
+  const istTodayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
+  const istFullDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(now);
+  const istShortDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(now);
+
+  const sites = state?.sites || [];
+  const primarySite = sites[0];
+  const primarySiteLabel = primarySite?.city || primarySite?.name || 'Active Site';
+  const primarySiteStatus = primarySite?.status || (sites.length > 0 ? 'Active' : 'No Sites');
+
+  const companyName =
+    brandingService.getCompanyProfile()?.name ||
+    state?.user?.company ||
+    'BG Group of Paint & Coating Consultants';
+
+  const projects = state?.projects || [];
+  const workforce = state?.workforce || [];
+  const dailyLogs = state?.dailyLogs || [];
+  const consumables = state?.consumables || [];
+  const assets = state?.assets || [];
+  const stockTransactions = state?.stockTransactions || [];
+
+  const totalProjectsCount = kpis?.totalProjects ?? projects.length;
+  const activeProjectsCount = kpis?.activeProjects ?? projects.filter((p) => p.status === 'Active').length;
+  const otherProjectsCount = Math.max(0, totalProjectsCount - activeProjectsCount);
+  const activeProjectsPct = totalProjectsCount > 0 ? Math.round((activeProjectsCount / totalProjectsCount) * 100) : 0;
+
+  const presentPct = kpis?.workforceCount > 0
+    ? Math.min(100, Math.round(((kpis?.presentToday || 0) / kpis.workforceCount) * 100))
+    : 0;
+  const prepPct = (kpis?.surfacePrepToday || 0) > 0
+    ? Math.min(100, Math.max(8, Math.round((kpis.surfacePrepToday / 200) * 100)))
+    : 0;
+  const coatPct = (kpis?.paintCoatToday || 0) > 0
+    ? Math.min(100, Math.max(8, Math.round((kpis.paintCoatToday / 200) * 100)))
+    : 0;
+
+  const prodTarget = 25;
+  const prodValue = Number(kpis?.productivityMtd) || 0;
+  const prodRatio = Math.min(1, Math.max(0, prodValue / prodTarget));
+  const prodTheta = Math.PI * (1 - prodRatio);
+  const prodArcX = (50 + 40 * Math.cos(prodTheta)).toFixed(1);
+  const prodArcY = (50 - 40 * Math.sin(prodTheta)).toFixed(1);
+  const prodNeedleX = (50 + 32 * Math.cos(prodTheta)).toFixed(1);
+  const prodNeedleY = (50 - 32 * Math.sin(prodTheta)).toFixed(1);
+  const prodColor = prodRatio >= 0.8 ? '#10B981' : prodRatio >= 0.4 ? '#F59E0B' : '#EF4444';
+
+  const { last14Days, maxDailyArea, last6Months, maxMonthlyArea } = useMemo(() => {
+    const progressLogs = dailyLogs.filter((l) => (l.type || 'progress') === 'progress');
+    const dailyTotals = {};
+    const monthlyTotals = {};
+    for (const log of progressLogs) {
+      const area = (Number(log.prepArea) || 0) + (Number(log.coatArea) || 0);
+      if (log.date) {
+        dailyTotals[log.date] = (dailyTotals[log.date] || 0) + area;
+        const ym = String(log.date).slice(0, 7);
+        monthlyTotals[ym] = (monthlyTotals[ym] || 0) + area;
+      }
+    }
+
+    const [y, m, d] = istTodayStr.split('-').map(Number);
+    const days14 = [];
+    for (let i = 13; i >= 0; i--) {
+      const dt = new Date(Date.UTC(y, m - 1, d - i));
+      const iso = dt.toISOString().slice(0, 10);
+      const label = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(dt);
+      days14.push({ date: iso, label, area: dailyTotals[iso] || 0 });
+    }
+    const maxD = Math.max(1, ...days14.map((item) => item.area));
+
+    const months6 = [];
+    for (let i = 5; i >= 0; i--) {
+      const dt = new Date(Date.UTC(y, m - 1 - i, 1));
+      const ym = dt.toISOString().slice(0, 7);
+      const label = new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(dt);
+      months6.push({ ym, label, area: monthlyTotals[ym] || 0 });
+    }
+    const maxM = Math.max(1, ...months6.map((item) => item.area));
+
+    return { last14Days: days14, maxDailyArea: maxD, last6Months: months6, maxMonthlyArea: maxM };
+  }, [dailyLogs, istTodayStr]);
+
+  const manpowerByRole = useMemo(() => {
+    const counts = {};
+    for (const emp of workforce) {
+      const role = (emp.role || 'General').trim();
+      counts[role] = (counts[role] || 0) + 1;
+    }
+    return Object.entries(counts);
+  }, [workforce]);
+
+  const { calendarTitle, calendarCells, loggedDaysSet, todayDayNum } = useMemo(() => {
+    const [y, m, d] = istTodayStr.split('-').map(Number);
+    const monthPrefix = istTodayStr.slice(0, 7);
+    const logged = new Set();
+    for (const log of dailyLogs) {
+      if (String(log.date || '').startsWith(monthPrefix)) {
+        const dayPart = Number(String(log.date).slice(8, 10));
+        if (dayPart) logged.add(dayPart);
+      }
+    }
+    const firstDayUtc = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const leadingEmpty = (firstDayUtc + 6) % 7;
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const cells = [
+      ...Array(leadingEmpty).fill(null),
+      ...Array.from({ length: daysInMonth }, (_, idx) => idx + 1)
+    ];
+    const title = new Intl.DateTimeFormat('en-IN', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(new Date(Date.UTC(y, m - 1, 1)));
+    return { calendarTitle: title, calendarCells: cells, loggedDaysSet: logged, todayDayNum: d };
+  }, [dailyLogs, istTodayStr]);
+
+  const lowStockConsumables = useMemo(
+    () => consumables.filter((c) => Number(c.currentStock) <= Number(c.threshold)),
+    [consumables]
+  );
+
+  const todayWorkLogs = useMemo(
+    () => dailyLogs.filter((l) => l.date === istTodayStr),
+    [dailyLogs, istTodayStr]
+  );
+
+  const assetGroups = useMemo(() => {
+    const groups = {};
+    for (const asset of assets) {
+      const cat = asset.category || 'Other';
+      if (!groups[cat]) groups[cat] = { total: 0, operational: 0 };
+      groups[cat].total += 1;
+      if ((asset.status || '').toLowerCase() === 'operational') {
+        groups[cat].operational += 1;
+      }
+    }
+    return Object.entries(groups);
+  }, [assets]);
 
   return (
     <div className="space-y-5 w-full pb-16 font-sans text-slate-800 animate-in fade-in duration-200">
@@ -89,8 +253,8 @@ export default function ContractorHub({
                 alt="BG Coating Logo"
                 className="w-full h-full object-contain"
                 onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = '/vite.svg';
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.style.display = 'none';
                 }}
               />
             </div>
@@ -107,34 +271,34 @@ export default function ContractorHub({
 
               {/* Main Heading */}
               <h1 className="text-xl md:text-2xl lg:text-[28px] font-extrabold text-white tracking-tight leading-tight">
-                Good morning, <span className="text-[#F7941D]">Gaurav Changawala</span>
+                {greeting}, <span className="text-[#F7941D]">{userName}</span>
               </h1>
 
               {/* Subtitle Description */}
               <p className="text-xs md:text-[13px] text-slate-300 max-w-2xl leading-relaxed">
-                BG Group of Paint and Coating Consultants — live visibility of projects, manpower, productivity, and resources across all sites, in one premium command center.
+                {companyName} — live visibility of projects, manpower, productivity, and resources across all sites, in one premium command center.
               </p>
 
               {/* Status Meta Badges Row */}
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.07] border border-white/10 text-emerald-400 font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Status: Active
+                  Status: {kpis?.projectHealth || 'Active'}
                 </span>
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/[0.07] border border-white/10 text-slate-300">
                   <Building2 className="w-3 h-3 text-slate-400" />
-                  All Sites
+                  {sites.length} Active {sites.length === 1 ? 'Site' : 'Sites'}
                 </span>
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.07] border border-white/10 text-slate-300">
                   <Calendar className="w-3 h-3 text-slate-400" />
-                  Friday, 05 July 2026
+                  {istFullDate}
                 </span>
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.07] border border-white/10 text-amber-300/80">
                   <Clock className="w-3 h-3 text-amber-400" />
-                  Last sync: 30s ago, 10:42
+                  Synced • {liveTime} IST
                 </span>
               </div>
 
@@ -218,10 +382,10 @@ export default function ContractorHub({
               <div className="bg-[#261812]/90 border border-[#5A2C18] rounded-xl px-4 py-2 flex items-center justify-between gap-4 shadow-xs min-w-[150px]">
                 <div className="text-left">
                   <span className="text-[9px] font-mono uppercase text-slate-400 block tracking-wider font-semibold">
-                    LOCAL TIME
+                    LOCAL TIME (IST)
                   </span>
                   <span className="text-base md:text-lg font-bold text-white font-mono leading-none block">
-                    {liveTime || '10:53'}
+                    {liveTime}
                   </span>
                 </div>
                 <div className="w-8 h-8 rounded-lg bg-[#3D2115] flex items-center justify-center text-[#F7941D]">
@@ -229,18 +393,18 @@ export default function ContractorHub({
                 </div>
               </div>
 
-              {/* Card 2: Surat Weather */}
+              {/* Card 2: Primary Active Site */}
               <div className="bg-[#261812]/90 border border-[#5A2C18] rounded-xl px-4 py-2 flex items-center justify-between gap-4 shadow-xs min-w-[150px]">
                 <div className="text-left">
                   <span className="text-[9px] font-mono uppercase text-slate-400 block tracking-wider font-semibold">
-                    SURAT
+                    {primarySiteLabel}
                   </span>
-                  <span className="text-base md:text-lg font-bold text-white font-mono leading-none block">
-                    27°C
+                  <span className="text-sm md:text-base font-bold text-white font-mono leading-none block">
+                    {sites.length} {sites.length === 1 ? 'Site' : 'Sites'} • {primarySiteStatus}
                   </span>
                 </div>
                 <div className="w-8 h-8 rounded-lg bg-[#3D2115] flex items-center justify-center text-amber-400">
-                  <CloudSun className="w-4 h-4" />
+                  <Building2 className="w-4 h-4" />
                 </div>
               </div>
             </div>
@@ -355,7 +519,7 @@ export default function ContractorHub({
             </div>
             {/* Sparkline mini line */}
             <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-blue-500 w-1/4 rounded-full"></div>
+              <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${presentPct}%` }}></div>
             </div>
           </div>
 
@@ -372,7 +536,7 @@ export default function ContractorHub({
               Surface Prep. Today
             </div>
             <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-amber-500 w-1/6 rounded-full"></div>
+              <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${prepPct}%` }}></div>
             </div>
           </div>
 
@@ -389,7 +553,7 @@ export default function ContractorHub({
               Painting / Coating Today
             </div>
             <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-rose-500 w-1/6 rounded-full"></div>
+              <div className="h-full bg-rose-500 rounded-full transition-all" style={{ width: `${coatPct}%` }}></div>
             </div>
           </div>
 
@@ -405,8 +569,8 @@ export default function ContractorHub({
             <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
               Productivity MTD
             </div>
-            <span className="text-[9px] font-mono text-rose-500 font-semibold block mt-0.5">
-              ▼ 100%
+            <span className={`text-[9px] font-mono font-semibold block mt-0.5 ${prodValue >= prodTarget ? 'text-emerald-600' : prodValue > 0 ? 'text-amber-600' : 'text-slate-400'}`}>
+              {prodValue > 0 ? `${Math.round((prodValue / prodTarget) * 100)}% of ${prodTarget} target` : '0% • No MTD output'}
             </span>
           </div>
 
@@ -422,8 +586,8 @@ export default function ContractorHub({
             <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
               OT Hours MTD
             </div>
-            <span className="text-[9px] font-mono text-rose-500 font-semibold block mt-0.5">
-              ▼ 100%
+            <span className={`text-[9px] font-mono font-semibold block mt-0.5 ${(kpis.otHoursMtd || 0) > 0 ? 'text-indigo-600' : 'text-slate-400'}`}>
+              {(kpis.otHoursMtd || 0) > 0 ? `${kpis.otHoursMtd} hrs logged MTD` : '0 hrs overtime'}
             </span>
           </div>
 
@@ -650,9 +814,11 @@ export default function ContractorHub({
             </div>
             <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
               <div className="w-16 h-16 rounded-full border-4 border-amber-500/20 border-t-amber-500 flex items-center justify-center mb-2">
-                <span className="text-xs font-bold text-slate-700">3 Total</span>
+                <span className="text-xs font-bold text-slate-700">{totalProjectsCount} Total</span>
               </div>
-              <span className="text-xs text-slate-500">1 Active (33%) • 2 Planned / On Hold</span>
+              <span className="text-xs text-slate-500">
+                {activeProjectsCount} Active ({activeProjectsPct}%) • {otherProjectsCount} Planned / On Hold
+              </span>
             </div>
           </div>
 
@@ -661,36 +827,42 @@ export default function ContractorHub({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                 <Calendar className="w-4 h-4 text-[#F7941D]" />
-                <span>This Month — Daily Painting / Coating Area</span>
+                <span>Last 14 Days — Daily Output Area</span>
               </div>
             </div>
             <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
               <div className="w-full h-24 flex items-end justify-between gap-1 px-2 pb-2 border-b border-slate-100">
-                {[12, 18, 0, 24, 45, 10, 80, 0, 100, 0, 24, 0, 0, 0].map((h, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                {last14Days.map((dayItem, i) => (
+                  <div key={dayItem.date || i} className="flex-1 flex flex-col items-center gap-1">
                     <div
-                      className="w-full bg-gradient-to-t from-amber-500 to-orange-400 rounded-t-xs transition-all hover:brightness-110"
-                      style={{ height: `${Math.max(4, (h / 100) * 80)}px` }}
-                      title={`Day ${i + 1}: ${h} m²`}
+                      className={`w-full rounded-t-xs transition-all hover:brightness-110 ${
+                        dayItem.area > 0
+                          ? 'bg-gradient-to-t from-amber-500 to-orange-400'
+                          : 'bg-slate-200'
+                      }`}
+                      style={{
+                        height: `${dayItem.area > 0 ? Math.max(6, Math.round((dayItem.area / maxDailyArea) * 80)) : 4}px`
+                      }}
+                      title={`${dayItem.label}: ${dayItem.area.toLocaleString()} m²`}
                     />
                   </div>
                 ))}
               </div>
               <span className="text-[10px] text-slate-400 font-mono mt-2">
-                MTD Cumulative Output: 224 m² Surface Protected
+                MTD Cumulative Output: {(kpis?.protectedSurfaceMtd || 0).toLocaleString()} m² Surface Protected
               </span>
             </div>
           </div>
 
           {/* Card 3: Productivity Radial Gauge */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs flex flex-col justify-between min-h-[220px]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 shrink-0">
                 <Gauge className="w-4 h-4 text-purple-500" />
                 <span>Productivity</span>
               </div>
-              <span className="text-[9px] font-mono text-slate-400">
-                BG Group of Paint &amp; Coating Consultant
+              <span className="text-[9px] font-mono text-slate-400 truncate text-right">
+                {companyName}
               </span>
             </div>
             
@@ -706,21 +878,22 @@ export default function ContractorHub({
                     strokeWidth="8"
                     strokeLinecap="round"
                   />
-                  <path
-                    d="M 10 50 A 40 40 0 0 1 30 22"
-                    fill="none"
-                    stroke="#EF4444"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                  />
-                  {/* Gauge needle at zero */}
+                  {prodRatio > 0 && (
+                    <path
+                      d={`M 10 50 A 40 40 0 0 1 ${prodArcX} ${prodArcY}`}
+                      fill="none"
+                      stroke={prodColor}
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                    />
+                  )}
                   <circle cx="50" cy="50" r="4" fill="#64748B" />
-                  <line x1="50" y1="50" x2="20" y2="35" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="50" y1="50" x2={prodNeedleX} y2={prodNeedleY} stroke={prodColor} strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
               </div>
               <div className="text-center mt-1">
-                <div className="text-lg font-extrabold text-slate-800 font-mono">0</div>
-                <div className="text-[10px] text-slate-400 font-mono">target 0</div>
+                <div className="text-lg font-extrabold text-slate-800 font-mono">{prodValue}</div>
+                <div className="text-[10px] text-slate-400 font-mono">target {prodTarget} m²/m-d</div>
               </div>
             </div>
           </div>
@@ -741,16 +914,20 @@ export default function ContractorHub({
             <span>Manpower Distribution (MTD)</span>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
-            <div className="flex items-center gap-4 text-xs font-mono">
-              <div className="text-center">
-                <span className="text-lg font-bold text-slate-800 block">1</span>
-                <span className="text-[10px] text-slate-400">Blaster</span>
+            {manpowerByRole.length === 0 ? (
+              <span className="text-xs text-slate-400 font-mono">No workforce registered yet</span>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono">
+                {manpowerByRole.map(([role, count]) => (
+                  <div key={role} className="text-center min-w-[60px]">
+                    <span className="text-lg font-bold text-slate-800 block">{count}</span>
+                    <span className="text-[10px] text-slate-400 block max-w-[110px] truncate" title={role}>
+                      {role}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div className="text-center">
-                <span className="text-lg font-bold text-slate-800 block">1</span>
-                <span className="text-[10px] text-slate-400">Planner</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -760,21 +937,48 @@ export default function ContractorHub({
             <TrendingUp className="w-4 h-4 text-[#F7941D]" />
             <span>Project Progress (MTD)</span>
           </div>
-          <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
-            {/* Empty triangle illustration */}
-            <div className="w-10 h-10 border-r-2 border-b-2 border-slate-200 rotate-45 mb-2 opacity-60"></div>
-            <span className="text-xs text-slate-400 font-mono">
-              No project activity this month
-            </span>
-          </div>
+          {projects.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
+              <div className="w-10 h-10 border-r-2 border-b-2 border-slate-200 rotate-45 mb-2 opacity-60"></div>
+              <span className="text-xs text-slate-400 font-mono">
+                No project activity this month
+              </span>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col justify-center space-y-2.5 py-2">
+              {projects.slice(0, 4).map((p) => {
+                const done = (Number(p.completedPrep) || 0) + (Number(p.completedCoat) || 0);
+                const total = Number(p.totalArea) || 0;
+                const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+                return (
+                  <div key={p.id || p.code} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="font-semibold text-slate-700 truncate max-w-[150px]" title={p.name}>
+                        {p.code || p.name}
+                      </span>
+                      <span className="text-slate-500">
+                        {done.toLocaleString()} / {total.toLocaleString()} m² ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Card 3: July Activity Calendar Heatmap */}
+        {/* Card 3: Current Month Activity Calendar Heatmap */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs flex flex-col justify-between min-h-[200px]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <Calendar className="w-4 h-4 text-amber-500" />
-              <span>July Activity</span>
+              <span>{calendarTitle}</span>
             </div>
             <span className="text-[9px] font-mono text-slate-400">
               orange = work logged
@@ -786,16 +990,19 @@ export default function ContractorHub({
               {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
                 <div key={i} className="text-slate-400 font-bold py-0.5">{d}</div>
               ))}
-              {[null, null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].map((day, i) => {
-                const isSelected = day === 5;
+              {calendarCells.map((day, i) => {
+                const isToday = day === todayDayNum;
+                const hasLog = day && loggedDaysSet.has(day);
                 return (
                   <div
                     key={i}
                     className={`py-1 rounded text-[10px] ${
                       !day
                         ? 'text-transparent'
-                        : isSelected
-                        ? 'border border-[#F7941D] text-[#F7941D] font-bold bg-[#F7941D]/10'
+                        : isToday
+                        ? 'border border-[#F7941D] text-[#F7941D] font-bold bg-[#F7941D]/15'
+                        : hasLog
+                        ? 'bg-amber-500/15 text-amber-700 font-bold'
                         : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -823,30 +1030,38 @@ export default function ContractorHub({
           </div>
 
           <div className="divide-y divide-slate-100">
-            {state.dailyLogs.map((log) => (
-              <div key={log.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded-md bg-amber-50 text-[#F7941D] flex items-center justify-center shrink-0 mt-0.5">
-                    {log.type === 'transfer' ? (
-                      <Boxes className="w-3.5 h-3.5" />
-                    ) : log.type === 'stock' ? (
-                      <Package className="w-3.5 h-3.5" />
-                    ) : (
-                      <ClipboardList className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-800">{log.action}</div>
-                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                      {log.details}
+            {dailyLogs.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-400 font-mono">
+                No recent activity logged yet
+              </div>
+            ) : (
+              dailyLogs.slice(0, 8).map((log) => (
+                <div key={log.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-6 h-6 rounded-md bg-amber-50 text-[#F7941D] flex items-center justify-center shrink-0 mt-0.5">
+                      {log.type === 'transfer' ? (
+                        <Boxes className="w-3.5 h-3.5" />
+                      ) : log.type === 'stock' ? (
+                        <Package className="w-3.5 h-3.5" />
+                      ) : (
+                        <ClipboardList className="w-3.5 h-3.5" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-800">{log.action}</div>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                        {log.details}
+                      </div>
                     </div>
                   </div>
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                    {log.date
+                      ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(log.date))
+                      : 'Today'}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                  {log.date ? new Date(log.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '28 Jun'}
-                </span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -862,7 +1077,7 @@ export default function ContractorHub({
             <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-blue-900 leading-relaxed">
               <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Today (05 Jul 2026):</span> 0 m² surface preparation, 0 m² painting / coating, 0 present across all sites.
+                <span className="font-bold">Today ({istShortDate}):</span> {(kpis?.surfacePrepToday || 0).toLocaleString()} m² surface preparation, {(kpis?.paintCoatToday || 0).toLocaleString()} m² painting / coating, {kpis?.presentToday || 0} present across {sites.length} {sites.length === 1 ? 'site' : 'sites'}.
               </div>
             </div>
 
@@ -870,7 +1085,11 @@ export default function ContractorHub({
             <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-indigo-900 leading-relaxed">
               <CircleDot className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Month-to-date productivity:</span> 0 m²/man-day (no output yet).
+                <span className="font-bold">Month-to-date productivity:</span> {kpis?.productivityMtd || 0} m²/man-day{' '}
+                {(kpis?.productivityMtd || 0) > 0
+                  ? `(${(kpis?.protectedSurfaceMtd || 0).toLocaleString()} m² protected MTD)`
+                  : '(no output yet)'}
+                .
               </div>
             </div>
           </div>
@@ -886,19 +1105,44 @@ export default function ContractorHub({
         
         {/* Left: Material Stock Alerts */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <AlertTriangle className="w-4 h-4 text-amber-500" />
-            <span>Material Stock Alerts</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
+              <span>Material Stock Alerts</span>
+            </div>
+            {lowStockConsumables.length > 0 && (
+              <span className="text-[10px] font-mono font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
+                {lowStockConsumables.length} alert{lowStockConsumables.length === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
 
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mb-2.5">
-              <Check className="w-6 h-6 stroke-[2.5]" />
+          {lowStockConsumables.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mb-2.5">
+                <Check className="w-6 h-6 stroke-[2.5]" />
+              </div>
+              <span className="text-xs font-medium text-slate-700">
+                All consumables above threshold
+              </span>
             </div>
-            <span className="text-xs font-medium text-slate-700">
-              All consumables above threshold
-            </span>
-          </div>
+          ) : (
+            <div className="divide-y divide-slate-100 mt-2">
+              {lowStockConsumables.slice(0, 5).map((item) => (
+                <div key={item.id || item.name} className="py-2 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-bold text-slate-800">{item.name}</div>
+                    <div className="text-[11px] text-slate-400 font-mono">
+                      {item.site || 'All Sites'} • {item.currentStock} / {item.threshold} {item.unit || ''}
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 shrink-0">
+                    {item.status || (Number(item.currentStock) <= 0 ? 'Out of Stock' : 'Low Stock')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right: Latest Stock Transactions */}
@@ -909,20 +1153,26 @@ export default function ContractorHub({
           </div>
 
           <div className="divide-y divide-slate-100">
-            {state.stockTransactions.map((tx, idx) => (
-              <div key={idx} className="py-2 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <Package className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-800">{tx.item}</span>
-                    <span className="text-[11px] text-slate-400 block font-mono">{tx.note}</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400">{tx.date}</span>
+            {stockTransactions.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-400 font-mono">
+                No stock transactions recorded yet
               </div>
-            ))}
+            ) : (
+              stockTransactions.slice(0, 6).map((tx, idx) => (
+                <div key={tx.id || idx} className="py-2 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                      <Package className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <span className="font-bold text-slate-800">{tx.item}</span>
+                      <span className="text-[11px] text-slate-400 block font-mono">{tx.note}</span>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-400">{tx.date}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -941,15 +1191,29 @@ export default function ContractorHub({
               <Calendar className="w-4 h-4 text-amber-500" />
               <span>Today's Work Schedule</span>
             </div>
-            <span className="text-[10px] font-mono text-slate-400">05 Jul 2026</span>
+            <span className="text-[10px] font-mono text-slate-400">{istShortDate}</span>
           </div>
 
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <Calendar className="w-8 h-8 text-slate-300 mb-2" />
-            <span className="text-xs text-slate-400 font-mono">
-              Nothing logged today yet — add a Daily Progress entry
-            </span>
-          </div>
+          {todayWorkLogs.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+              <Calendar className="w-8 h-8 text-slate-300 mb-2" />
+              <span className="text-xs text-slate-400 font-mono">
+                Nothing logged today yet — add a Daily Progress entry
+              </span>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 py-2">
+              {todayWorkLogs.slice(0, 4).map((log) => (
+                <div key={log.id} className="py-2 text-xs">
+                  <div className="font-bold text-slate-800">{log.action}</div>
+                  <div className="text-[11px] text-slate-500 font-mono truncate">{log.details}</div>
+                  {log.site && (
+                    <div className="text-[10px] text-amber-600 font-mono mt-0.5">{log.site}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Card 2: Surface Area Progress (MTD) */}
@@ -965,7 +1229,9 @@ export default function ContractorHub({
                 <span className="w-2.5 h-2.5 rounded-xs bg-[#E8700A]"></span>
                 Surface Preparation
               </span>
-              <span className="font-bold text-slate-800 font-mono">0 m²</span>
+              <span className="font-bold text-slate-800 font-mono">
+                {(kpis?.totalCompletedPrep || 0).toLocaleString()} m²
+              </span>
             </div>
 
             <div className="flex items-center justify-between text-xs">
@@ -973,11 +1239,17 @@ export default function ContractorHub({
                 <span className="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>
                 Painting / Coating
               </span>
-              <span className="font-bold text-slate-800 font-mono">0 m²</span>
+              <span className="font-bold text-slate-800 font-mono">
+                {(kpis?.totalCompletedCoat || 0).toLocaleString()} m²
+              </span>
             </div>
 
             <div className="text-[10px] text-slate-400 font-mono pt-2 border-t border-slate-100">
-              Coating overrun of surface prepared area: 0%
+              Contracted: {(kpis?.totalContractedArea || 0).toLocaleString()} m² • Prep:{' '}
+              {kpis?.totalContractedArea > 0
+                ? Math.round(((kpis?.totalCompletedPrep || 0) / kpis.totalContractedArea) * 100)
+                : 0}
+              %
             </div>
           </div>
         </div>
@@ -990,10 +1262,24 @@ export default function ContractorHub({
           </div>
 
           <div className="py-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700">Compressor</span>
-              <span className="font-bold font-mono text-rose-500">1</span>
-            </div>
+            {assetGroups.length === 0 ? (
+              <div className="text-center text-xs text-slate-400 font-mono py-4">
+                No assets registered
+              </div>
+            ) : (
+              assetGroups.map(([category, info]) => (
+                <div key={category} className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">{category}</span>
+                  <span
+                    className={`font-bold font-mono ${
+                      info.operational === info.total ? 'text-emerald-600' : 'text-amber-600'
+                    }`}
+                  >
+                    {info.operational}/{info.total} Operational
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -1016,13 +1302,20 @@ export default function ContractorHub({
           </div>
 
           <div className="flex-1 flex items-end justify-between gap-2 px-4 py-8 border-b border-slate-100">
-            {['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'].map((m, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-2">
+            {last6Months.map((monthItem) => (
+              <div key={monthItem.ym} className="flex-1 flex flex-col items-center gap-2">
                 <div
-                  className="w-full max-w-[36px] bg-amber-500/20 border-t-2 border-amber-500 rounded-t-xs"
-                  style={{ height: `${[20, 35, 50, 40, 65, 10][i]}px` }}
+                  className={`w-full max-w-[36px] rounded-t-xs transition-all ${
+                    monthItem.area > 0
+                      ? 'bg-amber-500/25 border-t-2 border-amber-500'
+                      : 'bg-slate-100 border-t-2 border-slate-200'
+                  }`}
+                  style={{
+                    height: `${monthItem.area > 0 ? Math.max(8, Math.round((monthItem.area / maxMonthlyArea) * 80)) : 4}px`
+                  }}
+                  title={`${monthItem.label}: ${monthItem.area.toLocaleString()} m²`}
                 />
-                <span className="text-[10px] font-mono text-slate-400">{m}</span>
+                <span className="text-[10px] font-mono text-slate-400">{monthItem.label}</span>
               </div>
             ))}
           </div>

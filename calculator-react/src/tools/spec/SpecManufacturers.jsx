@@ -144,7 +144,7 @@ export default function SpecManufacturers({
             className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 Guideline</span>
+            <span>Guideline</span>
           </button>
         </div>
       </div>
@@ -167,7 +167,7 @@ export default function SpecManufacturers({
               className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>↻ Sync from Section F</span>
+              <span>Sync from Section F</span>
             </button>
 
             <button
@@ -176,7 +176,7 @@ export default function SpecManufacturers({
               className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Custom Row</span>
+              <span>Add Custom Row</span>
             </button>
           </div>
         </div>
@@ -221,7 +221,7 @@ export default function SpecManufacturers({
               {hRows.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="p-8 text-center text-slate-400 font-mono text-xs">
-                    No manufacturer rows mapped yet. Click <strong className="text-emerald-700">↻ Sync from Section F</strong> or <strong className="text-[#D97706]">+ Add Custom Row</strong> above.
+                    No manufacturer rows mapped yet. Click <strong className="text-emerald-700">Sync from Section F</strong> or <strong className="text-[#D97706]">Add Custom Row</strong> above.
                   </td>
                 </tr>
               ) : (

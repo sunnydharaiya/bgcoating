@@ -4,7 +4,8 @@ import re
 from django.utils import timezone
 from rest_framework import viewsets, mixins, status, filters
 from rest_framework.response import Response
-from rest_framework.decorators import action, api_view, permission_classes, authentication_classes
+from rest_framework.decorators import action, api_view, permission_classes, authentication_classes, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser
@@ -85,6 +86,16 @@ from painter_qualification.models import PainterRecord
 from specification_reading.models import SpecificationRecord
 from coating_procedure.models import ProcedureRecord
 from inspection_reporting.models import InspectionRecord
+from tsa_qualification.models import TsaRecord
+from contractor_management.models import (
+    ContractorSite,
+    ContractorProject,
+    ContractorEmployee,
+    ContractorAsset,
+    ContractorConsumable,
+    ContractorDailyLog,
+    ContractorStockTransaction,
+)
 
 
 def get_client_ip(request):
@@ -1835,4 +1846,683 @@ class CalculatorTrafficViewSet(viewsets.ReadOnlyModelViewSet):
             'daily_trend': daily_trend,
             'recent_activity': recent_activity,
         })
+
+
+def _scope_dashboard_qs(qs, user, ip_address):
+    """Scope a model queryset to authenticated user or guest IP address."""
+    if user and getattr(user, 'is_authenticated', False):
+        return qs.filter(user=user)
+    if ip_address:
+        return qs.filter(user__isnull=True, ip_address=ip_address)
+    return qs.none()
+
+
+def _format_ist_dt(dt):
+    """Safely convert naive/aware datetime to Asia/Kolkata naive sort key and ISO string."""
+    if not dt:
+        return None, None
+    try:
+        from zoneinfo import ZoneInfo
+        ist = ZoneInfo('Asia/Kolkata')
+        if timezone.is_aware(dt):
+            dt_ist = dt.astimezone(ist)
+            return dt_ist.replace(tzinfo=None), dt_ist.isoformat()
+        return dt, dt.replace(tzinfo=ist).isoformat()
+    except Exception:
+        try:
+            naive = dt.replace(tzinfo=None) if getattr(dt, 'tzinfo', None) else dt
+            return naive, dt.isoformat()
+        except Exception:
+            return None, None
+
+
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def api_dashboard_summary(request):
+    """
+    Return saved record counts across all 10 CoatingOS modules and the top 10
+    most recent activity items scoped to the authenticated user or guest IP.
+    """
+    user = _resolve_optional_user(request)
+    ip_address = get_client_ip(request) or ''
+
+    counts = {
+        'coating_calculator': 0,
+        'specification_reading': 0,
+        'coating_procedure': 0,
+        'unit_rate_estimation': 0,
+        'manpower_estimation': 0,
+        'blaster_qualification': 0,
+        'painter_qualification': 0,
+        'tsa_qualification': 0,
+        'inspection_reporting': 0,
+        'contractor_management': 0,
+    }
+    activity_items = []
+
+    def _add_activity(module_key, item_id, dt, title, subtitle, item_status, page, sub_tool=''):
+        sort_dt, iso_dt = _format_ist_dt(dt)
+        if not sort_dt:
+            return
+        activity_items.append({
+            '_sort_dt': sort_dt,
+            '_sort_id': int(item_id or 0),
+            'module': module_key,
+            'title': str(title or '').strip()[:140],
+            'subtitle': str(subtitle or '').strip()[:160],
+            'status': str(item_status or '').strip()[:60],
+            'updated_at': iso_dt,
+            'page': page,
+            'sub_tool': str(sub_tool or '').strip()[:100],
+        })
+
+    # 1. Coating Calculator
+    try:
+        qs = _scope_dashboard_qs(CoatingCalculatorLog.objects.all(), user, ip_address)
+        counts['coating_calculator'] = qs.count()
+        for row in qs.order_by('-updated_at', '-id')[:10]:
+            _add_activity(
+                'coating_calculator',
+                row.id,
+                row.updated_at or row.created_at,
+                row.tool_name or row.tool_id or 'Coating Calculation',
+                row.project_name or row.category or 'Coating Calculator',
+                'Calculated',
+                'coating-calculator',
+                row.tool_id or '',
+            )
+    except Exception:
+        pass
+
+    # 2-9. Standard draft-aware module record tables
+    standard_modules = (
+        (
+            'specification_reading',
+            SpecificationRecord,
+            'specification-reading',
+            lambda r: r.proj_desc or r.spec_id or r.din_no or 'Specification Record',
+            lambda r: r.cust_name or r.proj_no or r.spec_id or 'Specification Reading',
+            lambda r: r.status or 'Draft',
+            lambda r: r.spec_id or '',
+        ),
+        (
+            'coating_procedure',
+            ProcedureRecord,
+            'coating-procedure',
+            lambda r: r.doc_title or r.doc_no or 'Coating Procedure',
+            lambda r: r.project_name or r.client_name or r.doc_no or 'Coating Procedure',
+            lambda r: r.status or 'Draft',
+            lambda r: r.doc_no or '',
+        ),
+        (
+            'unit_rate_estimation',
+            UnitRateRecord,
+            'unit-rate-estimation',
+            lambda r: r.project_name or r.est_no or 'Unit Rate Estimation',
+            lambda r: r.customer or r.est_no or 'Unit Rate Estimation',
+            lambda r: r.status or 'Draft',
+            lambda r: r.est_no or '',
+        ),
+        (
+            'manpower_estimation',
+            ManpowerRecord,
+            'manpower-estimation',
+            lambda r: r.project_name or r.est_no or 'Manpower Estimation',
+            lambda r: r.customer or r.est_no or 'Manpower Estimation',
+            lambda r: r.status or 'Draft',
+            lambda r: r.est_no or '',
+        ),
+        (
+            'blaster_qualification',
+            BlasterRecord,
+            'blaster-qualification',
+            lambda r: r.operator_name or r.rep_no or 'Blaster Qualification',
+            lambda r: r.project_name or r.rep_no or 'Blaster Qualification',
+            lambda r: r.verdict or r.status or 'PENDING',
+            lambda r: r.rep_no or '',
+        ),
+        (
+            'painter_qualification',
+            PainterRecord,
+            'painter-qualification',
+            lambda r: r.operator_name or r.rep_no or 'Painter Qualification',
+            lambda r: r.project_name or r.rep_no or 'Painter Qualification',
+            lambda r: r.verdict or r.status or 'PENDING',
+            lambda r: r.rep_no or '',
+        ),
+        (
+            'tsa_qualification',
+            TsaRecord,
+            'tsa-qualification',
+            lambda r: r.operator_name or r.rep_no or 'TSA Qualification',
+            lambda r: r.project_name or r.rep_no or 'TSA Qualification',
+            lambda r: r.verdict or r.status or 'PENDING',
+            lambda r: r.rep_no or '',
+        ),
+        (
+            'inspection_reporting',
+            InspectionRecord,
+            'inspection-reporting',
+            lambda r: r.project_name or r.report_no or 'Inspection Report',
+            lambda r: r.customer or r.report_no or 'Inspection & Reporting',
+            lambda r: r.verdict or r.status or 'Draft',
+            lambda r: r.report_no or '',
+        ),
+    )
+
+    for mod_key, model_cls, page_key, title_fn, sub_fn, status_fn, tool_fn in standard_modules:
+        try:
+            qs = _scope_dashboard_qs(model_cls.objects.filter(is_active_draft=False), user, ip_address)
+            counts[mod_key] = qs.count()
+            for row in qs.order_by('-updated_at', '-id')[:10]:
+                _add_activity(
+                    mod_key,
+                    row.id,
+                    row.updated_at or row.created_at,
+                    title_fn(row),
+                    sub_fn(row),
+                    status_fn(row),
+                    page_key,
+                    tool_fn(row),
+                )
+        except Exception:
+            pass
+
+    # 10. Contractor Management (aggregate across contractor models)
+    contractor_total = 0
+    contractor_models = (
+        ContractorProject,
+        ContractorSite,
+        ContractorEmployee,
+        ContractorAsset,
+        ContractorConsumable,
+        ContractorDailyLog,
+        ContractorStockTransaction,
+    )
+    for c_model in contractor_models:
+        try:
+            c_qs = _scope_dashboard_qs(c_model.objects.all(), user, ip_address)
+            contractor_total += c_qs.count()
+        except Exception:
+            pass
+    counts['contractor_management'] = contractor_total
+
+    try:
+        proj_qs = _scope_dashboard_qs(ContractorProject.objects.all(), user, ip_address)
+        for row in proj_qs.order_by('-updated_at', '-id')[:5]:
+            _add_activity(
+                'contractor_management',
+                row.id,
+                row.updated_at or row.created_at,
+                row.name or row.code or 'Contractor Project',
+                row.client or row.site_name or 'Contractor Management',
+                row.status or 'Active',
+                'contractor-management',
+                row.code or row.project_code or '',
+            )
+    except Exception:
+        pass
+
+    try:
+        dpr_qs = _scope_dashboard_qs(ContractorDailyLog.objects.all(), user, ip_address)
+        for row in dpr_qs.order_by('-updated_at', '-id')[:5]:
+            _add_activity(
+                'contractor_management',
+                row.id,
+                row.updated_at or row.created_at,
+                row.action or row.log_code or 'Daily Progress Log',
+                row.site_name or row.log_date or 'Contractor DPR',
+                row.log_type or 'progress',
+                'contractor-management',
+                row.log_code or '',
+            )
+    except Exception:
+        pass
+
+    activity_items.sort(key=lambda x: (x['_sort_dt'], x['_sort_id']), reverse=True)
+    recent_activity = []
+    for item in activity_items[:10]:
+        item.pop('_sort_dt', None)
+        item.pop('_sort_id', None)
+        recent_activity.append(item)
+
+    total_records = sum(counts.values())
+
+    return Response({
+        'scope': 'user' if user else 'guest',
+        'counts': counts,
+        'total_records': total_records,
+        'recent_activity': recent_activity,
+    })
+
+
+ALLOWED_MEDIA_EXTENSIONS = {
+    '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg',
+    '.pdf', '.doc', '.docx', '.xls', '.xlsx',
+}
+MAX_MEDIA_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([MultiPartParser, FormParser])
+def api_upload_media(request):
+    """Upload a media file (image or document) to MEDIA_ROOT/coating_os/<folder>/."""
+    import os
+    from uuid import uuid4
+    from django.conf import settings
+    from django.core.files.storage import default_storage
+
+    uploaded_file = request.FILES.get('file')
+    if not uploaded_file:
+        return Response(
+            {'error': 'No file provided.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if uploaded_file.size > MAX_MEDIA_UPLOAD_BYTES:
+        return Response(
+            {'error': 'File size exceeds 10 MB limit.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    ext = os.path.splitext(uploaded_file.name)[1].lower()
+    if ext not in ALLOWED_MEDIA_EXTENSIONS:
+        return Response(
+            {'error': f'Unsupported file extension: {ext or "none"}.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    raw_folder = request.data.get('folder') or 'general'
+    folder = re.sub(r'[^a-zA-Z0-9_-]', '', str(raw_folder)) or 'general'
+
+    base_name = os.path.basename(uploaded_file.name)
+    safe_filename = re.sub(r'[^a-zA-Z0-9._-]', '_', base_name) or f'upload{ext}'
+    storage_key = f'coating_os/{folder}/{uuid4().hex[:12]}_{safe_filename}'
+
+    saved_path = default_storage.save(storage_key, uploaded_file)
+    media_url_prefix = settings.MEDIA_URL if settings.MEDIA_URL.endswith('/') else f'{settings.MEDIA_URL}/'
+    relative_url = f'{media_url_prefix}{saved_path.lstrip("/")}'
+    absolute_url = request.build_absolute_uri(relative_url)
+
+    return Response(
+        {
+            'url': relative_url,
+            'absolute_url': absolute_url,
+            'path': saved_path,
+            'filename': uploaded_file.name,
+            'content_type': getattr(uploaded_file, 'content_type', '') or '',
+            'size': uploaded_file.size,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+def _call_gemini_generate_content(prompt_text, system_instruction=''):
+    """Call Gemini generateContent REST API via urllib.request if GEMINI_API_KEY is configured."""
+    import os
+    import urllib.request
+    import urllib.error
+
+    api_key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not api_key:
+        return None
+
+    model = os.environ.get('GEMINI_MODEL', 'gemini-2.0-flash').strip() or 'gemini-2.0-flash'
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
+
+    payload = {
+        'contents': [
+            {
+                'role': 'user',
+                'parts': [{'text': prompt_text}],
+            }
+        ],
+        'generationConfig': {
+            'temperature': 0.3,
+            'maxOutputTokens': 1024,
+        },
+    }
+    if system_instruction:
+        payload['systemInstruction'] = {
+            'parts': [{'text': system_instruction}]
+        }
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode('utf-8', errors='replace')
+            data = json.loads(raw)
+            candidates = data.get('candidates') or []
+            if not candidates:
+                return None
+            parts = (candidates[0].get('content') or {}).get('parts') or []
+            text_chunks = [p.get('text', '') for p in parts if isinstance(p, dict) and p.get('text')]
+            return '\n'.join(text_chunks).strip() or None
+    except Exception:
+        return None
+
+
+def _deterministic_ai_assistant_reply(prompt, context=None):
+    """Deterministic coating-engineering knowledge fallback when GEMINI_API_KEY is not set."""
+    q = (prompt or '').lower()
+
+    if any(k in q for k in ('dft', 'wft', 'thickness', 'pa 2', 'pa2', '19840', 'volume solid', 'vs', 'coverage', 'spreading')):
+        return (
+            "DFT & Film Thickness Guidance (SSPC-PA 2 / ISO 19840):\n"
+            "• SSPC-PA 2 Level 3: Average of spot readings must be 80%–120% of specified NDFT; no single gauge reading below 80%.\n"
+            "• Wet Film Thickness (WFT): WFT = (DFT × 100) / Volume Solids (%).\n"
+            "• Theoretical Spreading Rate (TSR): TSR (m²/L) = (Volume Solids % × 10) / DFT (µm).\n"
+            "• Practical Coverage: Practical = TSR × (1 - Loss Factor / 100).\n"
+            "Tip: Use CoatingOS → Coating Calculator (WFT/DFT & Paint Consumption) to run exact multi-coat calculations."
+        )
+
+    if any(k in q for k in ('dew', 'humidity', 'rh', '8502-4', 'climate', 'weather', 'ambient', 'condensation')):
+        return (
+            "Environmental & Dew Point Control (ISO 8502-4 / SSPC-PA 7):\n"
+            "• Steel substrate temperature must be at least 3°C (5°F) above the dew point.\n"
+            "• Relative humidity should generally stay below 85% during abrasive blasting and coating application.\n"
+            "• Monitor ambient temp, steel temp, RH%, and dew point every 4 hours or whenever weather shifts.\n"
+            "Tip: Log and verify ambient conditions in CoatingOS → Inspection Master."
+        )
+
+    if any(k in q for k in ('blast', 'sa 2.5', 'sa2.5', 'sa 3', 'sp 10', 'sp10', 'profile', 'abrasive', '8501', '4417', 'salt', 'bresle', '8502-9')):
+        return (
+            "Surface Preparation & Contamination Standards:\n"
+            "• ISO 8501-1 Sa 2.5 / SSPC-SP 10 (NACE No. 2): Near-white metal blast cleaning; at least 95% of each unit area free of visible residues.\n"
+            "• Anchor Profile (ASTM D4417 Method B/C): Typically 50–75 µm (2–3 mils) for epoxy/zinc systems, or 75–100 µm for TSA/high-build linings.\n"
+            "• Soluble Salts (ISO 8502-9 Bresle): Typically ≤ 20–50 mg/m² (≤ 2–5 µg/cm²) depending on immersion/atmospheric service.\n"
+            "Tip: Use CoatingOS → Abrasive Matrix & Salt Contamination ISO 8502-9 tools."
+        )
+
+    if any(k in q for k in ('12944', 'c5', 'cx', 'primer', 'ioz', 'zinc', 'epoxy', 'polyurethane', 'tsa', 'pfp', 'intumescent')):
+        return (
+            "Coating System & Standard Selection (ISO 12944 / NACE / AMPP):\n"
+            "• C5 / CX High-Durability Systems: Typically 3-coat system — Zinc-rich primer (IOZ or Epoxy Zinc, 60–75 µm) + High-build Epoxy MIO intermediate (125–150 µm) + Aliphatic Polyurethane topcoat (50–75 µm), Total NDFT ~240–320 µm.\n"
+            "• Thermal Spray Aluminium (TSA): ISO 2063 / SSPC-CS 23, typically 200–250 µm Al + silicone/epoxy sealer.\n"
+            "• Passive Fire Protection (PFP): Epoxy intumescent thickness depends on Hp/A section factor and fire rating (UL 1709 / ISO 22899).\n"
+            "Tip: Use CoatingOS → Specification Reading to structure project coating systems, or TSA / PFP Suites."
+        )
+
+    if any(k in q for k in ('module', 'coatingos', 'calculator', 'spec', 'contractor', 'lcc', 'how to', 'guide')):
+        return (
+            "BG CoatingOS™ Module Guide:\n"
+            "• Coating Calculator: WFT/DFT, Volume Solids, Theoretical & Practical Coverage, SSPC-PA 2, Salt ISO 8502-9, TSA & PFP suites.\n"
+            "• Surface Area Geometry: Structural steel, pipes, tanks, and BOQ take-off.\n"
+            "• Specification Reading: Structured spec intake (Sections A–I, N) with AI Smart Extract and PDF report export.\n"
+            "• Inspection Master & Contractor Management: Daily progress logs, NCRs, and QA/QC tracking."
+        )
+
+    ctx_note = ''
+    if isinstance(context, dict) and context.get('page'):
+        ctx_note = f" (Current module: {context.get('page')})"
+    return (
+        f"BG CoatingOS™ Engineering Assistant{ctx_note}:\n"
+        "I can help with SSPC-PA 2 / ISO 19840 DFT rules, ISO 8501-1 / SSPC-SP 10 blast prep, "
+        "ISO 8502-4 dew point margins (≥ 3°C above dew point), DFT/WFT/VS formulas (WFT = DFT × 100 / VS%), "
+        "and CoatingOS module workflows. Ask a specific question about your coating system or standard!"
+    )
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def api_ai_assistant(request):
+    """AI Coating Engineering Assistant endpoint (Gemini with deterministic coating fallback)."""
+    data = request.data if isinstance(request.data, dict) else {}
+    prompt = str(data.get('prompt') or '').strip()
+    if not prompt:
+        return Response(
+            {'error': 'Prompt is required.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    history = data.get('history') if isinstance(data.get('history'), list) else []
+    context = data.get('context') if isinstance(data.get('context'), dict) else {}
+
+    history_lines = []
+    for item in history[-6:]:
+        if isinstance(item, dict):
+            role = item.get('sender') or item.get('role') or 'user'
+            txt = str(item.get('text') or item.get('content') or '').strip()
+            if txt:
+                history_lines.append(f"{role}: {txt}")
+
+    system_instruction = (
+        "You are the BG CoatingOS™ AI Coating Engineering Assistant. "
+        "Provide concise, accurate, practical answers grounded in SSPC, NACE/AMPP, ISO 12944, "
+        "ISO 8501/8502, ISO 19840, and ASTM coating standards, DFT/WFT/VS formulas, and CoatingOS modules."
+    )
+    full_prompt = prompt
+    if context:
+        full_prompt = f"Context: {json.dumps(context)}\n\n{full_prompt}"
+    if history_lines:
+        full_prompt = "Recent conversation:\n" + "\n".join(history_lines) + "\n\nUser question:\n" + full_prompt
+
+    gemini_reply = _call_gemini_generate_content(full_prompt, system_instruction=system_instruction)
+    if gemini_reply:
+        return Response({
+            'reply': gemini_reply,
+            'answer': gemini_reply,
+            'source': 'gemini',
+        })
+
+    fallback_reply = _deterministic_ai_assistant_reply(prompt, context=context)
+    return Response({
+        'reply': fallback_reply,
+        'answer': fallback_reply,
+        'source': 'deterministic-fallback',
+    })
+
+
+def _extract_text_from_uploaded_spec(uploaded_file):
+    """Extract text from uploaded TXT or PDF file without requiring heavy external deps."""
+    if not uploaded_file:
+        return ''
+    raw_bytes = uploaded_file.read()
+    filename = (getattr(uploaded_file, 'name', '') or '').lower()
+
+    if filename.endswith('.pdf') or raw_bytes[:4] == b'%PDF':
+        try:
+            import io
+            from pypdf import PdfReader  # optional if installed
+            reader = PdfReader(io.BytesIO(raw_bytes))
+            pages = [p.extract_text() or '' for p in reader.pages]
+            joined = '\n'.join(pages).strip()
+            if joined:
+                return joined
+        except Exception:
+            pass
+
+        # Fallback: extract readable text runs / parentheses strings from PDF bytes
+        decoded = raw_bytes.decode('latin-1', errors='ignore')
+        paren_chunks = re.findall(r'\(([^()]{3,200})\)', decoded)
+        if paren_chunks:
+            cleaned = ' '.join(c.replace('\\n', ' ').replace('\\r', ' ') for c in paren_chunks)
+            if len(cleaned.strip()) > 30:
+                return cleaned.strip()
+        ascii_runs = re.findall(r'[A-Za-z0-9][A-Za-z0-9\s.,;:/\-()%µ°+]{5,}', decoded)
+        return '\n'.join(ascii_runs[:200]).strip()
+
+    return raw_bytes.decode('utf-8', errors='replace').strip()
+
+
+def _deterministic_extract_spec(text):
+    """Deterministic regex/keyword extraction of coating specification fields."""
+    src = text or ''
+
+    def _find(patterns, default=''):
+        for pat in patterns:
+            m = re.search(pat, src, flags=re.IGNORECASE | re.MULTILINE)
+            if m:
+                val = m.group(1).strip(' :-–—\t\r\n')
+                if val:
+                    return val[:250]
+        return default
+
+    project_name = _find([
+        r'(?:project\s*(?:name|title|description)?)\s*[:\-]\s*([^\n\r]{3,160})',
+        r'(?:subject|title)\s*[:\-]\s*([^\n\r]{3,160})',
+    ])
+    client = _find([
+        r'(?:client|customer|owner|company|end\s*user)\s*[:\-]\s*([^\n\r]{2,140})',
+    ])
+    std_matches = re.findall(
+        r'\b(?:ISO\s*\d+(?:-\d+)?(?:\s*[A-Z0-9\-]+)?|SSPC-[A-Z0-9\s\-]+|NACE\s*(?:No\.?\s*\d+|[A-Z0-9]+)|ASTM\s*[A-Z]\d+|SAES-[A-Z]-\d+)\b',
+        src,
+        flags=re.IGNORECASE,
+    )
+    standard = ', '.join(dict.fromkeys(s.strip() for s in std_matches[:5])) if std_matches else _find([
+        r'(?:standard|specification|spec\s*ref|code)\s*[:\-]\s*([^\n\r]{2,140})',
+    ])
+    surface_prep = _find([
+        r'(?:surface\s*prep(?:aration)?|blast(?:ing)?|cleaning)\s*[:\-]\s*([^\n\r]{3,180})',
+        r'(\b(?:Sa\s*2\.5|Sa\s*3|SSPC-SP\s*\d+|NACE\s*No\.?\s*\d+)[^\n\r]{0,120})',
+    ])
+    primer = _find([
+        r'(?:primer|1st\s*coat|first\s*coat)\s*[:\-]\s*([^\n\r]{3,160})',
+    ])
+    intermediate = _find([
+        r'(?:intermediate|mid\s*coat|2nd\s*coat|second\s*coat)\s*[:\-]\s*([^\n\r]{3,160})',
+    ])
+    topcoat = _find([
+        r'(?:top\s*coat|finish\s*coat|3rd\s*coat|final\s*coat)\s*[:\-]\s*([^\n\r]{3,160})',
+    ])
+    total_dft = _find([
+        r'(?:total\s*dft|total\s*ndft|total\s*thickness|nominal\s*dft)\s*[:\-]\s*([^\n\r]{1,60})',
+        r'(\b\d{2,4}\s*(?:µm|um|microns?|mils)\b)',
+    ])
+    notes = _find([
+        r'(?:notes?|remarks?|comments?)\s*[:\-]\s*([^\n\r]{3,240})',
+    ])
+
+    return {
+        'projectName': project_name,
+        'client': client,
+        'standard': standard,
+        'surfacePrep': surface_prep,
+        'primer': primer,
+        'intermediate': intermediate,
+        'topcoat': topcoat,
+        'totalDft': total_dft,
+        'notes': notes,
+    }
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
+def api_ai_spec_extract(request):
+    """Extract structured coating specification fields from pasted text or uploaded txt/pdf file."""
+    text = str(request.data.get('text') or '').strip() if hasattr(request, 'data') else ''
+    uploaded_file = request.FILES.get('file') if hasattr(request, 'FILES') else None
+
+    if uploaded_file:
+        file_text = _extract_text_from_uploaded_spec(uploaded_file)
+        if file_text:
+            text = f"{text}\n{file_text}".strip() if text else file_text
+
+    if not text:
+        return Response(
+            {'error': 'Provide specification text or upload a TXT/PDF file.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    expected_keys = [
+        'projectName', 'client', 'standard', 'surfacePrep',
+        'primer', 'intermediate', 'topcoat', 'totalDft', 'notes',
+    ]
+
+    gemini_prompt = (
+        "Extract coating specification details from the following text and return ONLY valid JSON "
+        "with exact keys: projectName, client, standard, surfacePrep, primer, intermediate, topcoat, totalDft, notes. "
+        "Use empty string \"\" for any missing field.\n\n"
+        f"Specification Text:\n{text[:12000]}"
+    )
+    gemini_raw = _call_gemini_generate_content(gemini_prompt)
+    if gemini_raw:
+        try:
+            cleaned_json = re.sub(r'^```(?:json)?\s*|\s*```$', '', gemini_raw.strip(), flags=re.IGNORECASE)
+            parsed = json.loads(cleaned_json)
+            if isinstance(parsed, dict):
+                extracted = {k: str(parsed.get(k) or '').strip() for k in expected_keys}
+                return Response({'extracted': extracted, 'source': 'gemini'})
+        except Exception:
+            pass
+
+    extracted = _deterministic_extract_spec(text)
+    return Response({'extracted': extracted, 'source': 'deterministic-fallback'})
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def api_upgrade_plan(request):
+    """Activate Pro plan for authenticated users or record a plan/sales inquiry."""
+    data = request.data if isinstance(request.data, dict) else {}
+    plan = str(data.get('plan') or 'Standard').strip() or 'Standard'
+    mode = str(data.get('mode') or 'upgrade').strip().lower()
+    user = _resolve_optional_user(request)
+
+    full_name = str(data.get('full_name') or data.get('name') or '').strip()
+    email = str(data.get('email') or '').strip()
+    company = str(data.get('company') or '').strip()
+    phone = str(data.get('phone') or '').strip()
+    note_message = str(data.get('message') or '').strip()
+
+    def _record_inquiry(default_name='Guest User', default_email='guest@bgcoating.com'):
+        ContactSubmission.objects.create(
+            full_name=(full_name or default_name)[:150],
+            company=company[:150],
+            email=(email or default_email)[:254],
+            phone=(phone or 'Not Provided')[:50],
+            service_of_interest=f'BG CoatingOS {plan} Plan Inquiry'[:150],
+            message=note_message or f'Plan upgrade / inquiry request for {plan} plan (mode={mode}).',
+        )
+
+    if user is not None:
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        if mode == 'inquiry':
+            _record_inquiry(
+                default_name=profile.full_name or user.get_full_name() or user.username,
+                default_email=user.email or 'user@bgcoating.com',
+            )
+            return Response({
+                'status': 'inquiry_recorded',
+                'is_pro': profile.is_pro,
+                'plan': plan,
+                'message': f'Your {plan} plan inquiry has been logged. Our team will reach out shortly.',
+            }, status=status.HTTP_201_CREATED)
+
+        profile.is_pro = True
+        profile.pro_activated_at = timezone.now()
+        profile.save()
+        return Response({
+            'status': 'ok',
+            'is_pro': profile.is_pro,
+            'plan': plan,
+            'message': f'{plan} plan activated! Executive PRO modules are now unlocked.',
+        })
+
+    if email or full_name:
+        _record_inquiry()
+
+    return Response({
+        'status': 'inquiry_recorded',
+        'is_pro': False,
+        'plan': plan,
+        'message': (
+            f'Your {plan} plan request has been recorded. Sign in or create an account to activate Pro immediately.'
+        ),
+    }, status=status.HTTP_200_OK)
+
+
 

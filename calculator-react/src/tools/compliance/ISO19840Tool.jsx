@@ -1,4 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Ruler,
+  BookOpen,
+  Play,
+  RotateCcw,
+  CheckCircle2,
+  XCircle,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -151,12 +164,12 @@ export default function ISO19840Tool() {
   return (
     <div className="sub-sec card active" id="qa-iso">
       <div className="ch">
-        <div className="ci">📐</div>
+        <div className="ci"><Ruler className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">DFT Acceptance Calculator — ISO 19840</div>
           <div className="cs">Correction value (CV) for surface profile · individual readings · average vs NDFT</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('qa-iso')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('qa-iso')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · QA-2</div>
       </div>
 
@@ -247,8 +260,8 @@ export default function ISO19840Tool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleEvaluate}>▶ Evaluate (ISO 19840)</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleEvaluate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Evaluate (ISO 19840)</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {hasEvaluated && specVal > 0 && reads.length > 0 && (
@@ -271,7 +284,7 @@ export default function ISO19840Tool() {
                   fontWeight: 700,
                   color: isPass ? '#1B5E20' : '#B71C1C'
                 }}>
-                  {isPass ? '✅ PASS' : '❌ FAIL'} — ISO 19840
+                  {isPass ? <><CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" />PASS</> : <><XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />FAIL</>} — ISO 19840
                 </div>
                 <div style={{
                   fontSize: '12.5px',
@@ -378,7 +391,7 @@ export default function ISO19840Tool() {
 
               {/* Inspection Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Inspection Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Inspection Summary</div>
                 <div className="dr"><span className="dk">Project</span><span className="dv">{proj || '—'}</span></div>
                 <div className="dr"><span className="dk">Client</span><span className="dv">{cli || '—'}</span></div>
                 <div className="dr"><span className="dk">Specified DFT (NDFT)</span><span className="dv">{specVal} µm</span></div>
@@ -399,14 +412,14 @@ export default function ISO19840Tool() {
 
             {/* Action Bar */}
             <div className="action-bar">
-              <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+              <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
               <button className="btn-share" onClick={() => {
                 const text = `ISO 19840 Compliance: ${isPass ? 'PASS' : 'FAIL'} | NDFT: ${specVal}µm | CV: ${cvVal}µm | Avg: ${formatNum(avg, 1)}µm`;
                 navigator.clipboard?.writeText(text);
                 addToast('Copied', 'Summary copied to clipboard.', 'success');
-              }}>📤 Share Text</button>
-              <button className="btn-print" onClick={handleExportCSV}>⬇ Export Excel (CSV)</button>
-              <button className="btn-print xls-btn" onClick={handleExportCSV}>📊 Excel Report</button>
+              }}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handleExportCSV}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+              <button className="btn-print xls-btn" onClick={handleExportCSV}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
             </div>
           </div>
         )}

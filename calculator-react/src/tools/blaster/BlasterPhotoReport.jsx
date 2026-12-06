@@ -1,4 +1,15 @@
 import React, { useRef } from 'react';
+import {
+  Camera,
+  Plus,
+  LayoutGrid,
+  RotateCcw,
+  X,
+  FileText,
+  Save,
+  Check
+} from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 const STANDARD_PHOTO_PRESETS = [
   { title: "Pre-Blast Surface Condition", loc: "Test panel · before blast" },
@@ -66,14 +77,14 @@ export default function BlasterPhotoReport({
     onChange('photos', updated);
   };
 
-  const handleImageFileChange = (id, e) => {
+  const handleImageFileChange = async (id, e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        handlePhotoCardChange(id, 'b64', reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'qualification');
+      handlePhotoCardChange(id, 'b64', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Photo upload failed:', err);
     }
   };
 
@@ -93,7 +104,7 @@ export default function BlasterPhotoReport({
       </div>
 
       <div className="remark-box" style={{ borderLeftColor: '#1565C0' }}>
-        <div className="remark-l" style={{ color: '#1565C0' }}>📷 Photo Capture Guidance</div>
+        <div className="remark-l flex items-center gap-1.5" style={{ color: '#1565C0' }}><Camera className="w-4 h-4" /> Photo Capture Guidance</div>
         <div style={{ fontSize: '11.5px', color: 'var(--txt)', lineHeight: 1.55 }}>
           Add photographs documenting the qualification activity — pre-blast surface, blasting in progress, post-blast cleanliness, profile measurement, dust tape test, abrasive sample, and finished test panel. Each photo supports the inspection findings and creates an auditable trail. Photos are embedded into <b>Annexure-B</b> of the printed report.
         </div>
@@ -116,9 +127,9 @@ export default function BlasterPhotoReport({
       </div>
 
       <div className="photo-add-bar">
-        <button type="button" className="btn btn-add" onClick={() => handleAddPhotoCard()}>＋ Add Photo Slot</button>
-        <button type="button" className="btn btn-save" onClick={handleAddStandardSet}>⊞ Add Standard 6-Photo Set</button>
-        <button type="button" className="btn btn-reset" onClick={handleClearAllPhotos}>↺ Clear All</button>
+        <button type="button" className="btn btn-add" onClick={() => handleAddPhotoCard()}><Plus className="w-4 h-4" /> Add Photo Slot</button>
+        <button type="button" className="btn btn-save" onClick={handleAddStandardSet}><LayoutGrid className="w-4 h-4" /> Add Standard 6-Photo Set</button>
+        <button type="button" className="btn btn-reset" onClick={handleClearAllPhotos}><RotateCcw className="w-4 h-4" /> Clear All</button>
       </div>
 
       <div className="photo-row-grid" id="photo-grid">
@@ -127,7 +138,7 @@ export default function BlasterPhotoReport({
           return (
             <div className="photo-card" id={`photo-card-${card.id}`} key={card.id}>
               <div className="photo-card-h">
-                <span>📷 <span className="pc-title-disp">{card.title || `Photograph ${card.id}`}</span></span>
+                <span className="inline-flex items-center gap-1.5"><Camera className="w-4 h-4" /> <span className="pc-title-disp">{card.title || `Photograph ${card.id}`}</span></span>
                 <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
                   <span className="pc-tag">#{card.id}</span>
                   <button
@@ -136,7 +147,7 @@ export default function BlasterPhotoReport({
                     onClick={() => handleRemovePhotoCard(card.id)}
                     title="Delete this photo card"
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -156,12 +167,12 @@ export default function BlasterPhotoReport({
                       onClick={(e) => handleRemoveImageOnly(card.id, e)}
                       title="Remove image"
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </>
                 ) : (
                   <>
-                    <div className="pc-ic">📷</div>
+                    <div className="pc-ic flex items-center justify-center"><Camera className="w-5 h-5" /></div>
                     <div className="pc-l">Tap to Upload</div>
                     <div className="pc-s">Click or paste (Ctrl+V) an image here</div>
                   </>
@@ -230,7 +241,7 @@ export default function BlasterPhotoReport({
       </div>
 
       <div className="remark-box">
-        <div className="remark-l">📝 Photo Report Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><FileText className="w-4 h-4" /> Photo Report Remark</div>
         <textarea
           className="remark-t"
           id="f-remark-photo"
@@ -241,9 +252,9 @@ export default function BlasterPhotoReport({
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidate}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button type="button" className="btn nx" onClick={() => onNavigate('verdict')}>Next: Verdict &amp; Approval →</button>
       </div>
     </div>

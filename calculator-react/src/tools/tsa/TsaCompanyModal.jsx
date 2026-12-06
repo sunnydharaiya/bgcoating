@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { X, Building2, Upload, Trash2, Check } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function TsaCompanyModal({
   isOpen,
@@ -11,15 +12,16 @@ export default function TsaCompanyModal({
 
   const fileInputRef = useRef(null);
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      onChange?.('logo', event.target.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const uploaded = await uploadMediaFile(file, 'branding');
+      onChange?.('logo', uploaded.absolute_url || uploaded.url);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
+    }
   };
 
   return (

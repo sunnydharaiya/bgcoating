@@ -78,7 +78,7 @@ export default function InspectionHub({
               Coating Inspection <span className="text-[#F7941D]">&amp; Digital Reporting</span>
             </h1>
             <p className="text-xs md:text-[13px] text-slate-300 mt-2 leading-relaxed">
-              A premium industrial inspection platform by BG Group of Paint and Coating Consultant — capture Blasting &amp; Primer, intermediate &amp; finish coats, adhesion testing and photo evidence; the system auto-validates DFT, RH / dew-point and compliance limits, then generates MNC-grade printable dossiers.
+              Capture blasting, coat-stage DFT, environmental readings, adhesion tests, and photo evidence with automated compliance checks and printable dossiers.
             </p>
           </div>
         </div>
@@ -332,7 +332,7 @@ export default function InspectionHub({
           </span>
         </div>
         <div className="text-[11px] text-[#8F9CAE] leading-relaxed">
-          C 103, Akash Echo Point, Bhimrad, Surat — 395007, Gujarat, India &nbsp;|&nbsp; <span className="text-[#F7941D]">+91 99250 10408</span> &nbsp;|&nbsp; <span className="text-[#F7941D]">support@bgcoating.com</span> &nbsp;|&nbsp; <span className="text-[#F7941D]">bgcoating.com</span>
+          QA/QC Coating Inspection &amp; Digital Report Register
         </div>
       </footer>
 

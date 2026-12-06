@@ -22,8 +22,14 @@ urlpatterns = [
     path('api/v1/blaster-qualification/', include('blaster_qualification.urls')),
     path('api/v1/modules/painter-qualification/', include('painter_qualification.urls')),
     path('api/v1/painter-qualification/', include('painter_qualification.urls')),
+    path('api/v1/modules/tsa-qualification/', include('tsa_qualification.urls')),
+    path('api/v1/tsa-qualification/', include('tsa_qualification.urls')),
     path('api/v1/modules/inspection-reporting/', include('inspection_reporting.urls')),
     path('api/v1/inspection-reporting/', include('inspection_reporting.urls')),
+    path('api/v1/modules/contractor-management/', include('contractor_management.urls')),
+    path('api/v1/contractor-management/', include('contractor_management.urls')),
+    path('api/v1/modules/academy-lms/', include('academy_lms.urls')),
+    path('api/v1/academy-lms/', include('academy_lms.urls')),
     path('', include('website.urls')),
 ]
 

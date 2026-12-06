@@ -13,12 +13,14 @@ import {
   Wrench,
   Layers,
   Sparkles,
-  Info
+  Info,
+  Camera
 } from 'lucide-react';
 import { 
   TSA_COATING_SYSTEM_DEFAULTS, 
   TSA_MAT_DEFAULTS 
 } from '../../data/tsaDatabase';
+import { uploadMediaFile, uploadBlob } from '../../services/mediaService';
 
 export default function TsaProjectInfo({
   formData,
@@ -27,14 +29,14 @@ export default function TsaProjectInfo({
 }) {
   const [pasteActive, setPasteActive] = useState(false);
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files && e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        onChange?.('op-photo', ev.target.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const uploaded = await uploadMediaFile(file, 'qualification');
+      onChange?.('op-photo', uploaded.absolute_url || uploaded.url);
+    } catch (err) {
+      console.error('Operator photo upload failed:', err);
     }
   };
 
@@ -45,11 +47,9 @@ export default function TsaProjectInfo({
         for (const type of item.types) {
           if (type.startsWith('image/')) {
             const blob = await item.getType(type);
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              onChange?.('op-photo', ev.target.result);
-            };
-            reader.readAsDataURL(blob);
+            const ext = type.split('/')[1]?.split('+')[0] || 'png';
+            const uploaded = await uploadBlob(blob, `operator-photo.${ext}`, 'qualification');
+            onChange?.('op-photo', uploaded.absolute_url || uploaded.url);
             return;
           }
         }
@@ -165,7 +165,7 @@ export default function TsaProjectInfo({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs">
         <div className="flex items-center gap-2 mb-4">
           <span className="text-lg font-bold text-slate-800 dark:text-slate-100">
-            📸 Operator Photograph
+            <Camera className="w-3.5 h-3.5 inline mr-1" /> Operator Photograph
           </span>
           <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#FDF1E6] dark:bg-[#E87B1E]/20 text-[#E87B1E]">
             Required for ID Card & Printed Report Dossier
@@ -209,7 +209,7 @@ export default function TsaProjectInfo({
           {/* Guidelines & Actions */}
           <div className="flex-1 space-y-3 text-xs text-slate-600 dark:text-slate-400">
             <p className="leading-relaxed">
-              Upload a recent formal passport-style portrait photo of the operator. The photo will be permanently embedded in the printed multi-page PDF/Excel qualification dossier and certificate.
+              Upload a passport-style operator portrait for the printed qualification dossier and certificate.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <label className="px-3.5 py-1.5 rounded-xl bg-[#E87B1E] text-white font-bold text-xs shadow-xs hover:bg-[#9E1B1E] transition flex items-center gap-1.5 cursor-pointer">

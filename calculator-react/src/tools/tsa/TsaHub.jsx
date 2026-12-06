@@ -10,6 +10,7 @@ import {
   Rocket,
   Folder
 } from 'lucide-react';
+import { brandingService } from '../../services/brandingService';
 
 export default function TsaHub({
   reports = [],
@@ -21,6 +22,7 @@ export default function TsaHub({
   onOpenPreview,
   onOpenPrint
 }) {
+  const company = brandingService.getCompanyProfile();
   const totalReports = reports.length;
   const draftReports = reports.filter(r => r.status === 'Draft' || !r.status).length;
   const approvedReports = reports.filter(r => r.status === 'Approved').length;
@@ -79,7 +81,7 @@ export default function TsaHub({
               TSA Operator Qualification <span className="text-[#F7941D]">&amp; Digital Reporting</span>
             </h1>
             <p className="text-xs md:text-[13px] text-slate-300 mt-2 leading-relaxed">
-              A premium industrial qualification platform by BG Group of Paint and Coating Consultant — capture Project &amp; TSA Operator data, Training &amp; Assessment, Blasting + Thermal Spray and additional coats with real time DFT compliance per SSPC PA 2, AWS C2.25 / ISO 14919, application parameter verification, environmental monitoring and photographic evidence; the system auto-validates limits, then generates MNC-grade printable qualification dossiers.
+              Capture TSA operator qualification data, thermal spray parameters, and SSPC PA-2 / AWS C2.25 / ISO 14919 compliance with automated validation and printable dossiers.
             </p>
           </div>
         </div>
@@ -322,26 +324,26 @@ export default function TsaHub({
         </div>
       </div>
 
-      {/* 4. Dark Corporate Footer (Exact match to media_1791305324466.png) */}
-      <footer className="mt-10 rounded-2xl bg-[#141822] text-white py-6 px-6 text-center shadow-lg border border-[#232B3C] space-y-2">
+      {/* 4. Compact Branding Footer */}
+      <footer className="mt-8 rounded-2xl bg-[#141822] text-white py-4 px-6 text-center shadow-lg border border-[#232B3C] space-y-1.5">
         <div className="flex items-center justify-center gap-2">
           <div className="w-5 h-5 rounded bg-white p-0.5 shrink-0 flex items-center justify-center">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
+            <img src={company.logo || '/logo-2.png'} alt={company.name} className="w-full h-full object-contain" />
           </div>
           <span className="font-bold text-xs md:text-sm tracking-wide text-white">
-            BG GROUP · PAINT &amp; COATING CONSULTANT
+            {company.name}
           </span>
         </div>
-        <p className="text-[11px] text-[#8F9CAE]">
-          Corrosion Management · Surface Treatment · Coating Engineering Destination
-        </p>
-        <div className="pt-1 text-[11px] text-[#F7941D] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono">
-          <span>support@bgcoating.com</span>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <span>www.bgcoating.com</span>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <span>+91 99250 10408</span>
-        </div>
+        {company.division && (
+          <p className="text-[11px] text-[#8F9CAE]">{company.division}</p>
+        )}
+        {(company.email || company.website || company.phone) && (
+          <div className="pt-0.5 text-[11px] text-[#F7941D] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono">
+            {company.email && <span>{company.email}</span>}
+            {company.website && <span>{company.website}</span>}
+            {company.phone && <span>{company.phone}</span>}
+          </div>
+        )}
       </footer>
 
     </div>

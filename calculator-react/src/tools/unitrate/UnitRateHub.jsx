@@ -53,7 +53,7 @@ export default function UnitRateHub({
               Quick Unit-Rate <span className="text-[#F7941D]">Painting Estimation</span>
             </h1>
             <p className="text-xs md:text-[13px] text-[#64748B] mt-2 leading-relaxed">
-              A premium estimation platform by BG Group of Paint and Coating Consultant — define scope, components, coating system &amp; areas; the system auto-fills the unit-rate table for Blasting, Raw Material, Application &amp; Miscellaneous costs, with built-in Paint &amp; Abrasive calculators.
+              Define scope, coating systems, and areas to auto-calculate blasting, material, application, and miscellaneous unit rates.
             </p>
           </div>
         </div>
@@ -302,12 +302,8 @@ export default function UnitRateHub({
           Industrial Coat Estimation • Surface Protection • Coating Engineering
         </p>
 
-        <p className="text-[10px] text-slate-400">
-          E-102, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India &nbsp;|&nbsp; +91 99258 10408 &nbsp;|&nbsp; support@bgcoating.com &nbsp;|&nbsp; www.bgcoating.com
-        </p>
-
         <p className="text-[9px] text-slate-500 font-mono pt-1">
-          &copy; 2026 BG Group of Paint and Coating Consultant. All rights reserved.
+          &copy; {new Date().getFullYear()} BG CoatingOS. All rights reserved.
         </p>
       </footer>
 

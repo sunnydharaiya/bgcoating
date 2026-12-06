@@ -57,7 +57,10 @@ INSTALLED_APPS = [
     'manpower_estimation',
     'blaster_qualification',
     'painter_qualification',
+    'tsa_qualification',
     'inspection_reporting',
+    'contractor_management',
+    'academy_lms',
 ]
 
 MIDDLEWARE = [

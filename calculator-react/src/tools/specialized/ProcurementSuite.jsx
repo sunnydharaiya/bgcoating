@@ -1,4 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import {
+  ShoppingCart,
+  Trophy,
+  BookOpen,
+  Play,
+  RotateCcw,
+  Plus,
+  ClipboardList,
+  Trash2,
+  Download,
+  FileText,
+  Printer,
+  Share2,
+  FileSpreadsheet,
+  Medal,
+  Coins,
+  Star,
+  Leaf,
+  Hourglass,
+  Ruler,
+  PaintBucket,
+  RefreshCw,
+  FlaskConical
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
@@ -241,12 +265,12 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
 
   const badges = scoredBids.map(() => []);
   if (scoredBids.length > 0) {
-    badges[iTech].push('🥇 Best Technical');
-    badges[iCost].push('💰 Lowest Cost');
-    badges[iVal].push('⭐ Best Value');
-    if (scoredBids.some(b => b.voc > 0)) badges[iVOC].push('🌱 Lowest VOC');
-    badges[iLife].push('⏳ Longest Life');
-    badges[iVal].push('🏆 RECOMMENDED');
+    badges[iTech].push({ icon: 'medal', label: 'Best Technical' });
+    badges[iCost].push({ icon: 'coins', label: 'Lowest Cost' });
+    badges[iVal].push({ icon: 'star', label: 'Best Value' });
+    if (scoredBids.some(b => b.voc > 0)) badges[iVOC].push({ icon: 'leaf', label: 'Lowest VOC' });
+    badges[iLife].push({ icon: 'hourglass', label: 'Longest Life' });
+    badges[iVal].push({ icon: 'trophy', label: 'RECOMMENDED' });
   }
 
   const win = scoredBids.length > 0 ? scoredBids[iVal] : null;
@@ -478,13 +502,13 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
           className={`snb ${currentTab === 'proc' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('proc', 'paint_procurement')}
         >
-          🛒 BID-1: Paint Procurement Quantity
+          <ShoppingCart className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> BID-1: Paint Procurement Quantity
         </button>
         <button
           className={`snb ${currentTab === 'comp' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('comp', 'bid_comparison')}
         >
-          🏆 BID-2: Multi-Manufacturer Bid Comparison
+          <Trophy className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> BID-2: Multi-Manufacturer Bid Comparison
         </button>
       </div>
 
@@ -492,12 +516,12 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'proc' && (
         <div className="sub-sec card active" id="bid-proc">
           <div className="ch">
-            <div className="ci">🛒</div>
+            <div className="ci"><ShoppingCart className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Paint Procurement Quantity Calculator</div>
               <div className="cs">Multi-coat system — paint per coat · containers · reserve · total procurement cost</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('bid-proc')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('bid-proc')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · BID-1</div>
           </div>
           <div className="cb">
@@ -891,12 +915,12 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPpq}>
-                ▶ Calculate Procurement Quantity
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Procurement Quantity
               </button>
               <button className="btn-reset" onClick={() => {
                 setPpqProj(''); setPpqCli(''); setPpqArea(''); setPpqTe('100'); setPpqLoss('15'); setPpqRes('5');
                 setC1Dft('0'); setC2Dft('0'); setC3Dft('0'); setC4Dft('0'); setHasPpqCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPpqCalculated && areaVal > 0 && validCoats.length > 0 && (
@@ -906,7 +930,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🛒 Total Procurement {formatNum(totP, 0)} L → {totPk} containers ({validCoats.length} coats · system {totDft} µm + stripe)
+                      <ShoppingCart className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Total Procurement {formatNum(totP, 0)} L → {totPk} containers ({validCoats.length} coats · system {totDft} µm + stripe)
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Requirement {formatNum(totQ, 0)} L + {resVal}% reserve · TE {teVal}% · loss {lossVal}%{anyCost ? ` · Total cost ${formatCur(totCost)}` : ''}
@@ -988,7 +1012,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Project</span><span className="dv">{ppqProj || '—'}</span></div>
                     <div className="dr"><span className="dk">Client / Structure</span><span className="dv">{ppqCli || '—'}</span></div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(areaVal, 0)} m²</span></div>
@@ -1005,13 +1029,13 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Total Procurement: ${formatNum(totP, 0)} L (${totPk} containers) for ${formatNum(areaVal, 0)} m².`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}> <Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1023,12 +1047,12 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'comp' && (
         <div className="sub-sec card active" id="bid-comp">
           <div className="ch">
-            <div className="ci">🏆</div>
+            <div className="ci"><Trophy className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Multi-Manufacturer Bid Comparison</div>
               <div className="cs">Compare up to 10 bids — technical &amp; commercial scoring · badges · interactive charts</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('bid-comp')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('bid-comp')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · BID-2</div>
           </div>
           <div className="cb">
@@ -1285,10 +1309,10 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
             </div>
 
             <div className="btn-row">
-              <button className="btn" onClick={handleAddBid}>➕ Add Bid to Comparison</button>
-              <button className="btn" style={{ background: '#455A64' }} onClick={handleLoadSampleBids}>📋 Load Benchmark Comparison</button>
-              <button className="btn-reset" onClick={handleClearBids}>🗑 Clear All Bids</button>
-              <button className="btn-print" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={handleExportCSV}>⬇ Download Excel</button>
+              <button className="btn" onClick={handleAddBid}><Plus className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Add Bid to Comparison</button>
+              <button className="btn" style={{ background: '#455A64' }} onClick={handleLoadSampleBids}><ClipboardList className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Load Benchmark Comparison</button>
+              <button className="btn-reset" onClick={handleClearBids}><Trash2 className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Clear All Bids</button>
+              <button className="btn-print" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={handleExportCSV}><Download className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Download Excel</button>
             </div>
 
             {scoredBids.length > 0 && win && (
@@ -1299,7 +1323,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                   {/* Verdict Banner */}
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🏆 Recommended: {win.mfr} — Overall Score {formatNum(win.overall, 1)}/100
+                      <Trophy className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Recommended: {win.mfr} — Overall Score {formatNum(win.overall, 1)}/100
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       {scoredBids.length} bid(s) compared · weighting {wT}:{wC} (Tech:Comm) · {win.mfr} — {formatCur(win.cost)} total · {formatCur(win.costM2)}/m² · {win.life} yr life · {formatCur(win.lcYr)}/yr lifecycle
@@ -1342,6 +1366,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                               {badges[i].map((bg, bIdx) => (
                                 <span
                                   key={bIdx}
+                                  className="inline-flex items-center gap-1"
                                   style={{
                                     fontSize: '8.5px',
                                     fontWeight: 800,
@@ -1352,7 +1377,13 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                                     color: '#241813'
                                   }}
                                 >
-                                  {bg}
+                                  {bg.icon === 'medal' && <Medal className="w-2.5 h-2.5" />}
+                                  {bg.icon === 'coins' && <Coins className="w-2.5 h-2.5" />}
+                                  {bg.icon === 'star' && <Star className="w-2.5 h-2.5" />}
+                                  {bg.icon === 'leaf' && <Leaf className="w-2.5 h-2.5" />}
+                                  {bg.icon === 'hourglass' && <Hourglass className="w-2.5 h-2.5" />}
+                                  {bg.icon === 'trophy' && <Trophy className="w-2.5 h-2.5" />}
+                                  {bg.label}
                                 </span>
                               ))}
                             </div>
@@ -1392,7 +1423,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                                   whiteSpace: 'nowrap'
                                 }}
                               >
-                                {b.mfr}{i === iVal ? ' 🏆' : ''}
+                                {b.mfr}{i === iVal ? <Trophy className="w-3.5 h-3.5 inline ml-1 -mt-0.5" /> : null}
                               </th>
                             ))}
                           </tr>
@@ -1456,19 +1487,19 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '10px' }}>
                       {[
-                        { title: '🏆 Overall Score (higher = better)', fn: b => b.overall, fmt: x => `${formatNum(x, 1)} /100`, invert: false },
-                        { title: '💰 Total Project Cost (lower = better)', fn: b => b.cost, fmt: x => formatCur(x), invert: true },
-                        { title: '📐 Cost per m² (lower = better)', fn: b => b.costM2, fmt: x => formatCur(x), invert: true },
-                        { title: '🪣 Paint Quantity Required', fn: b => b.qty, fmt: x => `${formatNum(x, 0)} L`, invert: true },
-                        { title: '⏳ Service Life (higher = better)', fn: b => b.life, fmt: x => `${x} yrs`, invert: false },
-                        { title: '🔄 Lifecycle Cost ₹/yr (lower = better)', fn: b => b.lcYr, fmt: x => formatCur(x), invert: true },
-                        { title: '🧪 Technical Score', fn: b => b.tech, fmt: x => formatNum(x, 1), invert: false }
+                        { icon: <Trophy className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Overall Score (higher = better)', fn: b => b.overall, fmt: x => `${formatNum(x, 1)} /100`, invert: false },
+                        { icon: <Coins className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Total Project Cost (lower = better)', fn: b => b.cost, fmt: x => formatCur(x), invert: true },
+                        { icon: <Ruler className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Cost per m² (lower = better)', fn: b => b.costM2, fmt: x => formatCur(x), invert: true },
+                        { icon: <PaintBucket className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Paint Quantity Required', fn: b => b.qty, fmt: x => `${formatNum(x, 0)} L`, invert: true },
+                        { icon: <Hourglass className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Service Life (higher = better)', fn: b => b.life, fmt: x => `${x} yrs`, invert: false },
+                        { icon: <RefreshCw className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Lifecycle Cost ₹/yr (lower = better)', fn: b => b.lcYr, fmt: x => formatCur(x), invert: true },
+                        { icon: <FlaskConical className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />, title: 'Technical Score', fn: b => b.tech, fmt: x => formatNum(x, 1), invert: false }
                       ].map((item, cIdx) => {
                         const mx = Math.max(...scoredBids.map(item.fn), 1);
                         return (
                           <div key={cIdx} style={{ background: 'var(--bg2)', border: '1px solid var(--bdr)', borderRadius: 'var(--r)', padding: '10px 12px' }}>
                             <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--txt2)', marginBottom: '7px' }}>
-                              {item.title}
+                              {item.icon}{item.title}
                             </div>
                             {scoredBids.map((b, i) => {
                               const val = item.fn(b);
@@ -1509,7 +1540,7 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
 
                   {/* Recommendation Narrative */}
                   <div style={{ marginTop: '12px', padding: '12px 14px', background: '#E8F5E9', border: '1px solid rgba(46,125,50,.3)', borderLeft: '3px solid #2E7D32', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.8 }}>
-                    <strong style={{ color: '#1B5E20' }}>🏆 Procurement Recommendation — {win.mfr}:</strong>{' '}
+                    <strong style={{ color: '#1B5E20' }}><Trophy className="w-4 h-4 inline mr-1 -mt-0.5" /> Procurement Recommendation — {win.mfr}:</strong>{' '}
                     Ranked first with an overall score of {formatNum(win.overall, 1)}/100 at {wT}:{wC} technical-to-commercial weighting. Total supply {formatNum(win.qty, 0)} L ({win.packs} × {win.pk} L) at {formatCur(win.cost)} — {formatCur(win.costM2)}/m² and {formatCur(win.lcYr)}/yr over a {win.life}-year service life. Verify final award against complete technical submittals, track record, delivery, and commercial terms.
                   </div>
 
@@ -1519,13 +1550,13 @@ export default function ProcurementSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Recommended Bid: ${win.mfr} with score ${formatNum(win.overall, 1)}/100. Total: ${formatCur(win.cost)}`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={handleExportCSV}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn" onClick={handleExportCSV}>📊 Excel Report</button>
+                  }}> <Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={handleExportCSV}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn" onClick={handleExportCSV}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}

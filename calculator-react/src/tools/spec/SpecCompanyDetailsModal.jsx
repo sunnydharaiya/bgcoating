@@ -8,9 +8,11 @@ import {
   X, 
   Sparkles, 
   CheckCircle2, 
-  Info 
+  Info,
+  Star
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
 
 const COMPANY_STORAGE_KEY = 'bg_company_profile';
 
@@ -42,16 +44,18 @@ export default function SpecCompanyDetailsModal({ isOpen, onClose, onSaveCompany
 
   if (!isOpen) return null;
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setCompany(prev => ({ ...prev, logo: reader.result }));
+    try {
+      const uploaded = await uploadMediaFile(file, 'branding');
+      setCompany(prev => ({ ...prev, logo: uploaded.absolute_url || uploaded.url }));
       addToast('Logo Uploaded', 'Custom company logo loaded for report headers.', 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
+      addToast('Upload Failed', 'Could not process company logo.', 'error');
+    }
   };
 
   const handleRemoveLogo = () => {
@@ -87,8 +91,9 @@ export default function SpecCompanyDetailsModal({ isOpen, onClose, onSaveCompany
                 <h3 className="text-base font-extrabold text-slate-900">
                   Company Details &amp; Report Branding
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-[#D97706] text-[10px] font-mono font-bold uppercase tracking-wider">
-                  ★ Pro Feature
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-[#D97706] text-[10px] font-mono font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-current" />
+                  <span>Pro Feature</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">

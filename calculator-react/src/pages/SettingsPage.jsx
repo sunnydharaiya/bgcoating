@@ -7,20 +7,13 @@ import {
   Phone, 
   Award, 
   Sliders, 
-  Crown, 
   Check, 
   Camera, 
-  RotateCcw,
-  Sparkles,
   ChevronDown,
   LogOut,
   MapPin,
-  Briefcase,
-  FileCheck2,
-  Globe,
   Upload,
   Trash2,
-  Image as ImageIcon,
   X
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
@@ -38,31 +31,31 @@ export default function SettingsPage() {
   const { addToast } = useToast();
 
   const [profile, setProfile] = useState({
-    name: 'Prakash Ramavat',
-    email: 'inquiry.bggroup@gmail.com',
-    mobile: '9925810408',
+    name: '',
+    email: '',
+    mobile: '',
     countryCode: '+91',
-    designation: 'Senior Coating Inspector & Consultant',
-    department: 'QA / QC & Protective Coatings',
-    empId: 'BG-1042',
-    username: 'p.ramavat',
-    doj: '2020-01-15',
-    role: 'Coating Inspector',
-    company: 'BG Group of Paint & Coating Consultants',
-    bu: 'Industrial & Marine Protective Coatings',
-    officeLocation: 'Surat, Gujarat',
-    branch: 'West Zone',
-    website: 'https://bgcoating.com',
-    altMobile: '+91 98765 43210',
-    altEmail: 'consultant@bgcoating.com',
-    address: 'Akash Echo Point, E103, Bhimrad',
-    city: 'Surat',
-    state: 'Gujarat',
-    country: 'India',
-    zip: '395007',
-    experienceYears: 16,
-    discipline: 'Corrosion / Materials',
-    expertise: 'TSA Thermal Spray, FBE, Internal Tank Linings, Epoxy Intumescent PFP',
+    designation: '',
+    department: '',
+    empId: '',
+    username: '',
+    doj: '',
+    role: '',
+    company: '',
+    bu: '',
+    officeLocation: '',
+    branch: '',
+    website: '',
+    altMobile: '',
+    altEmail: '',
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    zip: '',
+    experienceYears: '',
+    discipline: '',
+    expertise: '',
     defaultDashboard: 'coating-calculator',
     unitSystem: 'Metric (SI)',
     language: 'English',
@@ -87,70 +80,62 @@ export default function SettingsPage() {
 
   // Fetch current user profile from Django REST backend
   useEffect(() => {
+    const applyUser = (userData) => {
+      if (!userData) return;
+      const prof = userData.profile || {};
+      setProfile(prev => ({
+        ...prev,
+        name: userData.full_name || userData.name || userData.username || '',
+        email: userData.email || '',
+        mobile: prof.mobile || '',
+        countryCode: prof.country_code || prev.countryCode,
+        designation: prof.designation || '',
+        department: prof.department || '',
+        empId: prof.emp_id || '',
+        username: userData.username || '',
+        doj: prof.doj || '',
+        role: prof.role || userData.role || '',
+        company: prof.company || userData.company || '',
+        bu: prof.bu || '',
+        officeLocation: prof.office_location || '',
+        branch: prof.branch || '',
+        website: prof.website || '',
+        altMobile: prof.alt_mobile || '',
+        altEmail: prof.alt_email || '',
+        address: prof.address || '',
+        city: prof.city || '',
+        state: prof.state || '',
+        country: prof.country || '',
+        zip: prof.zip_code || '',
+        experienceYears: prof.experience_years ?? '',
+        discipline: prof.discipline || '',
+        expertise: prof.expertise || '',
+        defaultDashboard: prof.default_dashboard || prev.defaultDashboard,
+        unitSystem: prof.unit_system || prev.unitSystem,
+        language: prof.language || prev.language,
+        theme: prof.theme || prev.theme,
+        timeZone: prof.time_zone || prev.timeZone,
+        dateFormat: prof.date_format || prev.dateFormat,
+        authProvider: prof.auth_provider || userData.provider || prev.authProvider,
+        avatarUrl: prof.avatar_url || userData.avatar || userData.avatar_url || '',
+      }));
+
+      if (Array.isArray(prof.certifications)) {
+        setCerts(prof.certifications);
+      }
+      if (Array.isArray(prof.preferred_standards)) {
+        setPreferredStandards(prof.preferred_standards);
+      }
+    };
+
     async function loadProfile() {
       setLoading(true);
       try {
         const userData = await fetchUserProfile();
-        if (userData) {
-          const prof = userData.profile || {};
-          setProfile(prev => ({
-            ...prev,
-            name: userData.full_name || userData.username || prev.name,
-            email: userData.email || prev.email,
-            mobile: prof.mobile || prev.mobile,
-            countryCode: prof.country_code || prev.countryCode,
-            designation: prof.designation || prev.designation,
-            department: prof.department || prev.department,
-            empId: prof.emp_id || prev.empId,
-            username: userData.username || prev.username,
-            role: prof.role || prev.role,
-            company: prof.company || prev.company,
-            bu: prof.bu || prev.bu,
-            officeLocation: prof.office_location || prev.officeLocation,
-            branch: prof.branch || prev.branch,
-            website: prof.website || prev.website,
-            altMobile: prof.alt_mobile || prev.altMobile,
-            altEmail: prof.alt_email || prev.altEmail,
-            address: prof.address || prev.address,
-            city: prof.city || prev.city,
-            state: prof.state || prev.state,
-            country: prof.country || prev.country,
-            zip: prof.zip_code || prev.zip,
-            experienceYears: prof.experience_years !== undefined ? prof.experience_years : prev.experienceYears,
-            discipline: prof.discipline || prev.discipline,
-            expertise: prof.expertise || prev.expertise,
-            defaultDashboard: prof.default_dashboard || prev.defaultDashboard,
-            unitSystem: prof.unit_system || prev.unitSystem,
-            language: prof.language || prev.language,
-            theme: prof.theme || prev.theme,
-            timeZone: prof.time_zone || prev.timeZone,
-            dateFormat: prof.date_format || prev.dateFormat,
-            authProvider: prof.auth_provider || prev.authProvider,
-            avatarUrl: prof.avatar_url || userData.avatar || prev.avatarUrl,
-          }));
-
-          if (Array.isArray(prof.certifications) && prof.certifications.length > 0) {
-            setCerts(prof.certifications);
-          }
-          if (Array.isArray(prof.preferred_standards) && prof.preferred_standards.length > 0) {
-            setPreferredStandards(prof.preferred_standards);
-          }
-        }
+        applyUser(userData || getStoredUser());
       } catch (err) {
         // Fallback to locally stored user
-        const stored = getStoredUser();
-        if (stored) {
-          setProfile(prev => ({
-            ...prev,
-            name: stored.name || prev.name,
-            email: stored.email || prev.email,
-            role: stored.role || prev.role,
-            company: stored.company || prev.company,
-            authProvider: stored.provider || prev.authProvider,
-            avatarUrl: stored.avatar || stored.avatar_url || stored.profile?.avatar_url || prev.avatarUrl,
-            ...(stored.profile || {})
-          }));
-        }
+        applyUser(getStoredUser());
       } finally {
         setLoading(false);
       }
@@ -308,9 +293,6 @@ export default function SettingsPage() {
       <div className="bg-white border border-[#D8DEE5] rounded-2xl p-5 md:p-6 shadow-[0_2px_8px_rgba(20,24,32,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="bg-[#FFF4E3] text-[#E87B1E] border border-[#F3D2A0] px-2 py-0.5 rounded-md text-[10px] font-bold uppercase font-mono tracking-wider">
-              Module 05 · Profile &amp; Preferences
-            </span>
             <h1 className="text-lg md:text-xl font-extrabold text-[#1B222C] font-rajdhani tracking-wide">
               Professional Profile &amp; Settings
             </h1>
@@ -795,7 +777,7 @@ export default function SettingsPage() {
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        {isSelected ? '✓ ' : ''}{cert}
+                        {isSelected && <Check className="w-3 h-3 inline mr-1" />}{cert}
                       </button>
                     );
                   })}
@@ -818,7 +800,7 @@ export default function SettingsPage() {
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        {isSelected ? '✓ ' : ''}{std}
+                        {isSelected && <Check className="w-3 h-3 inline mr-1" />}{std}
                       </button>
                     );
                   })}

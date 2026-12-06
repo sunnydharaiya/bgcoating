@@ -27,6 +27,7 @@ import InspectionPreviewModal from '../tools/inspection/InspectionPreviewModal';
 import InspectionCompanyDetailsModal from '../tools/inspection/InspectionCompanyDetailsModal';
 import InspectionWatermarkControl, { DEFAULT_WATERMARK } from '../tools/inspection/InspectionWatermarkControl';
 import ErrorBoundary from '../components/ErrorBoundary';
+import ProjectContextBar from '../components/ProjectContextBar';
 import inspectionService from '../services/inspectionService';
 import { brandingService } from '../services/brandingService';
 
@@ -53,8 +54,6 @@ import {
 const DRAFT_KEY = 'bg_os_inspection_draft';
 const LEGACY_DRAFT_KEY = 'bg_inspection_draft';
 const REGISTER_KEY = INSPECTION_STORAGE_KEY || 'bg_os_inspection_reports_register';
-const COMPANY_KEY = 'bg_inspection_company';
-const WATERMARK_KEY = 'bg_inspection_watermark';
 
 export default function InspectionReportingPage({
   currentSubTool = 'hub',
@@ -204,20 +203,6 @@ export default function InspectionReportingPage({
       }
     };
   }, [state]);
-
-  // Persist company profile
-  useEffect(() => {
-    try {
-      localStorage.setItem(COMPANY_KEY, JSON.stringify(company));
-    } catch (e) {}
-  }, [company]);
-
-  // Persist watermark
-  useEffect(() => {
-    try {
-      localStorage.setItem(WATERMARK_KEY, JSON.stringify(watermark));
-    } catch (e) {}
-  }, [watermark]);
 
   // State Updaters
   const handleUpdateStage = (stageId, updatedStage) => {
@@ -492,6 +477,37 @@ export default function InspectionReportingPage({
 
         {/* Dynamic Tool Content Routing */}
         <div className={activeSub === 'hub' || activeSub === 'home' ? 'w-full px-4 sm:px-6 lg:px-8 pt-4' : 'w-full px-4 sm:px-6 lg:px-8 pt-4 space-y-6'}>
+          {!['print', 'report', 'xlprint'].includes(activeSub) && (
+            <ProjectContextBar
+              className="mb-4"
+              onApplyProject={(proj) => {
+                if (!proj) return;
+                const nextName = proj.name || proj.title || '';
+                const nextClient = proj.client_name || '';
+                const nextLocation = proj.location || proj.facility_location || '';
+                setState((prev) => {
+                  const updatedStages = { ...(prev.stages || {}) };
+                  Object.keys(updatedStages).forEach((key) => {
+                    updatedStages[key] = {
+                      ...updatedStages[key],
+                      projectName: nextName || updatedStages[key].projectName,
+                      customer: nextClient || updatedStages[key].customer,
+                      workLocation: nextLocation || updatedStages[key].workLocation,
+                    };
+                  });
+                  return {
+                    ...prev,
+                    projectName: nextName || prev.projectName,
+                    customer: nextClient || prev.customer,
+                    workLocation: nextLocation || prev.workLocation,
+                    stages: updatedStages,
+                  };
+                });
+                addToast(`Applied project "${nextName}" to inspection report.`, 'success');
+              }}
+            />
+          )}
+
           <main className="transition-all">
             {/* 1. Hub Overview */}
             {(!activeSub || activeSub === 'hub' || activeSub === 'home' || ![

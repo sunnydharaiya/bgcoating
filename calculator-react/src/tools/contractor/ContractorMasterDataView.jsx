@@ -188,7 +188,7 @@ export default function ContractorMasterDataView({
                 <h4 className="font-bold text-slate-800 text-sm">{s.name}</h4>
                 <div className="flex items-center gap-1.5 text-xs text-slate-500">
                   <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{s.city}, Gujarat</span>
+                  <span>{s.city}</span>
                 </div>
               </div>
             ))}

@@ -26,6 +26,7 @@ import {
 } from '../data/unitRateDatabase';
 import { unitRateService } from '../services/unitRateService';
 import { brandingService } from '../services/brandingService';
+import ProjectContextBar from '../components/ProjectContextBar';
 
 import UnitRateHub from '../tools/unitrate/UnitRateHub';
 import UnitRateProjectInfo from '../tools/unitrate/UnitRateProjectInfo';
@@ -45,8 +46,6 @@ import UnitRateAbrModal from '../tools/unitrate/UnitRateAbrModal';
 
 const DRAFT_KEY = 'bg_os_unitrate_draft';
 const RECORDS_KEY = 'bg_os_unitrate_records';
-const COMPANY_KEY = 'bg_os_company_profile';
-const WATERMARK_KEY = 'bg_os_watermark_settings';
 
 export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavigate }) {
   // Form State
@@ -626,9 +625,9 @@ export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavig
     { id: 'section-f', label: '04. Coating Design' },
     { id: 'cost-matrix', label: '05. Unit-Rate Table' },
     { id: 'revisions', label: '06. Revisions' },
-    { id: 'report-view', label: '📊 Executive Report' },
-    { id: 'xlprint', label: '📄 Print Quotation' },
-    { id: 'register', label: '📁 Register' }
+    { id: 'report-view', label: 'Executive Report', icon: BarChart3 },
+    { id: 'xlprint', label: 'Print Quotation', icon: FileText },
+    { id: 'register', label: 'Register', icon: FolderArchive }
   ];
 
   const handleTabClick = (tabId) => {
@@ -651,6 +650,7 @@ export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavig
             <div className="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar">
               {subTabs.map((tab) => {
                 const isActive = activeSubTool === tab.id;
+                const TabIcon = tab.icon;
                 return (
                   <button
                     key={tab.id}
@@ -661,6 +661,7 @@ export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavig
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                     }`}
                   >
+                    {TabIcon && <TabIcon className="w-3.5 h-3.5 shrink-0" />}
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -705,6 +706,22 @@ export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavig
 
       {/* Main Content Area */}
       <div className="w-full">
+        {!['xlprint', 'report', 'print'].includes(activeSubTool) && (
+          <ProjectContextBar
+            className="mb-4"
+            onApplyProject={(proj) => {
+              if (!proj) return;
+              setFormData((prev) => ({
+                ...prev,
+                projectName: proj.name || proj.title || prev.projectName,
+                customer: proj.client_name || prev.customer,
+                location: proj.location || proj.facility_location || prev.location,
+              }));
+              setSaveToast(`Applied project "${proj.name || proj.title}" to estimation.`);
+            }}
+          />
+        )}
+
         {activeSubTool === 'hub' && (
           <UnitRateHub
             formData={formData}
@@ -835,8 +852,8 @@ export default function UnitRateEstimationPage({ currentSubTool = 'hub', onNavig
 
             {/* Branded Footer */}
             <div className="text-center py-6 border-t border-[#E2E8F0] text-xs text-slate-400 space-y-1">
-              <p className="font-semibold text-slate-600">BG COATING &amp; CORROSION ENGINEERING SERVICES</p>
-              <p>ISO 9001:2015 • NACE / SSPC Standards • Automated EPC Unit-Rate Take-off &amp; Commercial Quotation Engine</p>
+              <p className="font-semibold text-slate-600">{companyInfo?.name || 'BG COATING & CORROSION ENGINEERING SERVICES'}</p>
+              <p>{companyInfo?.contact || 'ISO 9001:2015 • NACE / SSPC Standards'} • Automated EPC Unit-Rate Take-off &amp; Commercial Quotation Engine • &copy; {new Date().getFullYear()}</p>
             </div>
           </div>
         )}

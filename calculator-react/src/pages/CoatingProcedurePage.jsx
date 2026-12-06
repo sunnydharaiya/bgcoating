@@ -1,4 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
+import {
+  Home,
+  ClipboardList,
+  Target,
+  FileText,
+  Scale,
+  Ban,
+  ShieldCheck,
+  Sparkles,
+  Paintbrush,
+  Wrench,
+  Factory,
+  Paperclip,
+  BarChart3,
+  Search,
+  FolderOpen,
+  FolderKanban,
+  Check,
+  CheckCircle2,
+  Printer,
+  Plus
+} from 'lucide-react';
 import { INITIAL_PROCEDURE_STATE } from '../data/procedureDatabase';
 import { procedureService } from '../services/procedureService';
 
@@ -23,10 +45,10 @@ import ProcCompanyModal from '../tools/procedure/ProcCompanyModal';
 import ProcWatermarkControl from '../tools/procedure/ProcWatermarkControl';
 import ProcProjectMasterModal from '../tools/procedure/ProcProjectMasterModal';
 import { brandingService } from '../services/brandingService';
+import ProjectContextBar from '../components/ProjectContextBar';
 
 const DRAFT_KEY = 'bg_os_procedure_draft';
 const RECORDS_KEY = 'bg_os_procedure_records';
-const COMPANY_KEY = 'bg_company_profile';
 
 const ALIAS_MAP = {
   'sec-2': 'cover-revision',
@@ -326,21 +348,21 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
   };
 
   const subTabs = [
-    { id: 'hub', label: 'Home Overview', icon: '🏠' },
-    { id: 'cover-revision', label: '1. Cover & Rev', icon: '📋' },
-    { id: 'scope', label: '2. Scope', icon: '🎯' },
-    { id: 'reference-docs', label: '3. Ref Docs', icon: '📑' },
-    { id: 'standards', label: '4. Standards', icon: '⚖️' },
-    { id: 'exclusions', label: '5. Exclusions', icon: '🚫' },
-    { id: 'safety', label: '6. Safety', icon: '🛡️' },
-    { id: 'surface-prep', label: '7. Surface Prep', icon: '✨' },
-    { id: 'coating-app', label: '8. Coating App', icon: '🎨' },
-    { id: 'repair-plan', label: '9. Repair Plan', icon: '🔧' },
-    { id: 'manufacturers', label: '10. Manufacturers', icon: '🏭' },
-    { id: 'attachments', label: '11. Annexures', icon: '📎' },
-    { id: 'annexure-coating', label: 'A-1 Systems', icon: '📊' },
-    { id: 'annexure-inspection', label: 'A-2 Inspection', icon: '🔍' },
-    { id: 'register', label: 'Register', icon: '📂' }
+    { id: 'hub', label: 'Home Overview', icon: Home },
+    { id: 'cover-revision', label: '1. Cover & Rev', icon: ClipboardList },
+    { id: 'scope', label: '2. Scope', icon: Target },
+    { id: 'reference-docs', label: '3. Ref Docs', icon: FileText },
+    { id: 'standards', label: '4. Standards', icon: Scale },
+    { id: 'exclusions', label: '5. Exclusions', icon: Ban },
+    { id: 'safety', label: '6. Safety', icon: ShieldCheck },
+    { id: 'surface-prep', label: '7. Surface Prep', icon: Sparkles },
+    { id: 'coating-app', label: '8. Coating App', icon: Paintbrush },
+    { id: 'repair-plan', label: '9. Repair Plan', icon: Wrench },
+    { id: 'manufacturers', label: '10. Manufacturers', icon: Factory },
+    { id: 'attachments', label: '11. Annexures', icon: Paperclip },
+    { id: 'annexure-coating', label: 'A-1 Systems', icon: BarChart3 },
+    { id: 'annexure-inspection', label: 'A-2 Inspection', icon: Search },
+    { id: 'register', label: 'Register', icon: FolderOpen }
   ];
 
   const isPrintOrPreview = resolvedSubTool === 'report' || resolvedSubTool === 'preview';
@@ -353,12 +375,28 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
       {/* PROCEDURE EDITOR TOP BARS (When viewing a specific section) */}
       {showSubRail && (
         <div className="space-y-3">
+          <ProjectContextBar
+            onApplyProject={(proj) => {
+              if (!proj) return;
+              setState((prev) => ({
+                ...prev,
+                projectName: proj.name || proj.title || prev.projectName,
+                clientName: proj.client_name || prev.clientName,
+                facilityLocation: proj.location || proj.facility_location || prev.facilityLocation,
+              }));
+              setSaveToast({
+                show: true,
+                message: `Applied project "${proj.name || proj.title}" to procedure.`,
+              });
+            }}
+          />
+
           {/* Approved status banner */}
           {isApproved && isSectionFormView && (
             <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 flex items-center justify-between text-emerald-900 shadow-xs">
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                  ✓
+                  <Check className="w-3.5 h-3.5" />
                 </div>
                 <div>
                   <div className="text-xs font-bold">
@@ -372,9 +410,10 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
               <button
                 type="button"
                 onClick={() => navigateTo('report')}
-                className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-lg shadow-xs transition cursor-pointer shrink-0"
+                className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-lg shadow-xs transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
               >
-                🖨️ Print Dossier [PRO]
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Dossier [PRO]</span>
               </button>
             </div>
           )}
@@ -384,7 +423,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
             <div className="bg-gradient-to-r from-[#FFFDF9] via-[#FAF6ED] to-[#F7EFE1] border border-[#E8D7BE] rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-700 flex items-center justify-center text-sm font-bold border border-amber-500/30">
-                  🗂
+                  <FolderKanban className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#8B0E16]">
@@ -402,7 +441,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
                   onClick={() => setShowProjectMasterModal(true)}
                   className="px-3 py-1.5 bg-[#8B0E16] hover:bg-[#6E0C12] text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
                 >
-                  <span>➕</span>
+                  <Plus className="w-3.5 h-3.5" />
                   <span>Project Creation</span>
                 </button>
                 <button
@@ -410,7 +449,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
                   onClick={() => setShowProjectMasterModal(true)}
                   className="px-3 py-1.5 bg-white hover:bg-amber-50 border border-[#D8C2A7] text-[#8B0E16] text-xs font-bold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
                 >
-                  <span>🗂</span>
+                  <FolderKanban className="w-3.5 h-3.5" />
                   <span>Project Master</span>
                 </button>
               </div>
@@ -422,6 +461,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
             <div className="flex items-center gap-1 min-w-max">
               {subTabs.map((tab) => {
                 const isActive = resolvedSubTool === tab.id;
+                const TabIcon = tab.icon;
                 return (
                   <button
                     key={tab.id}
@@ -433,7 +473,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
                         : 'text-[#4E5B6A] hover:bg-[#F7F8FA] hover:text-[#1B222C]'
                     }`}
                   >
-                    <span>{tab.icon}</span>
+                    {TabIcon && <TabIcon className="w-3.5 h-3.5 shrink-0" />}
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -632,7 +672,7 @@ export default function CoatingProcedurePage({ currentSubTool = 'hub', onNavigat
       {/* Floating Save Toast */}
       {saveToast.show && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#1E9E50] text-white px-4 py-2.5 rounded-xl shadow-xl font-semibold text-xs flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3">
-          <span>✓</span> {saveToast.message}
+          <CheckCircle2 className="w-4 h-4 shrink-0" /> {saveToast.message}
         </div>
       )}
 

@@ -31,7 +31,25 @@ import {
   Gem,
   Disc,
   Check,
-  Lock
+  Lock,
+  Ruler,
+  Droplets,
+  ClipboardList,
+  Lightbulb,
+  RefreshCw,
+  Factory,
+  BarChart3,
+  Recycle,
+  Wind,
+  Building2,
+  Magnet,
+  HeartPulse,
+  Target,
+  Search,
+  Clock,
+  ShoppingCart,
+  Trophy,
+  Gauge
 } from 'lucide-react';
 
 // Paint Suite
@@ -81,6 +99,7 @@ import ProReferenceCard from '../components/ProReferenceCard';
 import { fetchUserProfile } from '../utils/api';
 import CalculationLogDrawer from '../components/CalculationLogDrawer';
 import { calculatorService } from '../services/calculatorService';
+import { fetchPaintProducts } from '../services/paintProductService';
 
 export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool }) {
   // Read authenticated user state
@@ -97,6 +116,30 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
   const [checkingPro, setCheckingPro] = React.useState(false);
   const [isLogDrawerOpen, setIsLogDrawerOpen] = React.useState(false);
   const [logCount, setLogCount] = React.useState(0);
+  const [paintProducts, setPaintProducts] = React.useState([]);
+  const [selectedProductId, setSelectedProductId] = React.useState('');
+
+  React.useEffect(() => {
+    let active = true;
+    fetchPaintProducts().then((items) => {
+      if (active) setPaintProducts(items);
+    });
+    return () => { active = false; };
+  }, []);
+
+  React.useEffect(() => {
+    setSelectedProductId('');
+  }, [activeSubTool]);
+
+  const handleSelectPaintProduct = (e) => {
+    const productId = e.target.value;
+    setSelectedProductId(productId);
+    if (!productId) return;
+    const product = paintProducts.find((p) => String(p.id) === String(productId));
+    if (product) {
+      window.dispatchEvent(new CustomEvent('bg_apply_paint_product', { detail: product }));
+    }
+  };
 
   const refreshLogCount = React.useCallback(async () => {
     try {
@@ -472,62 +515,62 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
 
   // Group Sub-Navigation Tab Definitions
   const paintSubNav = [
-    { id: 'sp-pc', label: '🧮 WFT Range' },
-    { id: 'sp-dft', label: '📏 DFT' },
-    { id: 'sp-cov', label: '📐 Coverage' },
-    { id: 'sp-cons', label: '🧪 Consumption' },
-    { id: 'sp-bl', label: '💥 Blast Loss' },
-    { id: 'sp-mx', label: '⚗️ Mixing' },
-    { id: 'sp-cost', label: '💰 Cost/Area' }
+    { id: 'sp-pc', label: 'WFT Range', icon: Calculator },
+    { id: 'sp-dft', label: 'DFT', icon: Ruler },
+    { id: 'sp-cov', label: 'Coverage', icon: Layers },
+    { id: 'sp-cons', label: 'Consumption', icon: FlaskConical },
+    { id: 'sp-bl', label: 'Blast Loss', icon: TrendingUp },
+    { id: 'sp-mx', label: 'Mixing', icon: Sliders },
+    { id: 'sp-cost', label: 'Cost/Area', icon: Coins }
   ];
 
   const areaSubNav = [
-    { id: 'sa-pipe', label: '🔩 Pipe' },
-    { id: 'sa-tank', label: '🛢️ Tank' },
-    { id: 'sa-wws', label: '⚖️ Structure' },
-    { id: 'sa-plate', label: '🔲 Plate' },
-    { id: 'sa-de', label: '🫙 Dished End' },
-    { id: 'sa-vessel', label: '🏭 Vessel' }
+    { id: 'sa-pipe', label: 'Pipe', icon: Wrench },
+    { id: 'sa-tank', label: 'Tank', icon: SquareDot },
+    { id: 'sa-wws', label: 'Structure', icon: Scale },
+    { id: 'sa-plate', label: 'Plate', icon: Box },
+    { id: 'sa-de', label: 'Dished End', icon: Disc },
+    { id: 'sa-vessel', label: 'Vessel', icon: Factory }
   ];
 
   const abrasiveSubNav = [
-    { id: 'ab-garnet', label: '💎 Garnet' },
-    { id: 'ab-cslag', label: '🪨 Copper Slag' }
+    { id: 'ab-garnet', label: 'Garnet', icon: Gem },
+    { id: 'ab-cslag', label: 'Copper Slag', icon: Flame }
   ];
 
   const saltSubNav = [
-    { id: 'salt-main', label: '🧂 Bresle Salt Test' }
+    { id: 'salt-main', label: 'Bresle Salt Test', icon: Droplets }
   ];
 
   const proSubNav = [
-    { id: 'vs-tds', label: '📋 VS · TDS' },
-    { id: 'vs-den', label: '⚖️ VS · Density' },
-    { id: 'vs-lab', label: '🧫 VS · Lab D2697' },
-    { id: 'pro-recon', label: '📊 Paint Reconciliation' },
-    { id: 'pro-lcc', label: '💹 Life Cycle Cost' },
-    { id: 'pro-abp', label: '🪨 Blast Profile' },
-    { id: 'pro-arc', label: '♻️ Abrasive Recycling' },
-    { id: 'pro-dcc', label: '🌀 Dust Collector' },
-    { id: 'pro-saw', label: '🏗️ Area & Weight' },
-    { id: 'qa-pa2', label: '📏 DFT · SSPC-PA 2' },
-    { id: 'qa-iso', label: '📐 DFT · ISO 19840' },
-    { id: 'qa-hol', label: '⚡ Holiday Voltage' },
-    { id: 'ce-rate', label: '🧲 Corrosion Rate' },
-    { id: 'ce-life', label: '🩺 Coating Life Predict' },
-    { id: 'tsa-wire', label: '🧵 TSA Wire' },
-    { id: 'tsa-cov', label: '📦 TSA Coverage' },
-    { id: 'tsa-eff', label: '🎯 TSA Efficiency' },
-    { id: 'tsa-thk', label: '🔎 TSA Thickness' },
-    { id: 'tsa-prod', label: '⏱️ TSA Productivity' },
-    { id: 'tsa-cost', label: '💰 TSA Cost' },
-    { id: 'pfp-mat', label: '🧱 PFP Material' },
-    { id: 'pfp-thk', label: '🔥 PFP Thickness' },
-    { id: 'pfp-den', label: '⚗️ PFP Density' },
-    { id: 'pfp-mesh', label: '🕸️ Mesh Quantity' },
-    { id: 'pfp-cost', label: '🧾 PFP Cost' },
-    { id: 'pfp-rep', label: '🩹 PFP Repair' },
-    { id: 'bid-proc', label: '🛒 Procurement Qty' },
-    { id: 'bid-comp', label: '🏆 Bid Comparison' }
+    { id: 'vs-tds', label: 'VS · TDS', icon: ClipboardList },
+    { id: 'vs-den', label: 'VS · Density', icon: Scale },
+    { id: 'vs-lab', label: 'VS · Lab D2697', icon: TestTube },
+    { id: 'pro-recon', label: 'Paint Reconciliation', icon: BarChart3 },
+    { id: 'pro-lcc', label: 'Life Cycle Cost', icon: Coins },
+    { id: 'pro-abp', label: 'Blast Profile', icon: Gauge },
+    { id: 'pro-arc', label: 'Abrasive Recycling', icon: Recycle },
+    { id: 'pro-dcc', label: 'Dust Collector', icon: Wind },
+    { id: 'pro-saw', label: 'Area & Weight', icon: Building2 },
+    { id: 'qa-pa2', label: 'DFT · SSPC-PA 2', icon: Ruler },
+    { id: 'qa-iso', label: 'DFT · ISO 19840', icon: ShieldCheck },
+    { id: 'qa-hol', label: 'Holiday Voltage', icon: Zap },
+    { id: 'ce-rate', label: 'Corrosion Rate', icon: Magnet },
+    { id: 'ce-life', label: 'Coating Life Predict', icon: HeartPulse },
+    { id: 'tsa-wire', label: 'TSA Wire', icon: FlameKindling },
+    { id: 'tsa-cov', label: 'TSA Coverage', icon: Box },
+    { id: 'tsa-eff', label: 'TSA Efficiency', icon: Target },
+    { id: 'tsa-thk', label: 'TSA Thickness', icon: Search },
+    { id: 'tsa-prod', label: 'TSA Productivity', icon: Clock },
+    { id: 'tsa-cost', label: 'TSA Cost', icon: Coins },
+    { id: 'pfp-mat', label: 'PFP Material', icon: Layers },
+    { id: 'pfp-thk', label: 'PFP Thickness', icon: Flame },
+    { id: 'pfp-den', label: 'PFP Density', icon: FlaskConical },
+    { id: 'pfp-mesh', label: 'Mesh Quantity', icon: SquareDot },
+    { id: 'pfp-cost', label: 'PFP Cost', icon: FileText },
+    { id: 'pfp-rep', label: 'PFP Repair', icon: Wrench },
+    { id: 'bid-proc', label: 'Procurement Qty', icon: ShoppingCart },
+    { id: 'bid-comp', label: 'Bid Comparison', icon: Trophy }
   ];
 
   // If a sub-tool is active and exists in component map, render it
@@ -581,7 +624,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
         {activeGroup === 'pro' && (
           <div className="p-4 rounded-2xl bg-gradient-to-r from-[#14181F] via-[#1E2530] to-[#2E1408] border border-[#E87B1E]/40 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-white">
             <div className="flex items-center gap-3">
-              <span className="text-2xl">👑</span>
+              <Crown className="w-6 h-6 text-amber-400 shrink-0" />
               <div>
                 <h3 className="text-white font-extrabold text-sm md:text-base tracking-wide font-rajdhani uppercase">
                   EXECUTIVE COATING CALCULATION (PRO SUITE)
@@ -593,7 +636,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
             </div>
             {isUserPro ? (
               <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-[#E87B1E] text-white text-[9.5px] font-bold uppercase font-mono tracking-widest self-end md:self-auto shrink-0 shadow-xs flex items-center gap-1.5">
-                <span>👑</span> PRO ACCESS ACTIVE
+                <Crown className="w-3 h-3 text-white" /> PRO ACCESS ACTIVE
               </span>
             ) : (
               <span className="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9.5px] font-bold uppercase font-mono tracking-widest self-end md:self-auto shrink-0 shadow-xs flex items-center gap-1.5">
@@ -608,15 +651,17 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           <div className="subnav">
             {currentNavList.map(tab => {
               const isActive = activeSubTool === tab.id;
+              const TabIcon = tab.icon;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveSubTool(tab.id)}
-                  className={`snb ${isActive ? 'active' : ''}`}
+                  className={`snb inline-flex items-center gap-1.5 ${isActive ? 'active' : ''}`}
                 >
+                  {TabIcon && <TabIcon className="w-3.5 h-3.5 shrink-0" />}
                   <span>{tab.label}</span>
                   {activeGroup === 'pro' && !isUserPro && (
-                    <span className="ml-1 text-[9px] text-amber-400 font-mono">🔒</span>
+                    <Lock className="w-2.5 h-2.5 ml-1 text-amber-400 shrink-0" />
                   )}
                 </button>
               );
@@ -633,7 +678,8 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
             </div>
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-mono font-bold uppercase tracking-wider mb-3">
-              <span>👑 Executive Pro Module Locked</span>
+              <Crown className="w-3.5 h-3.5 text-amber-600" />
+              <span>Executive Pro Module Locked</span>
             </div>
 
             <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 font-rajdhani uppercase tracking-tight">
@@ -658,8 +704,9 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
                     </span>
                   </div>
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-[11px] leading-relaxed">
-                    <p className="font-bold text-amber-900 flex items-center gap-1 mb-1">
-                      <span>💡</span> Administrator Approval Required
+                    <p className="font-bold text-amber-900 flex items-center gap-1.5 mb-1">
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <span>Administrator Approval Required</span>
                     </p>
                     Ask your platform administrator to toggle <strong>PRO</strong> access for <strong>{currentUser.email || currentUser.username}</strong> in the admin panel. Once enabled, you can immediately access all 28 Executive PRO modules.
                   </div>
@@ -691,7 +738,8 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
                 disabled={checkingPro}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-[#E87B1E] hover:from-amber-600 hover:to-[#D97706] text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-50"
               >
-                <span>{checkingPro ? 'Checking Server Access...' : '🔄 Verify Pro Access Now'}</span>
+                <RefreshCw className={`w-3.5 h-3.5 ${checkingPro ? 'animate-spin' : ''}`} />
+                <span>{checkingPro ? 'Checking Server Access...' : 'Verify Pro Access Now'}</span>
               </button>
               <button
                 type="button"
@@ -744,6 +792,29 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           </div>
         ) : (
           <>
+            {/* Paint Product Catalog Quick-Fill Selector */}
+            {activeGroup === 'paint' && activeSubTool !== 'sp-mx' && paintProducts.length > 0 && (
+              <div className="bg-white px-4 py-3 rounded-xl border border-[#D8DEE5] shadow-[0_2px_8px_rgba(20,24,32,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <Paintbrush className="w-4 h-4 text-[#C62828] shrink-0" />
+                  <span>Load from Paint Product Catalog</span>
+                </div>
+                <select
+                  aria-label="Load from Paint Product Catalog"
+                  value={selectedProductId}
+                  onChange={handleSelectPaintProduct}
+                  className="w-full sm:w-96 px-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C62828]/20 focus:border-[#C62828]"
+                >
+                  <option value="">-- Select industrial coating product to auto-fill --</option>
+                  {paintProducts.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.manufacturer} — {product.name} (VS {product.volume_solids_pct}% | DFT {product.default_dft_microns} µm | SG {product.specific_gravity})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Active Tool Form Component */}
             <ActiveTool activeSubTool={activeSubTool} onSubToolChange={setActiveSubTool} />
 
@@ -869,7 +940,9 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           className="kpi max-w-xs cursor-pointer"
         >
           <div className="kpi-top">
-            <div className="kpi-ico">👑</div>
+            <div className="kpi-ico">
+              <Crown className="w-5 h-5 text-[#E87B1E]" />
+            </div>
             <span className="kpi-arr">→</span>
           </div>
           <div className="kpi-num">28</div>
@@ -911,54 +984,54 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
         </div>
         <div className="qa">
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('sp-cov')}>
-            <div className="qa-ic">📐</div>
+            <div className="qa-ic"><Layers className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">Coverage</div>
               <div className="qa-td">TC &amp; PS spread rate (m²/L)</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('sp-pc')}>
-            <div className="qa-ic">🧮</div>
+            <div className="qa-ic"><Calculator className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">WFT Range</div>
               <div className="qa-td">Min &amp; Max WFT from DFT</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('sp-dft')}>
-            <div className="qa-ic">📏</div>
+            <div className="qa-ic"><Ruler className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">DFT</div>
               <div className="qa-td">Dry film thickness from WFT</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('sa-pipe')}>
-            <div className="qa-ic">🔩</div>
+            <div className="qa-ic"><Wrench className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">Surface Area</div>
               <div className="qa-td">Pipe · Tank · Vessel m²</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('ab-garnet')}>
-            <div className="qa-ic">💎</div>
+            <div className="qa-ic"><Gem className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">Abrasives</div>
               <div className="qa-td">Garnet &amp; Copper Slag (kg)</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('salt-main')}>
-            <div className="qa-ic">🧂</div>
+            <div className="qa-ic"><Droplets className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt">Salt Test</div>
               <div className="qa-td">Bresle ISO 8502-9 + temp</div>
             </div>
           </div>
           <div className="qa-tile cursor-pointer" onClick={() => setActiveSubTool('vs-tds')}>
-            <div className="qa-ic">👑</div>
+            <div className="qa-ic"><Crown className="w-5 h-5 text-white" /></div>
             <div>
               <div className="qa-tt flex items-center gap-1.5">
                 Executive PRO
-                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${isUserPro ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>
-                  {isUserPro ? 'PRO ACTIVE' : 'LOCKED 🔒'}
+                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold inline-flex items-center gap-1 ${isUserPro ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>
+                  {isUserPro ? 'PRO ACTIVE' : <><span>LOCKED</span><Lock className="w-2.5 h-2.5" /></>}
                 </span>
               </div>
               <div className="qa-td">{isUserPro ? 'Volume Solids verification suite' : 'Pro membership required'}</div>
@@ -977,7 +1050,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
         <div className="ins">
           <div className="ins-card">
             <div className="ins-h">
-              <div className="ins-ic">🛡️</div>
+              <div className="ins-ic"><ShieldCheck className="w-4 h-4 text-[#E87B1E]" /></div>
               <div className="ins-t">Common Paint Systems</div>
             </div>
             <div className="ins-row"><span className="ins-k">Inorganic Zinc Silicate</span><span className="ins-v">75 µm</span></div>
@@ -987,7 +1060,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           </div>
           <div className="ins-card">
             <div className="ins-h">
-              <div className="ins-ic">📏</div>
+              <div className="ins-ic"><Ruler className="w-4 h-4 text-[#E87B1E]" /></div>
               <div className="ins-t">Typical DFT Ranges</div>
             </div>
             <div className="ins-row"><span className="ins-k">Primer Coat</span><span className="ins-v">40–75 µm</span></div>
@@ -997,7 +1070,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           </div>
           <div className="ins-card">
             <div className="ins-h">
-              <div className="ins-ic">💎</div>
+              <div className="ins-ic"><Gem className="w-4 h-4 text-[#E87B1E]" /></div>
               <div className="ins-t">Abrasive Factors</div>
             </div>
             <div className="ins-row"><span className="ins-k">Garnet · SA 2.5</span><span className="ins-v">20 kg/m²</span></div>
@@ -1007,7 +1080,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           </div>
           <div className="ins-card">
             <div className="ins-h">
-              <div className="ins-ic">🧂</div>
+              <div className="ins-ic"><Droplets className="w-4 h-4 text-[#E87B1E]" /></div>
               <div className="ins-t">Salt Test Limits</div>
             </div>
             <div className="ins-row"><span className="ins-k">Standard (general)</span><span className="ins-v">≤ 20 mg/m²</span></div>
@@ -1026,67 +1099,40 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           <span className="ds-d">Tap any tool to begin</span>
         </div>
         <div className="ov">
-          {allCalculatorCards.map((tool) => (
-            <div
-              key={tool.id}
-              onClick={() => setActiveSubTool(tool.id)}
-              className="ovc"
-            >
-              <span className="ovarr">→</span>
-              {toolComponents[tool.id]?.group === 'pro' && (
-                <span className={`absolute top-2.5 right-7 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide ${
-                  isUserPro 
-                    ? 'bg-amber-100 text-amber-800 border border-amber-300' 
-                    : 'bg-slate-100 text-slate-500 border border-slate-300'
-                }`}>
-                  {isUserPro ? '👑 PRO' : '🔒 PRO'}
-                </span>
-              )}
-              <div className="ovic">
-                {tool.id === 'sp-pc' && '🧮'}
-                {tool.id === 'sp-dft' && '📏'}
-                {tool.id === 'sp-cov' && '📐'}
-                {tool.id === 'sp-cons' && '🧪'}
-                {tool.id === 'sp-bl' && '💥'}
-                {tool.id === 'sp-mx' && '⚗️'}
-                {tool.id === 'sp-cost' && '💰'}
-                {tool.id === 'sa-pipe' && '🔩'}
-                {tool.id === 'sa-tank' && '🛢️'}
-                {tool.id === 'sa-wws' && '⚖️'}
-                {tool.id === 'sa-plate' && '🔲'}
-                {tool.id === 'sa-de' && '🫙'}
-                {tool.id === 'sa-vessel' && '🏭'}
-                {tool.id === 'ab-garnet' && '💎'}
-                {tool.id === 'ab-cslag' && '⛏️'}
-                {tool.id === 'salt-main' && '🧂'}
-                {tool.id.startsWith('vs') && '👑'}
-                {tool.id === 'pro-recon' && '📊'}
-                {tool.id === 'pro-lcc' && '🪙'}
-                {tool.id === 'pro-abp' && '🔬'}
-                {tool.id === 'pro-arc' && '♻️'}
-                {tool.id === 'pro-dcc' && '🌪️'}
-                {tool.id === 'pro-saw' && '🏗️'}
-                {tool.id === 'qa-pa2' && '🛡️'}
-                {tool.id === 'qa-iso' && '📜'}
-                {tool.id === 'qa-hol' && '⚡'}
-                {tool.id === 'ce-rate' && '⏱️'}
-                {tool.id === 'ce-life' && '⏳'}
-                {tool.id.startsWith('tsa') && '🔥'}
-                {tool.id.startsWith('pfp') && '🧱'}
-                {tool.id.startsWith('bid') && '💼'}
-                {!['sp-pc', 'sp-dft', 'sp-cov', 'sp-cons', 'sp-bl', 'sp-mx', 'sp-cost', 'sa-pipe', 'sa-tank', 'sa-wws', 'sa-plate', 'sa-de', 'sa-vessel', 'ab-garnet', 'ab-cslag', 'salt-main', 'pro-recon', 'pro-lcc', 'pro-abp', 'pro-arc', 'pro-dcc', 'pro-saw', 'qa-pa2', 'qa-iso', 'qa-hol', 'ce-rate', 'ce-life'].includes(tool.id) && !tool.id.startsWith('vs') && !tool.id.startsWith('tsa') && !tool.id.startsWith('pfp') && !tool.id.startsWith('bid') && '🛠️'}
+          {allCalculatorCards.map((tool) => {
+            const ToolIcon = tool.icon || Wrench;
+            return (
+              <div
+                key={tool.id}
+                onClick={() => setActiveSubTool(tool.id)}
+                className="ovc"
+              >
+                <span className="ovarr">→</span>
+                {toolComponents[tool.id]?.group === 'pro' && (
+                  <span className={`absolute top-2.5 right-7 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide inline-flex items-center gap-1 ${
+                    isUserPro 
+                      ? 'bg-amber-100 text-amber-800 border border-amber-300' 
+                      : 'bg-slate-100 text-slate-500 border border-slate-300'
+                  }`}>
+                    {isUserPro ? <Crown className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
+                    <span>PRO</span>
+                  </span>
+                )}
+                <div className="ovic">
+                  <ToolIcon className="w-6 h-6 text-[#E87B1E]" />
+                </div>
+                <div className="ovt">{tool.title}</div>
+                <div className="ovd">{tool.desc}</div>
               </div>
-              <div className="ovt">{tool.title}</div>
-              <div className="ovd">{tool.desc}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* 5. Quick Reference Table with 1-Click Auto-Fill */}
       <div className="bg-white border border-[#D8DEE5] rounded-2xl shadow-[0_2px_8px_rgba(20,24,32,0.06)] overflow-hidden">
         <div className="bg-gradient-to-r from-[#FDF1E6] to-[#FAFBFC] p-4 border-b border-[#D8DEE5] flex items-center gap-3">
-          <div className="text-xl">📋</div>
+          <ClipboardList className="w-5 h-5 text-[#E87B1E] shrink-0" />
           <div>
             <div className="font-rajdhani text-base font-bold text-[#1B222C]">Quick Reference — Common Paint Systems</div>
             <div className="text-xs text-[#7E8B99]">Click any row below to auto-fill the Paint Coverage calculator</div>
@@ -1147,7 +1193,7 @@ export default function CoatingCalculatorPage({ activeSubTool, setActiveSubTool 
           </span>
         </div>
         <div className="text-[11px] text-slate-400 font-sans">
-          Surat, Gujarat, India &nbsp;·&nbsp; <a href="https://bgcoating.com/" target="_blank" rel="noreferrer" className="text-[#F7941D] hover:underline">bgcoating.com</a> &nbsp;·&nbsp; <a href="tel:+919925810408" className="text-slate-300 hover:text-white">+91 99258 10408</a>
+          Engineering Calculations &amp; Material Estimation Suite
         </div>
       </footer>
     </div>

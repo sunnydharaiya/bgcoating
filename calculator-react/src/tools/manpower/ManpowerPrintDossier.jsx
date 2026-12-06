@@ -7,6 +7,7 @@ export default function ManpowerPrintDossier({
   company = {},
   watermark = {}
 }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
   const {
     grandTotal,
     costPerM2,
@@ -23,9 +24,9 @@ export default function ManpowerPrintDossier({
     area,
     coats,
     rawCalculatedRows = [],
-    currencyObj = CURRENCY_CONFIG.INR,
-    formatCur = (v) => `₹ ${v}`,
-    formatNum = (v) => String(v)
+    currencyObj = currObj,
+    formatCur = (v) => `${currObj.sym} ${Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 })}`,
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = metrics;
 
   const companyName = company.name || 'BG GROUP OF PAINT & COATINGS CONSULTANT';
@@ -67,7 +68,7 @@ export default function ManpowerPrintDossier({
               Painting Project Estimation Report
             </h1>
             <div className="text-xs text-slate-600 mt-1">
-              Generated on {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+              Generated on {new Date().toLocaleDateString(currencyObj.loc, { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>
           </div>
 
@@ -207,7 +208,7 @@ export default function ManpowerPrintDossier({
             <div className="text-right">
               <div className="text-[9px] uppercase tracking-wider text-slate-400">Estimation No.</div>
               <div className="text-xs font-mono font-bold text-[#F5911F]">{state.estNo || 'EST-2026-27 - 01'}</div>
-              <div className="text-[9px] text-slate-400 mt-0.5">{new Date().toLocaleDateString('en-IN')}</div>
+              <div className="text-[9px] text-slate-400 mt-0.5">{new Date().toLocaleDateString(currencyObj.loc)}</div>
             </div>
           </div>
 
@@ -415,7 +416,7 @@ export default function ManpowerPrintDossier({
               <tbody>
                 <tr>
                   <td className="border border-slate-400 p-1.5 text-center font-bold font-mono">R0</td>
-                  <td className="border border-slate-400 p-1.5 text-center font-mono">{new Date().toLocaleDateString('en-IN')}</td>
+                  <td className="border border-slate-400 p-1.5 text-center font-mono">{new Date().toLocaleDateString(currencyObj.loc)}</td>
                   <td className="border border-slate-400 p-1.5">Initial Detailed Take-Off &amp; Manpower Estimation</td>
                   <td className="border border-slate-400 p-1.5 text-center">BG Estimator</td>
                   <td className="border border-slate-400 p-1.5 text-center font-bold text-emerald-800">Commercial Head</td>

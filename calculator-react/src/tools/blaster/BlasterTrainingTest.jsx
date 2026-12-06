@@ -1,4 +1,14 @@
 import React from 'react';
+import {
+  BookOpen,
+  Brain,
+  FileText,
+  GraduationCap,
+  MessageSquare,
+  Save,
+  Check,
+  RotateCcw
+} from 'lucide-react';
 import { TRAINING_TOPICS } from '../../data/blasterDatabase';
 
 export default function BlasterTrainingTest({
@@ -20,7 +30,7 @@ export default function BlasterTrainingTest({
       </div>
 
       <div className="xl-sec-h" id="sec-train-0">
-        <span className="ic">📚</span>Training Topics Covered During Program<span className="num">15 MODULES</span>
+        <span className="ic inline-flex items-center"><BookOpen className="w-4 h-4" /></span>Training Topics Covered During Program<span className="num">15 MODULES</span>
       </div>
       <div className="topic-grid" id="topic-grid">
         {TRAINING_TOPICS.map((topic, i) => (
@@ -32,12 +42,12 @@ export default function BlasterTrainingTest({
       </div>
 
       <div className="xl-sec-h" id="sec-train-1">
-        <span className="ic">🧠</span>Examination / Assessment Test Results<span className="num">25 QUESTIONS · 80% PASS</span>
+        <span className="ic inline-flex items-center"><Brain className="w-4 h-4" /></span>Examination / Assessment Test Results<span className="num">25 QUESTIONS · 80% PASS</span>
       </div>
       <div className="test-result-w">
         <div className="test-card pre">
           <div className="test-card-h">
-            <div className="ic">📝</div>
+            <div className="ic"><FileText className="w-4 h-4" /></div>
             <div className="test-card-t">
               <div className="test-card-t1">Pre-Test</div>
               <div className="test-card-t2">Before training program begins</div>
@@ -85,7 +95,7 @@ export default function BlasterTrainingTest({
 
         <div className="test-card post">
           <div className="test-card-h">
-            <div className="ic">🎓</div>
+            <div className="ic"><GraduationCap className="w-4 h-4" /></div>
             <div className="test-card-t">
               <div className="test-card-t1">Post-Test</div>
               <div className="test-card-t2">After completion of training</div>
@@ -145,7 +155,7 @@ export default function BlasterTrainingTest({
       </div>
 
       <div className="remark-box">
-        <div className="remark-l">💬 Examiner Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><MessageSquare className="w-4 h-4" /> Examiner Remark</div>
         <textarea 
           className="remark-t" 
           id="f-remark-train" 
@@ -161,7 +171,7 @@ export default function BlasterTrainingTest({
           className="btn btn-save" 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'draft' } }))}
         >
-          💾 Save Draft
+          <Save className="w-4 h-4" /> Save Draft
         </button>
         <button 
           type="button" 
@@ -169,14 +179,14 @@ export default function BlasterTrainingTest({
           style={{ background: 'linear-gradient(135deg,var(--o2),var(--o1))', color: '#fff' }} 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'validate' } }))}
         >
-          ✓ Validate &amp; Approve
+          <Check className="w-4 h-4" /> Validate &amp; Approve
         </button>
         <button 
           type="button" 
           className="btn btn-reset" 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'reset' } }))}
         >
-          ↺ Reset
+          <RotateCcw className="w-4 h-4" /> Reset
         </button>
         <button 
           type="button" 

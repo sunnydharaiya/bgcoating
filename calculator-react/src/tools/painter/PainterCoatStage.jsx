@@ -1,5 +1,21 @@
 // src/tools/painter/PainterCoatStage.jsx
 import React from 'react';
+import {
+  Wrench,
+  PaintBucket,
+  CloudSun,
+  FlaskConical,
+  X,
+  Plus,
+  RotateCcw,
+  LayoutGrid,
+  Ruler,
+  RefreshCw,
+  ClipboardList,
+  MessageSquare,
+  Save,
+  Check
+} from 'lucide-react';
 import { 
   COAT_STAGE_NAMES, 
   COAT_SIDS, 
@@ -287,7 +303,7 @@ export default function PainterCoatStage({
 
       {/* 0. Application Parameters */}
       <div className="xl-sec-h" id={`sec-${sid}-0`}>
-        <span className="ic">🛠️</span>Coating Application · Application Parameters
+        <span className="ic inline-flex items-center"><Wrench className="w-4 h-4" /></span>Coating Application · Application Parameters
       </div>
       <div className="xl-info xl-info-4">
         <div className="xl-cell">
@@ -411,7 +427,7 @@ export default function PainterCoatStage({
 
       {/* 1. Paint / Coating Details */}
       <div className="xl-sec-h" id={`sec-${sid}-1`}>
-        <span className="ic">🪣</span>Coating Application · Paint / Coating Details
+        <span className="ic inline-flex items-center"><PaintBucket className="w-4 h-4" /></span>Coating Application · Paint / Coating Details
         <span className="num">SINGLE MANUFACTURER · 2-COMPONENT TRACEABILITY</span>
       </div>
       <div className="xl-info xl-info-4">
@@ -632,7 +648,7 @@ export default function PainterCoatStage({
 
       {/* 2. Environmental Snapshot */}
       <div className="xl-sec-h" id={`sec-${sid}-2`}>
-        <span className="ic">🌤️</span>Environmental Snapshot at Application
+        <span className="ic inline-flex items-center"><CloudSun className="w-4 h-4" /></span>Environmental Snapshot at Application
         <span className="num">SHORT-DURATION SESSION · ~1 HOUR</span>
       </div>
       <div className="xl-info xl-info-4">
@@ -740,7 +756,7 @@ export default function PainterCoatStage({
 
       {/* 3. Coating Test Parameters */}
       <div className="xl-sec-h" id={`sec-${sid}-3`}>
-        <span className="ic">🧪</span>Coating Test Parameters · Inspection Result
+        <span className="ic inline-flex items-center"><FlaskConical className="w-4 h-4" /></span>Coating Test Parameters · Inspection Result
         <span className="num">WFT / DFT / ADHESION</span>
       </div>
       <div className="xl-tbl-w">
@@ -802,7 +818,7 @@ export default function PainterCoatStage({
                     value={row.res || ''}
                     onChange={(e) => handleTestRowChange(i, 'res', e.target.value)}
                   >
-                    <option value="">⌛ Pending</option>
+                    <option value="">Pending</option>
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                     <option value="NA">N.A.</option>
@@ -816,7 +832,7 @@ export default function PainterCoatStage({
                     onClick={() => handleRemoveTest(i)}
                     style={{ width: '24px', height: '24px' }}
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </td>
               </tr>
@@ -830,21 +846,21 @@ export default function PainterCoatStage({
           className="btn btn-add"
           onClick={handleAddTestRow}
         >
-          ＋ Add Coating Test Row
+          <Plus className="w-4 h-4" /> Add Coating Test Row
         </button>
         <button
           type="button"
           className="btn btn-reset"
           onClick={handleClearTests}
         >
-          ↺ Clear Tests
+          <RotateCcw className="w-4 h-4" /> Clear Tests
         </button>
         <button
           type="button"
           className="btn btn-save"
           onClick={handleLoadStandardTests}
         >
-          ⊞ Standard Set ({sid === 's1' ? '5 Tests · incl. Blasting Visual' : '4 Tests'})
+          <LayoutGrid className="w-4 h-4" /> Standard Set ({sid === 's1' ? '5 Tests · incl. Blasting Visual' : '4 Tests'})
         </button>
       </div>
 
@@ -878,13 +894,13 @@ export default function PainterCoatStage({
       </div>
 
       <div className="xl-sec-h" id={`sec-${sid}-4`}>
-        <span className="ic">📐</span>DFT Measurement · This Coat
+        <span className="ic inline-flex items-center"><Ruler className="w-4 h-4" /></span>DFT Measurement · This Coat
         <span className="num">SSPC PA-2 · 80%-120%</span>
       </div>
       <div className="xl-info xl-info-4">
         <div className="xl-cell">
           <div className="xl-cell-l">
-            Specified Min (µm) <span style={{ fontSize: '8px', color: 'var(--o1)', fontWeight: 600 }}>⟲ auto from Paint Details</span>
+            Specified Min (µm) <span className="inline-flex items-center gap-0.5" style={{ fontSize: '8px', color: 'var(--o1)', fontWeight: 600 }}><RefreshCw className="w-3 h-3 inline" /> auto from Paint Details</span>
           </div>
           <div className="xl-cell-v">
             <input
@@ -899,7 +915,7 @@ export default function PainterCoatStage({
         </div>
         <div className="xl-cell">
           <div className="xl-cell-l">
-            Specified Max (µm) <span style={{ fontSize: '8px', color: 'var(--o1)', fontWeight: 600 }}>⟲ auto from Paint Details</span>
+            Specified Max (µm) <span className="inline-flex items-center gap-0.5" style={{ fontSize: '8px', color: 'var(--o1)', fontWeight: 600 }}><RefreshCw className="w-3 h-3 inline" /> auto from Paint Details</span>
           </div>
           <div className="xl-cell-v">
             <input
@@ -1059,7 +1075,7 @@ export default function PainterCoatStage({
           lineHeight: '1.55',
           color: '#14181F'
         }}>
-          <div style={{
+          <div className="flex items-center gap-1.5" style={{
             fontSize: '11px',
             fontWeight: 700,
             color: 'var(--o1)',
@@ -1069,7 +1085,7 @@ export default function PainterCoatStage({
             borderBottom: '1.5px dashed var(--bdr2)',
             paddingBottom: '6px'
           }}>
-            📋 DFT Spot-Reading Legend
+            <ClipboardList className="w-4 h-4" /> DFT Spot-Reading Legend
           </div>
           <div style={{ marginBottom: '9px' }}>
             <b style={{ color: '#9E1B1E' }}>①</b> &nbsp;<b>Plain Plate</b> — Minimum <b>12 Spot Readings</b> uniformly across the plate surface to evaluate overall DFT distribution and coating consistency.
@@ -1145,7 +1161,7 @@ export default function PainterCoatStage({
                       title="Remove this reading"
                       onClick={() => handleRemoveDFTRow('plane', rIdx)}
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
@@ -1173,7 +1189,7 @@ export default function PainterCoatStage({
             className="dft-mini-add-btn"
             onClick={() => handleAddDFTRow('plane')}
           >
-            ＋ Add Row
+            <Plus className="w-4 h-4 inline align-text-bottom" /> Add Row
           </button>
         </div>
 
@@ -1218,7 +1234,7 @@ export default function PainterCoatStage({
                       title="Remove this reading"
                       onClick={() => handleRemoveDFTRow('pipe', rIdx)}
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
@@ -1246,7 +1262,7 @@ export default function PainterCoatStage({
             className="dft-mini-add-btn"
             onClick={() => handleAddDFTRow('pipe')}
           >
-            ＋ Add Row
+            <Plus className="w-4 h-4 inline align-text-bottom" /> Add Row
           </button>
         </div>
 
@@ -1291,7 +1307,7 @@ export default function PainterCoatStage({
                       title="Remove this reading"
                       onClick={() => handleRemoveDFTRow('tbeam', rIdx)}
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
@@ -1319,7 +1335,7 @@ export default function PainterCoatStage({
             className="dft-mini-add-btn"
             onClick={() => handleAddDFTRow('tbeam')}
           >
-            ＋ Add Row
+            <Plus className="w-4 h-4 inline align-text-bottom" /> Add Row
           </button>
         </div>
 
@@ -1364,7 +1380,7 @@ export default function PainterCoatStage({
                       title="Remove this reading"
                       onClick={() => handleRemoveDFTRow('flange', rIdx)}
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
@@ -1392,7 +1408,7 @@ export default function PainterCoatStage({
             className="dft-mini-add-btn"
             onClick={() => handleAddDFTRow('flange')}
           >
-            ＋ Add Row
+            <Plus className="w-4 h-4 inline align-text-bottom" /> Add Row
           </button>
         </div>
       </div>
@@ -1413,14 +1429,14 @@ export default function PainterCoatStage({
           className="btn btn-reset"
           onClick={handleClearAllDFT}
         >
-          ↺ Clear All DFT
+          <RotateCcw className="w-4 h-4" /> Clear All DFT
         </button>
         <button
           type="button"
           className="btn btn-save"
           onClick={handleLoadStandardDFT}
         >
-          ⊞ Load Standard DFT Annexure
+          <LayoutGrid className="w-4 h-4" /> Load Standard DFT Annexure
         </button>
       </div>
 
@@ -1494,7 +1510,7 @@ export default function PainterCoatStage({
 
       {/* Remark Box */}
       <div className="remark-box" style={{ marginTop: '14px' }}>
-        <div className="remark-l">💬 Coat-Specific Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><MessageSquare className="w-4 h-4" /> Coat-Specific Remark</div>
         <textarea
           className="remark-t"
           id={`${sid}-remark`}
@@ -1507,9 +1523,9 @@ export default function PainterCoatStage({
 
       {/* Standard Button Row */}
       <div className="btn-row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidateApprove}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={onValidateApprove}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         {nextStage && (
           <button
             type="button"

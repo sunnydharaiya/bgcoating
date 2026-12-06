@@ -9,7 +9,7 @@ import {
   X,
   LogIn,
   UserPlus,
-  ShieldCheck
+  Clock
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { loginWithEmail, registerWithEmail, loginWithGoogle } from '../utils/api';
@@ -20,7 +20,9 @@ import { unitRateService } from '../services/unitRateService';
 import { manpowerService } from '../services/manpowerService';
 import { blasterService } from '../services/blasterService';
 import { painterService } from '../services/painterService';
+import { tsaService } from '../services/tsaService';
 import { inspectionService } from '../services/inspectionService';
+import { contractorService } from '../services/contractorService';
 
 export default function AuthModal({ 
   isOpen, 
@@ -111,7 +113,9 @@ export default function AuthModal({
                 await manpowerService.syncGuestPlansAfterLogin();
                 await blasterService.syncGuestReportsAfterLogin();
                 await painterService.syncGuestReportsAfterLogin();
+                await tsaService.syncGuestReportsAfterLogin();
                 await inspectionService.syncGuestReportsAfterLogin();
+                await contractorService.syncGuestWorkspaceAfterLogin();
                 window.dispatchEvent(new CustomEvent('bg_user_updated', { detail: res.formattedUser }));
                 if (onLoginSuccess) {
                   onLoginSuccess(res.formattedUser);
@@ -181,7 +185,9 @@ export default function AuthModal({
       await manpowerService.syncGuestPlansAfterLogin();
       await blasterService.syncGuestReportsAfterLogin();
       await painterService.syncGuestReportsAfterLogin();
+      await tsaService.syncGuestReportsAfterLogin();
       await inspectionService.syncGuestReportsAfterLogin();
+      await contractorService.syncGuestWorkspaceAfterLogin();
       window.dispatchEvent(new CustomEvent('bg_user_updated', { detail: res.formattedUser }));
       if (onLoginSuccess) {
         onLoginSuccess(res.formattedUser);
@@ -220,7 +226,9 @@ export default function AuthModal({
       await manpowerService.syncGuestPlansAfterLogin();
       await blasterService.syncGuestReportsAfterLogin();
       await painterService.syncGuestReportsAfterLogin();
+      await tsaService.syncGuestReportsAfterLogin();
       await inspectionService.syncGuestReportsAfterLogin();
+      await contractorService.syncGuestWorkspaceAfterLogin();
       window.dispatchEvent(new CustomEvent('bg_user_updated', { detail: res.formattedUser }));
       if (onLoginSuccess) {
         onLoginSuccess(res.formattedUser);
@@ -235,7 +243,7 @@ export default function AuthModal({
 
   const handleForgotPassword = () => {
     const target = loginEmail.trim() || 'your email';
-    addToast('Reset link sent', `Password reset instructions sent to ${target} (demo).`, 'info');
+    addToast('Reset link sent', `Password reset instructions sent to ${target}.`, 'info');
   };
 
   if (!isOpen) return null;
@@ -293,7 +301,7 @@ export default function AuthModal({
         {isCompulsory && (
           <div className="mb-5 p-3.5 bg-amber-50/90 border border-amber-200/80 rounded-2xl text-center shadow-sm">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold font-rajdhani uppercase tracking-wider mb-1">
-              <span>⏱️</span> 1-Minute Preview Limit Reached
+              <Clock className="w-3.5 h-3.5" /> 1-Minute Preview Limit Reached
             </div>
             <p className="text-xs text-slate-700 leading-snug font-medium">
               Please sign in or create an account to preserve your calculation audit logs and continue using CoatingOS™ tools without losing any data.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '../context/ToastContext';
 import { useGuideline } from '../context/GuidelineContext';
 import { 
@@ -30,11 +30,11 @@ import TsaCompanyModal from '../tools/tsa/TsaCompanyModal';
 import TsaWatermarkControl from '../tools/tsa/TsaWatermarkControl';
 import TsaPreviewModal from '../tools/tsa/TsaPreviewModal';
 import { brandingService } from '../services/brandingService';
+import { tsaService } from '../services/tsaService';
+import { uploadMediaFile } from '../services/mediaService';
 
 const DRAFT_KEY = 'bg_tsa_draft';
 const REPORTS_KEY = 'bgcoating.tsa.reports.v1';
-const COMPANY_KEY = 'bg_tsa_company';
-const WATERMARK_KEY = 'bg_tsa_watermark';
 
 export default function TsaQualificationPage({
   currentSubTool = 'hub',
@@ -64,6 +64,8 @@ export default function TsaQualificationPage({
     }
     return [];
   });
+
+  const hasLoadedInitialDraftRef = useRef(false);
 
   // 3. Company Branding State (dynamically synchronized via brandingService)
   const [company, setCompany] = useState(() => brandingService.getCompanyProfile());
@@ -116,41 +118,51 @@ export default function TsaQualificationPage({
     }
   }, [currentSubTool]);
 
-  // Auto-save form draft
+  // Initial hydration from Django backend & re-sync on login/logout
   useEffect(() => {
+    const loadRemoteTsaData = async () => {
+      try {
+        const [remoteDraft, remoteReports] = await Promise.all([
+          tsaService.getDraft(),
+          tsaService.getReports()
+        ]);
+        if (remoteDraft && Object.keys(remoteDraft).length > 0) {
+          setFormData(prev => ({ ...prev, ...remoteDraft }));
+        }
+        if (Array.isArray(remoteReports)) {
+          setReports(remoteReports);
+        }
+      } catch (err) {
+        console.error('Error hydrating TSA data from backend:', err);
+      } finally {
+        hasLoadedInitialDraftRef.current = true;
+      }
+    };
+
+    loadRemoteTsaData();
+
+    const handleUserUpdated = () => {
+      loadRemoteTsaData();
+    };
+    window.addEventListener('bg_user_updated', handleUserUpdated);
+    return () => window.removeEventListener('bg_user_updated', handleUserUpdated);
+  }, []);
+
+  // Auto-save active working draft (localStorage + debounced backend upsert)
+  useEffect(() => {
+    if (!hasLoadedInitialDraftRef.current) return;
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(formData));
     } catch (e) {
       console.error('Error saving TSA draft:', e);
     }
+
+    const timeoutId = setTimeout(() => {
+      tsaService.saveDraft(formData, calcTsaEvaluation(formData)).catch(() => {});
+    }, 800);
+
+    return () => clearTimeout(timeoutId);
   }, [formData]);
-
-  // Auto-save master reports
-  useEffect(() => {
-    try {
-      localStorage.setItem(REPORTS_KEY, JSON.stringify(reports));
-    } catch (e) {
-      console.error('Error saving TSA reports:', e);
-    }
-  }, [reports]);
-
-  // Save company
-  useEffect(() => {
-    try {
-      localStorage.setItem(COMPANY_KEY, JSON.stringify(company));
-    } catch (e) {
-      console.error('Error saving TSA company:', e);
-    }
-  }, [company]);
-
-  // Save watermark
-  useEffect(() => {
-    try {
-      localStorage.setItem(WATERMARK_KEY, JSON.stringify(watermark));
-    } catch (e) {
-      console.error('Error saving TSA watermark:', e);
-    }
-  }, [watermark]);
 
   // Navigation helper for TSA sub-tools
   const navigateSub = (subToolId) => {
@@ -192,9 +204,10 @@ export default function TsaQualificationPage({
   };
 
   // Handler: Reset Draft
-  const handleResetDraft = () => {
+  const handleResetDraft = async () => {
     if (window.confirm('Reset current qualification draft to blank default state? All unsaved edits will be lost.')) {
       setFormData(JSON.parse(JSON.stringify(INITIAL_TSA_STATE)));
+      await tsaService.clearDraft();
       addToast('Draft Reset', 'Form reset to blank initial state.', 'info');
     }
   };
@@ -232,16 +245,18 @@ export default function TsaQualificationPage({
   };
 
   // Handler: Stamp upload / remove
-  const handleStampUpload = (slot, file) => {
+  const handleStampUpload = async (slot, file) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    try {
+      const uploaded = await uploadMediaFile(file, 'qualification');
       const sigStamps = { ...(formData.sigStamps || {}) };
-      sigStamps[slot] = e.target.result;
+      sigStamps[slot] = uploaded.absolute_url || uploaded.url;
       handleFieldChange('sigStamps', sigStamps);
       addToast('Stamp Uploaded', `Signatory slot 0${slot} stamp saved.`, 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Stamp upload failed:', err);
+      addToast('Upload Failed', 'Could not process stamp image.', 'error');
+    }
   };
 
   const handleStampRemove = (slot) => {
@@ -270,11 +285,12 @@ export default function TsaQualificationPage({
   };
 
   // Handler: Validate & Approve
-  const handleConfirmApprove = () => {
-    const repId = 'REP-' + Date.now();
+  const handleConfirmApprove = async () => {
     const repNo = formData['f-rep-no'] && !formData['f-rep-no'].includes('DRAFT')
       ? formData['f-rep-no']
       : `BG-TSA-${new Date().getFullYear()}-${String(reports.length + 1).padStart(4, '0')}`;
+
+    const existing = reports.find(r => r.repNo === repNo);
 
     const updatedFormData = {
       ...formData,
@@ -285,7 +301,7 @@ export default function TsaQualificationPage({
     setFormData(updatedFormData);
 
     const reportRecord = {
-      id: repId,
+      ...(existing?.id ? { id: existing.id } : {}),
       repNo: repNo,
       name: formData['f-name'] || 'Operator',
       civil: formData['f-civil'] || '',
@@ -302,8 +318,14 @@ export default function TsaQualificationPage({
       data: JSON.parse(JSON.stringify(updatedFormData))
     };
 
-    setReports(prev => [reportRecord, ...prev.filter(r => r.id !== repId)]);
-    addToast('Dossier Approved', `Report ${repNo} has been officially issued and registered.`, 'success');
+    try {
+      const saved = await tsaService.saveReport(reportRecord, 'Approved', evaluation);
+      setReports(prev => [saved, ...prev.filter(r => r.id !== saved.id && r.repNo !== saved.repNo)]);
+      addToast('Dossier Approved', `Report ${repNo} has been officially issued and registered.`, 'success');
+    } catch (err) {
+      console.error('Error saving approved TSA dossier:', err);
+      addToast('Save Failed', 'Could not persist approved dossier. Saved locally.', 'error');
+    }
   };
 
   // Register Handlers
@@ -316,7 +338,8 @@ export default function TsaQualificationPage({
   };
 
   const handleDuplicateReport = (rep) => {
-    const duplicated = JSON.parse(JSON.stringify(rep.data));
+    const duplicated = JSON.parse(JSON.stringify(rep.data || rep));
+    delete duplicated.id;
     duplicated['f-rep-no'] = '';
     duplicated['f-status'] = 'Draft';
     setFormData(duplicated);
@@ -324,10 +347,16 @@ export default function TsaQualificationPage({
     addToast('Report Duplicated', 'Duplicated as new working draft.', 'info');
   };
 
-  const handleDeleteReport = (id) => {
+  const handleDeleteReport = async (id) => {
     if (window.confirm('Permanently delete this qualification record from the Master Register?')) {
-      setReports(prev => prev.filter(r => r.id !== id));
-      addToast('Record Deleted', 'Report removed from register.', 'info');
+      try {
+        await tsaService.deleteReport(id);
+        setReports(prev => prev.filter(r => r.id !== id));
+        addToast('Record Deleted', 'Report removed from register.', 'info');
+      } catch (err) {
+        console.error('Error deleting TSA record:', err);
+        addToast('Delete Failed', 'Could not remove record from register.', 'error');
+      }
     }
   };
 
@@ -394,12 +423,13 @@ export default function TsaQualificationPage({
 
   // Listen for Top Header Actions (preview, save-draft, validate, register, reset)
   useEffect(() => {
-    const handleHeaderAction = (e) => {
+    const handleHeaderAction = async (e) => {
       const action = e.detail?.action;
       if (action === 'save-draft') {
         const repNo = formData['f-rep-no'] || `BG-TSA-${new Date().getFullYear()}-${String(reports.length + 1).padStart(4, '0')}`;
+        const existing = reports.find(r => r.repNo === repNo);
         const newRecord = {
-          id: 'REP-' + Date.now(),
+          ...(existing?.id ? { id: existing.id } : {}),
           repNo,
           name: formData['f-name'] || 'Operator',
           civil: formData['f-civil'] || '',
@@ -415,8 +445,14 @@ export default function TsaQualificationPage({
           preparedBy: formData['sig2-name'] || 'QA/QC Inspector',
           data: JSON.parse(JSON.stringify(formData))
         };
-        setReports(prev => [newRecord, ...prev.filter(r => r.repNo !== repNo)]);
-        addToast('Draft Saved', `Saved draft qualification record (${repNo}).`, 'success');
+        try {
+          const saved = await tsaService.saveReport(newRecord, 'Draft', evaluation);
+          setReports(prev => [saved, ...prev.filter(r => r.id !== saved.id && r.repNo !== saved.repNo)]);
+          addToast('Draft Saved', `Saved draft qualification record (${repNo}).`, 'success');
+        } catch (err) {
+          console.error('Error saving draft TSA record:', err);
+          addToast('Save Failed', 'Could not save draft record.', 'error');
+        }
       } else if (action === 'preview') {
         setIsPreviewModalOpen(true);
       } else if (action === 'validate') {

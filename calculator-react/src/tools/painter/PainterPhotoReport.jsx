@@ -1,6 +1,17 @@
 // src/tools/painter/PainterPhotoReport.jsx
 import React, { useState, useRef } from 'react';
+import {
+  Camera,
+  Plus,
+  LayoutGrid,
+  RotateCcw,
+  X,
+  FileText,
+  Save,
+  Check
+} from 'lucide-react';
 import { PHOTO_PRESETS } from '../../data/painterDatabase';
+import { uploadBlob } from '../../services/mediaService';
 
 export default function PainterPhotoReport({
   formData,
@@ -38,33 +49,40 @@ export default function PainterPhotoReport({
   const handleImageUpload = (index, e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        let { width, height } = img;
-        const maxDim = 1100;
-        if (width > maxDim || height > maxDim) {
-          const ratio = width > height ? maxDim / width : maxDim / height;
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        const b64 = canvas.toDataURL('image/jpeg', 0.85);
-
-        const updated = [...photos];
-        updated[index] = { ...updated[index], b64 };
-        onChange('_photos', updated);
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+      const maxDim = 1100;
+      if (width > maxDim || height > maxDim) {
+        const ratio = width > height ? maxDim / width : maxDim / height;
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          const res = await uploadBlob(blob, 'photo.jpg', 'qualification');
+          const updated = [...photos];
+          updated[index] = { ...updated[index], b64: res.absolute_url || res.url };
+          onChange('_photos', updated);
+        } catch (err) {
+          console.error('Photo upload failed:', err);
+        }
+      }, 'image/jpeg', 0.85);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+    img.src = objectUrl;
   };
 
   const handleRemovePhoto = (index) => {
@@ -115,7 +133,7 @@ export default function PainterPhotoReport({
 
       {/* Photo Capture Guidance Box */}
       <div className="remark-box" style={{ borderLeftColor: '#1565C0', marginTop: '12px' }}>
-        <div className="remark-l" style={{ color: '#1565C0' }}>📷 Photo Capture Guidance</div>
+        <div className="remark-l flex items-center gap-1.5" style={{ color: '#1565C0' }}><Camera className="w-4 h-4" /> Photo Capture Guidance</div>
         <div style={{ fontSize: '11.5px', color: 'var(--txt)', lineHeight: 1.55 }}>
           Add photographs documenting the qualification activity — pre-blast surface, blasting in progress, post-blast cleanliness, profile measurement, dust tape test, abrasive sample, and finished test panel. Each photo supports the inspection findings and creates an auditable trail. Photos are embedded into <b>Annexure-B</b> of the printed report.
         </div>
@@ -157,21 +175,21 @@ export default function PainterPhotoReport({
           className="btn btn-add"
           onClick={() => handleAddPhoto()}
         >
-          ＋ Add Photo Slot
+          <Plus className="w-4 h-4" /> Add Photo Slot
         </button>
         <button
           type="button"
           className="btn btn-save"
           onClick={handleLoadStandardSet}
         >
-          ⊞ Add Standard 6-Photo Set
+          <LayoutGrid className="w-4 h-4" /> Add Standard 6-Photo Set
         </button>
         <button
           type="button"
           className="btn btn-reset"
           onClick={handleClearAll}
         >
-          ↺ Clear All
+          <RotateCcw className="w-4 h-4" /> Clear All
         </button>
       </div>
 
@@ -186,11 +204,11 @@ export default function PainterPhotoReport({
               </span>
               <button
                 type="button"
-                className="photo-card-del"
+                className="photo-card-del inline-flex items-center gap-1"
                 onClick={() => handleRemovePhoto(idx)}
                 title="Delete photo slot"
               >
-                ✕ DELETE
+                <X className="w-4 h-4" /> DELETE
               </button>
             </div>
 
@@ -216,12 +234,12 @@ export default function PainterPhotoReport({
                     }}
                     title="Remove photo"
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </>
               ) : (
                 <>
-                  <div className="pc-ic">📷</div>
+                  <div className="pc-ic flex items-center justify-center"><Camera className="w-5 h-5" /></div>
                   <div className="pc-l">Click or Paste to Upload</div>
                   <div className="pc-s">JPEG / PNG / WEBP · Auto-compressed</div>
                 </>
@@ -292,7 +310,7 @@ export default function PainterPhotoReport({
 
       {/* Remark Box */}
       <div className="remark-box" style={{ marginTop: '14px' }}>
-        <div className="remark-l">📝 Photo Report Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><FileText className="w-4 h-4" /> Photo Report Remark</div>
         <textarea
           className="remark-t"
           id="f-remark-photo"
@@ -308,9 +326,9 @@ export default function PainterPhotoReport({
 
       {/* Standard Button Row */}
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidateApprove}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={onValidateApprove}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button
           type="button"
           className="btn nx"
@@ -334,10 +352,10 @@ export default function PainterPhotoReport({
             />
             <button
               type="button"
-              className="absolute -top-10 right-0 text-white font-bold text-sm bg-black/50 px-3 py-1 rounded hover:bg-black/80"
+              className="absolute -top-10 right-0 text-white font-bold text-sm bg-black/50 px-3 py-1 rounded hover:bg-black/80 inline-flex items-center gap-1"
               onClick={() => setLightboxSrc(null)}
             >
-              ✕ Close
+              <X className="w-4 h-4" /> Close
             </button>
           </div>
         </div>

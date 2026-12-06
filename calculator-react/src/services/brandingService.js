@@ -1,14 +1,14 @@
 // src/services/brandingService.js
-import { getStoredUser, setStoredUser, getAuthToken, API_BASE_URL } from '../utils/api';
+import { getStoredUser, setStoredUser, getAuthToken, getApiBaseUrl } from '../utils/api';
 
 export const DEFAULT_COMPANY_PROFILE = {
-  name: 'BG INDUSTRIAL COATINGS W.L.L.',
+  name: 'Coating & Inspection Services',
   division: 'Quality Assurance & Technical Services',
-  contact: 'ISO 9001:2015 · ISO 14001:2015 · ISO 45001:2018 Certified',
-  address: 'Plot No. 44, Industrial Area, Sector-4, Gujarat, India',
-  phone: '+91 98765 43210',
-  email: 'qc@bgcoating.com',
-  website: 'www.bgcoating.com',
+  contact: '',
+  address: '',
+  phone: '',
+  email: '',
+  website: '',
   logo: ''
 };
 
@@ -184,7 +184,7 @@ class BrandingService {
           address: updated.address
         };
 
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/profile/`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/profile/`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -307,7 +307,7 @@ class BrandingService {
           watermark_settings: updated
         };
 
-        const res = await fetch(`${API_BASE_URL}/api/v1/auth/profile/`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/profile/`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -375,7 +375,7 @@ class BrandingService {
           inspector_signature: creds.signature
         };
 
-        await fetch(`${API_BASE_URL}/api/v1/auth/profile/`, {
+        await fetch(`${getApiBaseUrl()}/api/v1/auth/profile/`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -396,7 +396,7 @@ class BrandingService {
     const headers = token ? { 'Authorization': `Token ${token}` } : {};
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calculator/systems/`, { headers });
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/calculator/systems/`, { headers });
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.results || []);
@@ -423,7 +423,7 @@ class BrandingService {
     };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calculator/systems/`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/calculator/systems/`, {
         method: 'POST',
         headers,
         body: JSON.stringify(system)
@@ -455,7 +455,7 @@ class BrandingService {
     const headers = token ? { 'Authorization': `Token ${token}` } : {};
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calculator/test-catalog/?category=${category}`, { headers });
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/calculator/test-catalog/?category=${category}`, { headers });
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.results || []);
@@ -476,7 +476,7 @@ class BrandingService {
     };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calculator/test-catalog/`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/calculator/test-catalog/`, {
         method: 'POST',
         headers,
         body: JSON.stringify(testItem)

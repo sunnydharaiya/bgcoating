@@ -1,5 +1,21 @@
 // src/tools/painter/PainterSummary.jsx
 import React from 'react';
+import {
+  User,
+  FileText,
+  Target,
+  Microscope,
+  BarChart3,
+  BookOpen,
+  Award,
+  TrendingUp,
+  Flag,
+  Check,
+  X,
+  AlertTriangle,
+  Calendar,
+  Save
+} from 'lucide-react';
 
 export default function PainterSummary({
   formData,
@@ -74,7 +90,7 @@ export default function PainterSummary({
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             ) : (
-              <div className="sum-photo-w-empty">👤</div>
+              <div className="sum-photo-w-empty flex items-center justify-center"><User className="w-5 h-5" /></div>
             )}
           </div>
           <div className="sum-hero-c">
@@ -104,8 +120,8 @@ export default function PainterSummary({
 
       {/* 1. Executive Summary */}
       <div className="sum-section">
-        <div className="sum-section-h">
-          <span className="ic">📄</span>1. Executive Summary
+        <div className="sum-section-h flex items-center gap-1.5">
+          <span className="ic inline-flex items-center"><FileText className="w-4 h-4" /></span>1. Executive Summary
           <span className="num">AUTO-GENERATED</span>
         </div>
         <div className="sum-section-b">
@@ -127,7 +143,7 @@ export default function PainterSummary({
       {/* 2 & 3. Scope & Methodology */}
       <div className="sum-grid-2">
         <div className="sum-section">
-          <div className="sum-section-h"><span className="ic">🎯</span>2. Scope of Qualification</div>
+          <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><Target className="w-4 h-4" /></span>2. Scope of Qualification</div>
           <div className="sum-section-b">
             <textarea
               id="sum-scope"
@@ -139,7 +155,7 @@ export default function PainterSummary({
           </div>
         </div>
         <div className="sum-section">
-          <div className="sum-section-h"><span className="ic">🔬</span>3. Methodology</div>
+          <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><Microscope className="w-4 h-4" /></span>3. Methodology</div>
           <div className="sum-section-b">
             <textarea
               id="sum-method"
@@ -154,7 +170,7 @@ export default function PainterSummary({
 
       {/* 4. Key Findings */}
       <div className="sum-section">
-        <div className="sum-section-h"><span className="ic">📊</span>4. Key Findings &amp; Quantitative Results</div>
+        <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><BarChart3 className="w-4 h-4" /></span>4. Key Findings &amp; Quantitative Results</div>
         <div className="sum-section-b">
           <div className="sum-grid-2">
             <div className="sum-stat-list">
@@ -201,7 +217,7 @@ export default function PainterSummary({
 
       {/* 5. Standards & References Applied */}
       <div className="sum-section">
-        <div className="sum-section-h"><span className="ic">📚</span>5. Standards &amp; References Applied</div>
+        <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><BookOpen className="w-4 h-4" /></span>5. Standards &amp; References Applied</div>
         <div className="sum-section-b">
           <ul className="sum-list">
             <li><strong>ASTM D 4228</strong> — Standard Practice for Qualification of Coating Applicators for Application of Coatings to Steel Surfaces.</li>
@@ -219,7 +235,7 @@ export default function PainterSummary({
       {/* 6 & 7. Strengths & Improvement Areas */}
       <div className="sum-grid-2">
         <div className="sum-section">
-          <div className="sum-section-h"><span className="ic">💪</span>6. Operator Strengths</div>
+          <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><Award className="w-4 h-4" /></span>6. Operator Strengths</div>
           <div className="sum-section-b">
             <textarea
               id="sum-strengths"
@@ -231,7 +247,7 @@ export default function PainterSummary({
           </div>
         </div>
         <div className="sum-section">
-          <div className="sum-section-h"><span className="ic">📈</span>7. Areas for Continuous Improvement</div>
+          <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><TrendingUp className="w-4 h-4" /></span>7. Areas for Continuous Improvement</div>
           <div className="sum-section-b">
             <textarea
               id="sum-improve"
@@ -246,15 +262,17 @@ export default function PainterSummary({
 
       {/* 8. Conclusion */}
       <div className="sum-section">
-        <div className="sum-section-h"><span className="ic">🏁</span>8. Conclusion &amp; Recommendation</div>
+        <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><Flag className="w-4 h-4" /></span>8. Conclusion &amp; Recommendation</div>
         <div className="sum-section-b">
           <div className={`sum-conclusion ${verdictClass}`} id="sum-conclusion">
-            <div className="sum-conclusion-t" id="sum-concl-t">
-              {verdict === 'PASS'
-                ? '✓ Qualification Approved'
-                : verdict === 'FAIL'
-                ? '✗ Qualification Rejected'
-                : '⚠ Qualification Pending'}
+            <div className="sum-conclusion-t flex items-center gap-1.5" id="sum-concl-t">
+              {verdict === 'PASS' ? (
+                <><Check className="w-4 h-4" /> Qualification Approved</>
+              ) : verdict === 'FAIL' ? (
+                <><X className="w-4 h-4" /> Qualification Rejected</>
+              ) : (
+                <><AlertTriangle className="w-4 h-4" /> Qualification Pending</>
+              )}
             </div>
             <div id="sum-concl-body">
               {verdict === 'PASS'
@@ -277,7 +295,7 @@ export default function PainterSummary({
 
       {/* 9. Validity */}
       <div className="sum-section">
-        <div className="sum-section-h"><span className="ic">📅</span>9. Qualification Validity</div>
+        <div className="sum-section-h flex items-center gap-1.5"><span className="ic inline-flex items-center"><Calendar className="w-4 h-4" /></span>9. Qualification Validity</div>
         <div className="sum-section-b">
           <div className="sum-grid-2">
             <div className="sum-stat-list">
@@ -302,8 +320,8 @@ export default function PainterSummary({
 
       {/* Standard Button Row */}
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}>💾 Save as Draft</button>
-        <button type="button" className="btn btn-validate-std" onClick={onValidateApprove}>✓ Validate &amp; Approve</button>
+        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save as Draft</button>
+        <button type="button" className="btn btn-validate-std" onClick={onValidateApprove}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
         <button
           type="button"
           className="btn btn-save"

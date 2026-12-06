@@ -26,7 +26,10 @@ import { unitRateService } from './services/unitRateService';
 import { manpowerService } from './services/manpowerService';
 import { blasterService } from './services/blasterService';
 import { painterService } from './services/painterService';
+import { tsaService } from './services/tsaService';
 import { inspectionService } from './services/inspectionService';
+import { contractorService } from './services/contractorService';
+import { academyService } from './services/academyService';
 
 // Context Providers
 import { ToastProvider } from './context/ToastContext';
@@ -137,7 +140,10 @@ export default function App() {
     manpowerService.syncGuestPlansAfterLogin().catch(() => {});
     blasterService.syncGuestReportsAfterLogin().catch(() => {});
     painterService.syncGuestReportsAfterLogin().catch(() => {});
+    tsaService.syncGuestReportsAfterLogin().catch(() => {});
     inspectionService.syncGuestReportsAfterLogin().catch(() => {});
+    contractorService.syncGuestWorkspaceAfterLogin().catch(() => {});
+    academyService.syncGuestProgressAfterLogin().catch(() => {});
     if (activePage === 'login') {
       navigate('dashboard', 'hub');
     }

@@ -129,7 +129,7 @@ export default function SpecCoatingDesign({ fRows, setFRows, dRows, onNext }) {
             className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 ISO 12944-5 Paint Systems</span>
+            <span>ISO 12944-5 Paint Systems</span>
           </button>
         </div>
       </div>
@@ -152,7 +152,7 @@ export default function SpecCoatingDesign({ fRows, setFRows, dRows, onNext }) {
               className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>↻ Sync from Section D</span>
+              <span>Sync from Section D</span>
             </button>
 
             <button
@@ -161,7 +161,7 @@ export default function SpecCoatingDesign({ fRows, setFRows, dRows, onNext }) {
               className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Coating System</span>
+              <span>Add Coating System</span>
             </button>
           </div>
         </div>
@@ -190,7 +190,7 @@ export default function SpecCoatingDesign({ fRows, setFRows, dRows, onNext }) {
               {fRows.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="p-8 text-center text-slate-400 font-mono text-xs">
-                    No coating systems defined. Click <strong className="text-[#D97706]">+ Add Coating System</strong> or <strong className="text-emerald-700">↻ Sync from Section D</strong> above.
+                    No coating systems defined. Click <strong className="text-[#D97706]">Add Coating System</strong> or <strong className="text-emerald-700">Sync from Section D</strong> above.
                   </td>
                 </tr>
               ) : (
@@ -350,7 +350,7 @@ export default function SpecCoatingDesign({ fRows, setFRows, dRows, onNext }) {
             <div className="flex items-center gap-2">
               <Calculator className="w-4 h-4 text-[#F7941D]" />
               <span className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider">
-                📐 Coating System — Surface Area Summary
+                Coating System — Surface Area Summary
               </span>
             </div>
             <span className="text-xs font-mono font-bold text-[#D97706] bg-white px-2.5 py-1 rounded-xl border border-amber-200">

@@ -1,4 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Fan,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -245,12 +256,12 @@ Fan Motor Rating: ${res.mot[0]} HP (${res.mot[1]} kW)`;
   return (
     <div className="sub-sec card active" id="pro-dcc">
       <div className="ch">
-        <div className="ci">🌀</div>
+        <div className="ci"><Fan className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Dust Collector System Capacity Calculator</div>
           <div className="cs">Required airflow · filter area · fan motor · recommended collector model — ACGIH / OSHA / NFPA</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('pro-dcc')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('pro-dcc')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · DCC-1</div>
       </div>
 
@@ -530,8 +541,8 @@ Fan Motor Rating: ${res.mot[0]} HP (${res.mot[1]} kW)`;
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Dust Collector Capacity</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Dust Collector Capacity</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -579,7 +590,7 @@ Fan Motor Rating: ${res.mot[0]} HP (${res.mot[1]} kW)`;
 
               {/* Input Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Dust Collection Sizing Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Dust Collection Sizing Summary</div>
                 <div className="dr"><span className="dk">Blast Room Enclosure</span><span className="dv">{res.L} × {res.W} × {res.H} m ({res.vol} m³)</span></div>
                 <div className="dr"><span className="dk">Nozzle Configuration</span><span className="dv">{res.n} × Ø{res.nozKey} mm</span></div>
                 <div className="dr"><span className="dk">Governing Ventilation Requirement</span><span className="dv">{res.gov}</span></div>
@@ -594,11 +605,11 @@ Fan Motor Rating: ${res.mot[0]} HP (${res.mot[1]} kW)`;
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-share" onClick={handleShare}>📤 Share Text</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-share" onClick={handleShare}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting dust collector sizing...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

@@ -1,4 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Building2,
+  BookOpen,
+  Play,
+  Plus,
+  RotateCcw,
+  ClipboardList,
+  Trash2,
+  Wrench,
+  Printer,
+  Download,
+  FileSpreadsheet
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { SAW_SECTIONS_DB } from '../../utils/standardsDatabase';
@@ -274,12 +287,12 @@ export default function StructureBOQTool() {
   return (
     <div className="sub-sec card active" id="pro-saw">
       <div className="ch">
-        <div className="ci">🏗️</div>
+        <div className="ci"><Building2 className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Structure Surface Area &amp; Weight Calculator</div>
           <div className="cs">Steel sections database + formulas — area · weight · paint · abrasive · treatment cost · BOQ</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('pro-saw')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('pro-saw')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · SAW-1</div>
       </div>
 
@@ -508,9 +521,9 @@ export default function StructureBOQTool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Single Item</button>
-          <button className="btn" style={{ background: 'var(--brand-crimson)' }} onClick={handleAddToBOQ}>➕ Add to BOQ</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Single Item</button>
+          <button className="btn" style={{ background: 'var(--brand-crimson)' }} onClick={handleAddToBOQ}><Plus className="w-4 h-4 inline mr-1 -mt-0.5" /> Add to BOQ</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -577,11 +590,11 @@ export default function StructureBOQTool() {
               {/* BOQ Table */}
               <div style={{ marginTop: '14px', padding: '12px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderRadius: 'var(--r)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--brand-crimson)' }}>
-                    📋 Project Bill of Quantities (BOQ Take-Off) — {boqList.length} Items
+                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--brand-crimson)' }} className="flex items-center gap-1.5">
+                    <ClipboardList className="w-4 h-4 shrink-0" /> Project Bill of Quantities (BOQ Take-Off) — {boqList.length} Items
                   </div>
                   <button className="btn-reset" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={handleClearBOQ}>
-                    🗑 Clear BOQ
+                    <Trash2 className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Clear BOQ
                   </button>
                 </div>
 
@@ -619,23 +632,23 @@ export default function StructureBOQTool() {
                   </div>
                 ) : (
                   <div style={{ fontSize: '11.5px', color: 'var(--txt3)', marginTop: '8px' }}>
-                    No members in BOQ. Calculate members above and click "➕ Add to BOQ" to compile the structural take-off.
+                    No members in BOQ. Calculate members above and click &quot;Add to BOQ&quot; to compile the structural take-off.
                   </div>
                 )}
               </div>
 
               {/* Recommendations */}
               <div style={{ marginTop: '14px', padding: '12px 14px', background: '#F1F8E9', border: '1px solid #C8E6C9', borderRadius: 'var(--r)', fontSize: '12px', color: '#2E7D32', lineHeight: 1.6 }}>
-                <strong>🛠 Engineering Recommendation:</strong><br />
+                <strong><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Engineering Recommendation:</strong><br />
                 {res.recs.join(' ')}
               </div>
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Generating structural BOQ...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

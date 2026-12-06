@@ -1,4 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import {
+  BrickWall,
+  Flame,
+  FlaskConical,
+  Grid3x3,
+  Receipt,
+  Wrench,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
@@ -204,7 +223,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
   const pfrRepPct = pfrTotVal > 0 ? (pfrDmgVal / pfrTotVal) * 100 : null;
   const pfrRemain = pfrTotVal > 0 ? Math.max(0, pfrTotVal - pfrDmgVal) : null;
   const pfrTotCost = pfrCostVal > 0 ? pfrProc * pfrCostVal : null;
-  const pfrSev = pfrRepPct === null ? null : (pfrRepPct < 5 ? ['Minor', 'ok', '✅'] : (pfrRepPct <= 15 ? ['Moderate — plan campaign repair', 'warn', '⚠️'] : ['Major — investigate root cause', 'fail', '❌']));
+  const pfrSev = pfrRepPct === null ? null : (pfrRepPct < 5 ? ['Minor', 'ok', 'pass'] : (pfrRepPct <= 15 ? ['Moderate — plan campaign repair', 'warn', 'warn'] : ['Major — investigate root cause', 'fail', 'fail']));
 
   const handleCalcPfm = () => {
     if (!pfmAVal || !pfmTVal) {
@@ -461,37 +480,37 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
           className={`snb ${currentTab === 'mat' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('mat', 'pfp_material')}
         >
-          🧱 PFP-1: Material Consumption
+          <BrickWall className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-1: Material Consumption
         </button>
         <button
           className={`snb ${currentTab === 'thk' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('thk', 'pfp_thickness')}
         >
-          🔥 PFP-2: Fire Rating Thickness
+          <Flame className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-2: Fire Rating Thickness
         </button>
         <button
           className={`snb ${currentTab === 'den' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('den', 'pfp_density')}
         >
-          ⚗️ PFP-3: Density Verification
+          <FlaskConical className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-3: Density Verification
         </button>
         <button
           className={`snb ${currentTab === 'mesh' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('mesh', 'pfp_mesh_qty')}
         >
-          🕸️ PFP-4: Mesh Quantity
+          <Grid3x3 className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-4: Mesh Quantity
         </button>
         <button
           className={`snb ${currentTab === 'cost' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('cost', 'pfp_cost')}
         >
-          🧾 PFP-5: Project Cost
+          <Receipt className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-5: Project Cost
         </button>
         <button
           className={`snb ${currentTab === 'rep' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('rep', 'pfp_repair')}
         >
-          🩹 PFP-6: Repair Quantity
+          <Wrench className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> PFP-6: Repair Quantity
         </button>
       </div>
 
@@ -499,12 +518,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'mat' && (
         <div className="sub-sec card active" id="pfp-mat">
           <div className="ch">
-            <div className="ci">🧱</div>
+            <div className="ci"><BrickWall className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">PFP Material Consumption Calculator</div>
               <div className="cs">Area × thickness × density (or yield) + wastage — UL 1709 · ASTM E119 · EN 13381</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-mat')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-mat')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-1</div>
           </div>
           <div className="cb">
@@ -632,11 +651,11 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPfm}>
-                ▶ Calculate PFP Material
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate PFP Material
               </button>
               <button className="btn-reset" onClick={() => {
                 setPfmProj(''); setPfmStr(''); setPfmMat(''); setPfmArea(''); setPfmT(''); setPfmDen('1000'); setPfmYld(''); setPfmWst('10'); setPfmCost(''); setHasPfmCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPfmCalculated && pfmAVal > 0 && pfmTVal > 0 && (
@@ -646,7 +665,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🧱 PFP Material ≈ {formatNum(pfmProc, 0)} kg ({formatNum(pfmProc / 1000, 2)} MT) for {formatNum(pfmAVal, 0)} m² @ {pfmTVal} mm
+                      <BrickWall className="w-5 h-5 inline mr-1.5 -mt-0.5" /> PFP Material ≈ {formatNum(pfmProc, 0)} kg ({formatNum(pfmProc / 1000, 2)} MT) for {formatNum(pfmAVal, 0)} m² @ {pfmTVal} mm
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Net {formatNum(pfmNet, 0)} kg + {pfmWstVal}% wastage
@@ -695,7 +714,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table</div>
                     <div className="dr"><span className="dk">Project / Structure</span><span className="dv">{(pfmProj || '—') + ' — ' + (pfmStr || '—')}</span></div>
                     <div className="dr"><span className="dk">PFP Material</span><span className="dv">{pfmMat || '—'}</span></div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(pfmAVal, 1)} m²</span></div>
@@ -715,13 +734,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`PFP Procurement: ${formatNum(pfmProc, 0)} kg for ${pfmAVal} m² @ ${pfmTVal} mm.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -733,12 +752,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'thk' && (
         <div className="sub-sec card active" id="pfp-thk">
           <div className="ch">
-            <div className="ci">🔥</div>
+            <div className="ci"><Flame className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">PFP Thickness Calculator — Fire Rating</div>
               <div className="cs">Required thickness from fire rating · section factor Hp/A · critical steel temperature</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-thk')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-thk')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-2</div>
           </div>
           <div className="cb">
@@ -827,11 +846,11 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPft}>
-                ▶ Determine Required Thickness
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Determine Required Thickness
               </button>
               <button className="btn-reset" onClick={() => {
                 setPftFr('120'); setPftHpa('180'); setPftTc('538'); setPftMt('0.5'); setPftApp(''); setHasPftCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPftCalculated && (
@@ -853,7 +872,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                       fontWeight: 700,
                       color: pftOk === null ? '#1B5E20' : (pftOk ? '#1B5E20' : '#B71C1C')
                     }}>
-                      {pftOk === null ? '🔥' : (pftOk ? '✅' : '❌')} Required Thickness ≈ {formatNum(pftReq, 1)} mm — {pftFrVal} min {pftOk === null ? '' : (pftOk ? ' · Applied ' + pftAppVal + ' mm COMPLIES' : ' · Applied ' + pftAppVal + ' mm NON-COMPLIANT')}
+                      {pftOk === null ? <Flame className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : (pftOk ? <CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : <XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />)} Required Thickness ≈ {formatNum(pftReq, 1)} mm — {pftFrVal} min {pftOk === null ? '' : (pftOk ? ' · Applied ' + pftAppVal + ' mm COMPLIES' : ' · Applied ' + pftAppVal + ' mm NON-COMPLIANT')}
                     </div>
                     <div style={{
                       fontSize: '12.5px',
@@ -915,7 +934,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table</div>
                     <div className="dr"><span className="dk">Fire Rating</span><span className="dv">{pftFrVal} minutes</span></div>
                     <div className="dr"><span className="dk">Section Factor</span><span className="dv">{pftHpaVal} m⁻¹</span></div>
                     <div className="dr"><span className="dk">Critical Steel Temperature</span><span className="dv">{pftTcVal} °C</span></div>
@@ -931,13 +950,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Required PFP Thickness: ${formatNum(pftReq, 1)} mm for ${pftFrVal} min.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -949,12 +968,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'den' && (
         <div className="sub-sec card active" id="pfp-den">
           <div className="ch">
-            <div className="ci">⚗️</div>
+            <div className="ci"><FlaskConical className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">PFP Density Calculator</div>
               <div className="cs">Applied density vs manufacturer specification — ASTM E605 / E736</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-den')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-den')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-3</div>
           </div>
           <div className="cb">
@@ -1018,9 +1037,9 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPfd}>
-                ▶ Verify Density
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Verify Density
               </button>
-              <button className="btn-reset" onClick={() => { setPfdId(''); setPfdW(''); setPfdV(''); setPfdSpec('900'); setHasPfdCalculated(false); }}>↺ Reset</button>
+              <button className="btn-reset" onClick={() => { setPfdId(''); setPfdW(''); setPfdV(''); setPfdSpec('900'); setHasPfdCalculated(false); }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPfdCalculated && pfdWVal > 0 && pfdVVal > 0 && (
@@ -1042,7 +1061,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                       fontWeight: 700,
                       color: pfdTone === 'ok' ? '#1B5E20' : (pfdTone === 'warn' ? '#8B4500' : '#B71C1C')
                     }}>
-                      {pfdTone === 'ok' ? '✅' : (pfdTone === 'warn' ? '⚠️' : '❌')} Applied Density {formatNum(pfdAct, 0)} kg/m³ — {pfdOk}
+                      {pfdTone === 'ok' ? <CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : (pfdTone === 'warn' ? <AlertTriangle className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : <XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />)} Applied Density {formatNum(pfdAct, 0)} kg/m³ — {pfdOk}
                     </div>
                     <div style={{
                       fontSize: '12.5px',
@@ -1082,7 +1101,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table</div>
                     <div className="dr"><span className="dk">Sample</span><span className="dv">{pfdId || '—'}</span></div>
                     <div className="dr"><span className="dk">Weight</span><span className="dv">{formatNum(pfdWVal, 1)} g</span></div>
                     <div className="dr"><span className="dk">Volume</span><span className="dv">{formatNum(pfdVVal, 1)} cm³</span></div>
@@ -1098,13 +1117,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`PFP Density: ${formatNum(pfdAct, 0)} kg/m³ (${pfdOk}).`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1116,12 +1135,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'mesh' && (
         <div className="sub-sec card active" id="pfp-mesh">
           <div className="ch">
-            <div className="ci">🕸️</div>
+            <div className="ci"><Grid3x3 className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Mesh Quantity Calculator</div>
               <div className="cs">Reinforcement mesh for cementitious / epoxy PFP — rolls, overlap &amp; procurement</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-mesh')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-mesh')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-4</div>
           </div>
           <div className="cb">
@@ -1214,9 +1233,9 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcMsh}>
-                ▶ Calculate Mesh Quantity
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Mesh Quantity
               </button>
-              <button className="btn-reset" onClick={() => { setMshArea(''); setMshW('1.0'); setMshL('50'); setMshOv('10'); setMshWst('10'); setMshCost(''); setHasMshCalculated(false); }}>↺ Reset</button>
+              <button className="btn-reset" onClick={() => { setMshArea(''); setMshW('1.0'); setMshL('50'); setMshOv('10'); setMshWst('10'); setMshCost(''); setHasMshCalculated(false); }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasMshCalculated && mshAVal > 0 && (
@@ -1226,7 +1245,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🕸️ {mshRolls} Rolls Required ({formatNum(mshRolls * mshRollA, 0)} m² supplied) for {formatNum(mshAVal, 0)} m²
+                      <Grid3x3 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> {mshRolls} Rolls Required ({formatNum(mshRolls * mshRollA, 0)} m² supplied) for {formatNum(mshAVal, 0)} m²
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Net + {mshOvVal}% overlap = {formatNum(mshNet, 0)} m² · +{mshWstVal}% wastage = {formatNum(mshProc, 0)} m² · roll {mshWVal} × {mshLVal} m = {formatNum(mshRollA, 0)} m²{mshTotCost !== null ? ` · ${formatCur(mshTotCost)}` : ''}
@@ -1255,7 +1274,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table</div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(mshAVal, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Roll Size</span><span className="dv">{mshWVal} × {mshLVal} m = {formatNum(mshRollA, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Overlap ({mshOvVal}%)</span><span className="dv">{formatNum(mshOvA, 1)} m²</span></div>
@@ -1269,13 +1288,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`PFP Mesh: ${mshRolls} rolls (${formatNum(mshProc, 0)} m²).`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1287,12 +1306,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'cost' && (
         <div className="sub-sec card active" id="pfp-cost">
           <div className="ch">
-            <div className="ci">🧾</div>
+            <div className="ci"><Receipt className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">PFP Cost Calculator</div>
               <div className="cs">Complete PFP project cost — material to inspection · ₹/m²</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-cost')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-cost')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-5</div>
           </div>
           <div className="cb">
@@ -1436,11 +1455,11 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPfc}>
-                ▶ Calculate PFP Cost
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate PFP Cost
               </button>
               <button className="btn-reset" onClick={() => {
                 setPfcArea(''); setPfcMat('0'); setPfcLab('0'); setPfcEqp('0'); setPfcScf('0'); setPfcMsh('0'); setPfcPri('0'); setPfcTop('0'); setPfcIns('0'); setPfcOh('0'); setHasPfcCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPfcCalculated && pfcAVal > 0 && pfcTot > 0 && (
@@ -1450,7 +1469,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🧾 Total PFP Cost {formatCur(pfcTot)} — {formatCur(pfcPerM2)} / m²
+                      <Receipt className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Total PFP Cost {formatCur(pfcTot)} — {formatCur(pfcPerM2)} / m²
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Sub-total {formatCur(pfcSub)}{pfcOhVal > 0 ? ` + ${pfcOhVal}% overheads ${formatCur(pfcOhAmt)}` : ''} over {formatNum(pfcAVal, 0)} m²
@@ -1490,7 +1509,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table — Cost Head · Amount · %</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table — Cost Head · Amount · %</div>
                     {pfcParts.filter(x => x[1] > 0).map((x, idx) => (
                       <div className="dr" key={idx}><span className="dk">{x[0]}</span><span className="dv">{x[3]} ({formatNum((x[1] / pfcPtot) * 100, 1)}%)</span></div>
                     ))}
@@ -1500,13 +1519,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Total PFP Cost: ${formatCur(pfcTot)} (${formatCur(pfcPerM2)}/m²).`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1518,12 +1537,12 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'rep' && (
         <div className="sub-sec card active" id="pfp-rep">
           <div className="ch">
-            <div className="ci">🩹</div>
+            <div className="ci"><Wrench className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">PFP Repair Quantity Calculator</div>
               <div className="cs">Repair material from damaged area &amp; repair thickness — maintenance estimation</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('pfp-rep')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('pfp-rep')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · PFP-6</div>
           </div>
           <div className="cb">
@@ -1643,11 +1662,11 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcPfr}>
-                ▶ Calculate Repair Quantity
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Repair Quantity
               </button>
               <button className="btn-reset" onClick={() => {
                 setPfrLoc(''); setPfrTot(''); setPfrDmg(''); setPfrT(''); setPfrDen('1000'); setPfrYld(''); setPfrWst('15'); setPfrCost(''); setHasPfrCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasPfrCalculated && pfrDmgVal > 0 && pfrTVal > 0 && (
@@ -1669,7 +1688,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                       fontWeight: 700,
                       color: pfrSev ? (pfrSev[1] === 'warn' ? '#8B4500' : pfrSev[1] === 'fail' ? '#B71C1C' : '#1B5E20') : '#1B5E20'
                     }}>
-                      {pfrSev ? pfrSev[2] : '🩹'} Repair Material ≈ {formatNum(pfrProc, 0)} kg for {formatNum(pfrDmgVal, 1)} m² @ {pfrTVal} mm{pfrRepPct !== null ? ` (${formatNum(pfrRepPct, 1)}% of PFP damaged)` : ''}
+                      {pfrSev ? (pfrSev[2] === 'pass' ? <CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : pfrSev[2] === 'warn' ? <AlertTriangle className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : <XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />) : <Wrench className="w-5 h-5 inline mr-1.5 -mt-0.5" />} Repair Material ≈ {formatNum(pfrProc, 0)} kg for {formatNum(pfrDmgVal, 1)} m² @ {pfrTVal} mm{pfrRepPct !== null ? ` (${formatNum(pfrRepPct, 1)}% of PFP damaged)` : ''}
                     </div>
                     <div style={{
                       fontSize: '12.5px',
@@ -1717,7 +1736,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
 
                   {pfrSev && (
                     <div style={{ marginTop: '12px', padding: '11px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderLeft: '3px solid var(--brand-orange)', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.7 }}>
-                      <strong style={{ color: 'var(--brand-crimson)' }}>🛠 Recommendation:</strong>{' '}
+                      <strong style={{ color: 'var(--brand-crimson)' }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Recommendation:</strong>{' '}
                       {pfrRepPct < 5
                         ? 'Minor localized damage. Carry out spot repairs per manufacturer repair procedure — feather edges, prime exposed steel, and reinstate to original thickness with compatible material.'
                         : pfrRepPct <= 15
@@ -1727,7 +1746,7 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                   )}
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Detail Table</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Detail Table</div>
                     <div className="dr"><span className="dk">Repair Location</span><span className="dv">{pfrLoc || '—'}</span></div>
                     <div className="dr"><span className="dk">Total PFP Area</span><span className="dv">{pfrTotVal > 0 ? `${formatNum(pfrTotVal, 1)} m²` : '—'}</span></div>
                     <div className="dr"><span className="dk">Damaged Area</span><span className="dv">{formatNum(pfrDmgVal, 1)} m²</span></div>
@@ -1743,13 +1762,13 @@ export default function PFPSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`PFP Repair Material: ${formatNum(pfrProc, 0)} kg for ${pfrDmgVal} m² @ ${pfrTVal} mm.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}

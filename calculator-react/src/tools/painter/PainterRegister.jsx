@@ -1,5 +1,27 @@
 // src/tools/painter/PainterRegister.jsx
 import React, { useState } from 'react';
+import {
+  BarChart3,
+  FileText,
+  Check,
+  X,
+  PlusCircle,
+  MinusCircle,
+  Link2,
+  AlertTriangle,
+  FolderOpen,
+  Save,
+  Lightbulb,
+  Rocket,
+  Download,
+  Search,
+  Eye,
+  Pencil,
+  Copy,
+  Trash2,
+  Pin,
+  Upload
+} from 'lucide-react';
 import { validateStageSequence } from '../../data/painterDatabase';
 
 export default function PainterRegister({
@@ -109,31 +131,31 @@ export default function PainterRegister({
       {/* KPI bar */}
       <div className="rep-kpi-bar" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
         <div className="rep-kpi">
-          <div className="rep-kpi-l"><span className="ic">📊</span>Total</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><BarChart3 className="w-4 h-4" /></span>Total</div>
           <div className="rep-kpi-v" id="rk-total">{total}</div>
         </div>
         <div className="rep-kpi drafts">
-          <div className="rep-kpi-l"><span className="ic">📝</span>Drafts</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><FileText className="w-4 h-4" /></span>Drafts</div>
           <div className="rep-kpi-v" id="rk-drafts">{draftCount}</div>
         </div>
         <div className="rep-kpi approved">
-          <div className="rep-kpi-l"><span className="ic">✓</span>Approved</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><Check className="w-4 h-4" /></span>Approved</div>
           <div className="rep-kpi-v" id="rk-approved">{approvedCount}</div>
         </div>
         <div className="rep-kpi ok">
-          <div className="rep-kpi-l"><span className="ic">⊕</span>Pass</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><PlusCircle className="w-4 h-4" /></span>Pass</div>
           <div className="rep-kpi-v" id="rk-pass">{passCount}</div>
         </div>
         <div className="rep-kpi err">
-          <div className="rep-kpi-l"><span className="ic">⊖</span>Fail</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><MinusCircle className="w-4 h-4" /></span>Fail</div>
           <div className="rep-kpi-v" id="rk-fail">{failCount}</div>
         </div>
         <div className="rep-kpi ok">
-          <div className="rep-kpi-l"><span className="ic">🔗</span>Sequence OK</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><Link2 className="w-4 h-4" /></span>Sequence OK</div>
           <div className="rep-kpi-v" id="rk-seq-ok" style={{ color: '#2E7D32' }}>{seqOkCount}</div>
         </div>
         <div className="rep-kpi err">
-          <div className="rep-kpi-l"><span className="ic">⚠</span>Sequence ERR</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><AlertTriangle className="w-4 h-4" /></span>Sequence ERR</div>
           <div className="rep-kpi-v" id="rk-seq-bad" style={{ color: '#C62828' }}>{seqBadCount}</div>
         </div>
       </div>
@@ -141,7 +163,7 @@ export default function PainterRegister({
       {/* Action bar */}
       <div className="rep-action-bar">
         <div className="rep-action-bar-l">
-          <div className="rep-action-bar-l-t">📁 Report Management Dashboard</div>
+          <div className="rep-action-bar-l-t flex items-center gap-1.5"><FolderOpen className="w-4 h-4" /> Report Management Dashboard</div>
           <div className="rep-action-bar-l-s">
             Search, filter, sort, review, retrieve and export your saved Spray Painter Qualification Reports. Start a new report with NEW GENERATION.
           </div>
@@ -155,7 +177,7 @@ export default function PainterRegister({
               onClick={onSaveActiveReport}
               title="Save current active form into the Master Register"
             >
-              💾 SAVE ACTIVE REPORT
+              <Save className="w-4 h-4" /> SAVE ACTIVE REPORT
             </button>
           )}
           {onLoadSampleRecord && (
@@ -166,7 +188,7 @@ export default function PainterRegister({
               onClick={onLoadSampleRecord}
               title="Load standard benchmark Spray Painter qualification dossier"
             >
-              💡 SAMPLE DOSSIER
+              <Lightbulb className="w-4 h-4" /> SAMPLE DOSSIER
             </button>
           )}
           <button
@@ -175,7 +197,7 @@ export default function PainterRegister({
             onClick={onNewGeneration}
             title="Start a brand new Qualification Report"
           >
-            🚀 NEW GENERATION
+            <Rocket className="w-5 h-5" /> NEW GENERATION
           </button>
           <button
             type="button"
@@ -183,7 +205,7 @@ export default function PainterRegister({
             onClick={onExportCSV}
             title="Download the Report Register as CSV/Excel"
           >
-            ⬇ EXPORT REGISTER (CSV)
+            <Download className="w-4 h-4" /> EXPORT REGISTER (CSV)
           </button>
         </div>
       </div>
@@ -191,7 +213,7 @@ export default function PainterRegister({
       {/* Filter bar */}
       <div className="rep-filter-bar">
         <div className="rep-search">
-          <span className="rep-search-ic">🔍</span>
+          <span className="rep-search-ic inline-flex items-center"><Search className="w-4 h-4" /></span>
           <input
             type="text"
             id="rep-search-input"
@@ -280,7 +302,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 filter"
+                  placeholder="filter"
                   value={colFilters.repNo || ''}
                   onChange={(e) => handleColFilterChange('repNo', e.target.value)}
                 />
@@ -289,7 +311,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 filter"
+                  placeholder="filter"
                   value={colFilters.name || ''}
                   onChange={(e) => handleColFilterChange('name', e.target.value)}
                 />
@@ -298,7 +320,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 filter"
+                  placeholder="filter"
                   value={colFilters.proj || ''}
                   onChange={(e) => handleColFilterChange('proj', e.target.value)}
                 />
@@ -307,7 +329,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 filter"
+                  placeholder="filter"
                   value={colFilters.client || ''}
                   onChange={(e) => handleColFilterChange('client', e.target.value)}
                 />
@@ -317,7 +339,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="filter"
                   value={colFilters.verdict || ''}
                   onChange={(e) => handleColFilterChange('verdict', e.target.value)}
                 />
@@ -326,7 +348,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="filter"
                   value={colFilters.status || ''}
                   onChange={(e) => handleColFilterChange('status', e.target.value)}
                 />
@@ -335,7 +357,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 filter"
+                  placeholder="filter"
                   value={colFilters.preparedBy || ''}
                   onChange={(e) => handleColFilterChange('preparedBy', e.target.value)}
                 />
@@ -344,7 +366,7 @@ export default function PainterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍 date"
+                  placeholder="date"
                   value={colFilters.savedAt || ''}
                   onChange={(e) => handleColFilterChange('savedAt', e.target.value)}
                 />
@@ -369,7 +391,7 @@ export default function PainterRegister({
                       style={{ background: '#E65100', color: '#fff', fontWeight: 600, padding: '7px 16px', borderRadius: '4px', border: 'none', cursor: 'pointer', marginRight: '10px' }}
                       onClick={onLoadSampleRecord}
                     >
-                      💡 Load Sample Qualification Dossier
+                      <Lightbulb className="w-4 h-4" /> Load Sample Qualification Dossier
                     </button>
                   )}
                   {onNewGeneration && (
@@ -379,7 +401,7 @@ export default function PainterRegister({
                       style={{ padding: '7px 16px', borderRadius: '4px', cursor: 'pointer' }}
                       onClick={onNewGeneration}
                     >
-                      🚀 Start New Qualification
+                      <Rocket className="w-4 h-4" /> Start New Qualification
                     </button>
                   )}
                 </td>
@@ -446,7 +468,7 @@ export default function PainterRegister({
                         title="View Read-Only Preview"
                         onClick={() => (onViewReport ? onViewReport(r) : onPrintReport && onPrintReport(r))}
                       >
-                        👁
+                        <Eye className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -456,7 +478,7 @@ export default function PainterRegister({
                         title="Print"
                         onClick={() => onPrintReport && onPrintReport(r)}
                       >
-                        📄
+                        <FileText className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -466,7 +488,7 @@ export default function PainterRegister({
                         title="Edit"
                         onClick={() => onLoadReport && onLoadReport(r)}
                       >
-                        ✎
+                        <Pencil className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -476,7 +498,7 @@ export default function PainterRegister({
                         title="Duplicate"
                         onClick={() => onDuplicateReport && onDuplicateReport(r)}
                       >
-                        📋
+                        <Copy className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -486,7 +508,7 @@ export default function PainterRegister({
                         title="Delete"
                         onClick={() => onDeleteReport && onDeleteReport(r.id)}
                       >
-                        🗑
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -499,13 +521,13 @@ export default function PainterRegister({
 
       {/* Stage validation legend */}
       <div className="remark-box" style={{ marginTop: '12px', borderLeftColor: '#1565C0', background: 'linear-gradient(180deg,#F4F8FC,#fff)' }}>
-        <div className="remark-l" style={{ color: '#1565C0' }}>
-          🔗 Stage Validation Logic — Per Industry Standard Coating Sequence
+        <div className="remark-l flex items-center gap-1.5" style={{ color: '#1565C0' }}>
+          <Link2 className="w-4 h-4" /> Stage Validation Logic — Per Industry Standard Coating Sequence
         </div>
         <div style={{ fontSize: '11.5px', color: 'var(--txt)', lineHeight: 1.6 }}>
           The system validates that all coating reports follow the correct chronology: <b style={{ color: '#1565C0' }}>B&amp;P → 1st Coat → 2nd Coat → 3rd Coat</b>. Each coat depends on the approval of the previous stage.<br />
-          <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>✓ GREEN font</span> — correct sequence (e.g. <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st + 2nd</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st + 2nd + 3rd</span>).<br />
-          <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>✗ RED font</span> — incorrect sequence (e.g. <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>Only 1st</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>Only 2nd</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>2nd + 3rd (no B&amp;P + no 1st)</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>3rd (no B&amp;P + no 1st + no 2nd)</span>). Higher-stage coats cannot exist without their predecessors approved.<br />
+          <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}><Check className="w-4 h-4 inline align-text-bottom" /> GREEN font</span> — correct sequence (e.g. <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st + 2nd</span>, <span style={{ color: '#2E7D32', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>B&amp;P + 1st + 2nd + 3rd</span>).<br />
+          <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}><X className="w-4 h-4 inline align-text-bottom" /> RED font</span> — incorrect sequence (e.g. <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>Only 1st</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>Only 2nd</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>2nd + 3rd (no B&amp;P + no 1st)</span>, <span style={{ color: '#C62828', fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>3rd (no B&amp;P + no 1st + no 2nd)</span>). Higher-stage coats cannot exist without their predecessors approved.<br />
           <span style={{ color: 'var(--txt3)', fontStyle: 'italic' }}>
             Sequence Stage is computed per Project No. — multiple reports on the same project are aggregated to show the cumulative chronology.
           </span>
@@ -513,18 +535,18 @@ export default function PainterRegister({
       </div>
 
       <div className="remark-box" style={{ marginTop: '12px', borderLeftColor: '#1565C0' }}>
-        <div className="remark-l" style={{ color: '#1565C0' }}>📌 How the Register Works</div>
+        <div className="remark-l flex items-center gap-1.5" style={{ color: '#1565C0' }}><Pin className="w-4 h-4" /> How the Register Works</div>
         <div style={{ fontSize: '11.5px', color: 'var(--txt2)', lineHeight: 1.55 }}>
-          Saved reports appear above. Click <b>✎</b> to load a record back into the form for editing, <b>👁</b> to open the read-only Preview, <b>📄</b> to print directly, <b>📋</b> to duplicate, or <b>🗑</b> to delete. Records are kept in the current browser session.
+          Saved reports appear above. Click <b><Pencil className="w-4 h-4 inline align-text-bottom" /></b> to load a record back into the form for editing, <b><Eye className="w-4 h-4 inline align-text-bottom" /></b> to open the read-only Preview, <b><FileText className="w-4 h-4 inline align-text-bottom" /></b> to print directly, <b><Copy className="w-4 h-4 inline align-text-bottom" /></b> to duplicate, or <b><Trash2 className="w-4 h-4 inline align-text-bottom" /></b> to delete. Records are kept in the current browser session.
         </div>
       </div>
 
       <div className="btn-row">
         <button type="button" className="btn btn-add" onClick={onExportCSV}>
-          📤 Export Register (CSV)
+          <Upload className="w-4 h-4" /> Export Register (CSV)
         </button>
         <button type="button" className="btn btn-reset" onClick={onClearAll}>
-          🗑 Clear All Records
+          <Trash2 className="w-4 h-4" /> Clear All Records
         </button>
       </div>
     </div>

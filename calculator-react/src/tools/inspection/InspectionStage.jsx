@@ -26,6 +26,7 @@ import {
 } from '../../data/inspectionDatabase';
 import { formatNum } from '../../utils/calculations';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function InspectionStage({
   stageId = 's1',
@@ -167,34 +168,39 @@ export default function InspectionStage({
     updateStage({ dftRecord: { ...dft, locations: locs } });
   };
 
-  // Generic Base64 Photo Upload Handler
-  const handlePhotoUpload = (e, targetArrayKey) => {
+  // Generic Photo Upload Handler
+  const handlePhotoUpload = async (e, targetArrayKey) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    files.forEach(file => {
+    let currentPhotos = [...(stage[targetArrayKey] || [])];
+    for (const file of files) {
       if (file.size > 2 * 1024 * 1024) {
         addToast('File Too Large', 'Please upload images smaller than 2MB for optimal performance.', 'warning');
-        return;
+        continue;
       }
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        const currentPhotos = [...(stage[targetArrayKey] || [])];
-        if (currentPhotos.length >= 6) {
-          addToast('Photo Limit', 'Maximum 6 photos allowed per section.', 'info');
-          return;
-        }
-        currentPhotos.push({
-          id: `ph_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-          url: uploadEvent.target.result,
-          name: file.name,
-          date: new Date().toISOString().split('T')[0]
-        });
+      if (currentPhotos.length >= 6) {
+        addToast('Photo Limit', 'Maximum 6 photos allowed per section.', 'info');
+        break;
+      }
+      try {
+        const uploaded = await uploadMediaFile(file, 'inspection');
+        currentPhotos = [
+          ...currentPhotos,
+          {
+            id: `ph_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+            url: uploaded.absolute_url || uploaded.url,
+            name: file.name,
+            date: new Date().toISOString().split('T')[0]
+          }
+        ];
         updateStage({ [targetArrayKey]: currentPhotos });
         addToast('Photo Uploaded', `${file.name} added to inspection record.`, 'success');
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch (err) {
+        console.error(err);
+        addToast('Upload Failed', `Failed to upload ${file.name}.`, 'warning');
+      }
+    }
   };
 
   const handleRemovePhoto = (targetArrayKey, photoId) => {

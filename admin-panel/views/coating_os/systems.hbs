@@ -1,0 +1,197 @@
+<!-- Section Header Banner -->
+<div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+  <div>
+    <div class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">CoatingOS Catalog</div>
+    <h2 class="text-lg font-bold text-slate-900 mt-0.5">Master Coating Systems</h2>
+    <p class="text-xs text-slate-500">Manage standard and library coating systems, exposure environments, total NDFT, and multi-coat schedules.</p>
+  </div>
+  <button onclick="openSystemModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-md shadow-2xs transition flex items-center gap-2 shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <span>Add Coating System</span>
+  </button>
+</div>
+
+<!-- Systems Table -->
+<div class="bg-white border border-slate-200 rounded-md overflow-hidden shadow-2xs">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-[11px]">
+        <tr>
+          <th class="px-4 py-3">System ID</th>
+          <th class="px-4 py-3">System Name</th>
+          <th class="px-4 py-3">Environment</th>
+          <th class="px-4 py-3">Total NDFT</th>
+          <th class="px-4 py-3">Coats</th>
+          <th class="px-4 py-3">Type</th>
+          <th class="px-4 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 text-slate-700">
+        {{#each systems}}
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
+              {{this.system_id}}
+            </span>
+          </td>
+          <td class="px-4 py-3 font-semibold text-slate-900">{{this.name}}</td>
+          <td class="px-4 py-3 text-slate-600">{{#if this.environment}}{{this.environment}}{{else}}<span class="italic text-slate-400">Unspecified</span>{{/if}}</td>
+          <td class="px-4 py-3 font-mono font-semibold">{{this.total_ndft}} µm</td>
+          <td class="px-4 py-3 font-mono text-slate-600">{{this.coatsCount}}</td>
+          <td class="px-4 py-3">
+            {{#if this.is_standard}}
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px]">Standard</span>
+            {{else}}
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-medium text-[10px]">Custom</span>
+            {{/if}}
+          </td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button
+              onclick="editSystemModal({{json this}})"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-medium border border-slate-200 transition"
+            >
+              Edit
+            </button>
+            <button
+              onclick="openConfirmModal({
+                title: 'Delete Coating System',
+                description: 'Are you sure you want to delete coating system &quot;{{this.system_id}} - {{this.name}}&quot;? This action cannot be undone.',
+                confirmActionUrl: '/admin/coating-os/systems/{{this.id}}/delete',
+                confirmText: 'Delete System'
+              })"
+              class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-md text-xs font-medium border border-red-200 transition"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="7" class="p-0">
+            {{> empty_state emptyTitle="No Coating Systems Found" emptyDescription="No master coating systems have been created yet." createUrl="javascript:openSystemModal()" createText="Add First System"}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Form for Create / Edit Coating System -->
+<div id="systemModalBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden transition-opacity flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="systemModalHeading">
+  <div id="systemModalCard" class="bg-white border border-slate-200 rounded-lg shadow-xl max-w-lg w-full p-6 space-y-5 transform scale-95 transition-all max-h-[90vh] overflow-y-auto custom-scrollbar">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3.5">
+      <div>
+        <h3 id="systemModalHeading" class="text-base font-semibold text-slate-900">Add Coating System</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Define system code, name, environment, total NDFT, and optional coats JSON.</p>
+      </div>
+      <button onclick="closeSystemModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-100" aria-label="Close modal">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="systemItemForm" method="POST" action="/admin/coating-os/systems/create" class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">System ID *</label>
+          <input type="text" id="sysSystemId" name="system_id" required placeholder="e.g. SYS-C5M-01" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Total NDFT (µm)</label>
+          <input type="number" id="sysTotalNdft" name="total_ndft" step="0.1" value="320" min="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">System Name *</label>
+        <input type="text" id="sysName" name="name" required placeholder="e.g. 3-Coat Epoxy-PU Marine System" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Environment / Corrosivity</label>
+        <input type="text" id="sysEnvironment" name="environment" placeholder="e.g. ISO 12944 C5-M High" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Coats Schedule (JSON Array)</label>
+        <textarea id="sysCoats" name="coats" rows="3" placeholder='[{"coat":"Primer","generic":"Zinc Epoxy","dft":75}]' class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">[]</textarea>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+        <input type="checkbox" id="sysIsStandard" name="is_standard" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-600">
+        <span>Publish as Standard Library System</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+        <button type="button" onclick="closeSystemModal()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-md border border-slate-200 transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md shadow-2xs transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span id="systemSubmitText">Save Coating System</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function showSystemModal() {
+    const backdrop = document.getElementById('systemModalBackdrop');
+    const card = document.getElementById('systemModalCard');
+    backdrop.classList.remove('hidden');
+    setTimeout(() => {
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+    }, 10);
+  }
+
+  function openSystemModal() {
+    const form = document.getElementById('systemItemForm');
+    form.action = '/admin/coating-os/systems/create';
+    document.getElementById('systemModalHeading').textContent = 'Add Coating System';
+    document.getElementById('systemSubmitText').textContent = 'Save Coating System';
+    document.getElementById('sysSystemId').value = '';
+    document.getElementById('sysTotalNdft').value = '320';
+    document.getElementById('sysName').value = '';
+    document.getElementById('sysEnvironment').value = '';
+    document.getElementById('sysCoats').value = '[]';
+    document.getElementById('sysIsStandard').checked = true;
+    showSystemModal();
+  }
+
+  function editSystemModal(item) {
+    const form = document.getElementById('systemItemForm');
+    form.action = '/admin/coating-os/systems/' + item.id + '/edit';
+    document.getElementById('systemModalHeading').textContent = 'Edit Coating System';
+    document.getElementById('systemSubmitText').textContent = 'Update Coating System';
+    document.getElementById('sysSystemId').value = item.system_id || '';
+    document.getElementById('sysTotalNdft').value = item.total_ndft ?? 0;
+    document.getElementById('sysName').value = item.name || '';
+    document.getElementById('sysEnvironment').value = item.environment || '';
+    document.getElementById('sysCoats').value = Array.isArray(item.coats)
+      ? JSON.stringify(item.coats, null, 2)
+      : (typeof item.coats === 'string' && item.coats.trim() ? item.coats : '[]');
+    document.getElementById('sysIsStandard').checked = Boolean(item.is_standard);
+    showSystemModal();
+  }
+
+  function closeSystemModal() {
+    const backdrop = document.getElementById('systemModalBackdrop');
+    const card = document.getElementById('systemModalCard');
+    card.classList.remove('scale-100');
+    card.classList.add('scale-95');
+    setTimeout(() => {
+      backdrop.classList.add('hidden');
+    }, 150);
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      const backdrop = document.getElementById('systemModalBackdrop');
+      if (backdrop && !backdrop.classList.contains('hidden')) {
+        closeSystemModal();
+      }
+    }
+  });
+</script>

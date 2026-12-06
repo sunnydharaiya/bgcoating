@@ -14,6 +14,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function InspectionPhotoReport({
   photoReport = [],
@@ -50,7 +51,7 @@ export default function InspectionPhotoReport({
   };
 
   // Upload image to specific slot in test row
-  const handleSlotUpload = (e, rowIdx, slotIdx) => {
+  const handleSlotUpload = async (e, rowIdx, slotIdx) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -59,21 +60,23 @@ export default function InspectionPhotoReport({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
+    try {
+      const uploaded = await uploadMediaFile(file, 'inspection');
       const next = [...photoReport];
       const photos = [...(next[rowIdx].photos || [])];
       photos[slotIdx] = {
         id: `img_${Date.now()}_${slotIdx}`,
-        url: event.target.result,
+        url: uploaded.absolute_url || uploaded.url,
         name: file.name,
         sizeKb: Math.round(file.size / 1024)
       };
       next[rowIdx] = { ...next[rowIdx], photos };
       onUpdatePhotoReport(next);
       addToast('Photo Uploaded', `Slot ${slotIdx + 1} updated with ${file.name}.`, 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      addToast('Upload Failed', `Failed to upload ${file.name}.`, 'warning');
+    }
   };
 
   const handleRemoveSlotPhoto = (rowIdx, slotIdx) => {

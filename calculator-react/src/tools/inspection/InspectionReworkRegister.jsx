@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { SELECT_OPTIONS } from '../../data/inspectionDatabase';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
+import { brandingService } from '../../services/brandingService';
 
 export default function InspectionReworkRegister({
   reworkLog = [],
@@ -114,27 +116,29 @@ export default function InspectionReworkRegister({
   };
 
   // Photo Upload Handler for Modal Form
-  const handlePhotoUpload = (e, field) => {
+  const handlePhotoUpload = async (e, field) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
+    for (const file of files) {
+      try {
+        const uploaded = await uploadMediaFile(file, 'inspection');
         setFormData(prev => ({
           ...prev,
           [field]: [
             ...(prev[field] || []),
             {
               id: `ph_ncr_${Date.now()}`,
-              url: event.target.result,
+              url: uploaded.absolute_url || uploaded.url,
               name: file.name
             }
           ]
         }));
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch (err) {
+        console.error(err);
+        addToast('Upload Failed', `Failed to upload ${file.name}.`, 'warning');
+      }
+    }
   };
 
   // Filtered Items
@@ -361,7 +365,7 @@ export default function InspectionReworkRegister({
 
             {/* Footer metadata */}
             <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono pt-1">
-              <span>Inspector: {item.inspector || 'Prakash Ramavat'}</span>
+              <span>Inspector: {item.inspector || brandingService.getInspectorCredentials()?.name || 'QA/QC Inspector'}</span>
               {item.closeoutDate && <span>Closeout Approved: {item.closeoutDate}</span>}
             </div>
           </div>

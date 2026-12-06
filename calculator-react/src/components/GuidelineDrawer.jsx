@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useGuideline } from '../context/GuidelineContext';
 import { GUIDELINES_DATA } from '../data/guidelinesData';
 import { 
@@ -6,12 +6,41 @@ import {
   Phone, 
   Globe, 
   Lightbulb,
-  Check
+  Check,
+  ExternalLink,
+  BookOpen,
+  ShieldCheck,
+  AlertTriangle
 } from 'lucide-react';
+import {
+  STATIC_STANDARDS,
+  STATIC_ARTICLES,
+  fetchKnowledgeData,
+} from '../utils/knowledgeApi';
 
 export default function GuidelineDrawer() {
   const { isOpen, guidelineData, closeGuideline } = useGuideline();
   const [activeTab, setActiveTab] = useState(0);
+  const [standardsList, setStandardsList] = useState(STATIC_STANDARDS);
+  const [articlesList, setArticlesList] = useState(STATIC_ARTICLES);
+  const hasFetchedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen || hasFetchedRef.current) return;
+    const controller = new AbortController();
+    fetchKnowledgeData(controller.signal)
+      .then(({ standards, articles }) => {
+        if (!controller.signal.aborted) {
+          hasFetchedRef.current = true;
+          setStandardsList(standards);
+          setArticlesList(articles);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback if offline or API error
+      });
+    return () => controller.abort();
+  }, [isOpen]);
 
   if (!isOpen || !guidelineData) return null;
 
@@ -62,7 +91,7 @@ export default function GuidelineDrawer() {
         {/* Modal Header */}
         <div className="flex items-center gap-3.5 px-5 py-4 border-b border-amber-100 bg-[#FFFDF9]">
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F5911F] to-[#A50021] flex items-center justify-center text-xl shrink-0 shadow-xs text-white">
-            📖
+            <BookOpen className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-extrabold text-slate-900 text-lg leading-tight truncate">
@@ -216,39 +245,103 @@ export default function GuidelineDrawer() {
             )}
 
             {/* TAB 4: Reference Standards */}
-            {activeTab === 4 && (
-              <div className="space-y-4 animate-in fade-in">
-                <div className="text-xs font-extrabold tracking-wider uppercase text-[#A50021] border-b-2 border-[#F5911F] pb-1.5">
-                  Reference Standards
-                </div>
+            {activeTab === 4 && (() => {
+              const refsText = (guide.refs || '').toLowerCase();
+              const matchedStandards = standardsList.filter((s) => {
+                const codePrefix = (s.code || '').split(/[:/]/)[0].trim().toLowerCase();
+                return codePrefix && refsText.includes(codePrefix);
+              });
+              const displayStandards = (matchedStandards.length > 0 ? matchedStandards : standardsList).slice(0, 4);
+              const displayArticles = articlesList.slice(0, 3);
 
-                <div className="text-xs font-mono font-bold text-[#2B1A12] bg-[#FBF6EF] border border-stone-200 p-3.5 rounded-xl leading-relaxed">
-                  {guide.refs || 'ISO 12944 · SSPC-PA 2 · ASTM D4417 · AMPP Specifications'}
-                </div>
+              return (
+                <div className="space-y-4 animate-in fade-in">
+                  <div className="text-xs font-extrabold tracking-wider uppercase text-[#A50021] border-b-2 border-[#F5911F] pb-1.5">
+                    Reference Standards
+                  </div>
 
-                <div className="text-xs text-stone-500 leading-relaxed">
-                  These standards are referenced for engineering guidance. Always follow the project specification and the manufacturer’s certified technical data sheets where they differ. This guideline is provided for reference within the workspace.
+                  <div className="text-xs font-mono font-bold text-[#2B1A12] bg-[#FBF6EF] border border-stone-200 p-3.5 rounded-xl leading-relaxed">
+                    {guide.refs || 'ISO 12944 · SSPC-PA 2 · ASTM D4417 · AMPP Specifications'}
+                  </div>
+
+                  <div className="text-xs text-stone-500 leading-relaxed">
+                    These standards are referenced for engineering guidance. Always follow the project specification and the manufacturer’s certified technical data sheets where they differ. This guideline is provided for reference within the workspace.
+                  </div>
+
+                  {displayStandards.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        Standard Library Details
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {displayStandards.map((s, idx) => (
+                          <div
+                            key={s.id || s.code || idx}
+                            className="border border-stone-200 rounded-xl p-3 bg-[#FFFDF9] space-y-1"
+                          >
+                            <div className="text-[11px] font-mono font-bold text-[#A34E00]">
+                              {s.code}
+                            </div>
+                            <div className="text-xs font-bold text-stone-900 leading-snug">
+                              {s.title}
+                            </div>
+                            {s.desc && (
+                              <p className="text-[11px] text-stone-600 leading-relaxed line-clamp-2">
+                                {s.desc}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {displayArticles.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[#F5911F]" />
+                        Related Technical Articles
+                      </div>
+                      <div className="space-y-2">
+                        {displayArticles.map((article, idx) => (
+                          <a
+                            key={article.id || article.slug || idx}
+                            href={article.external_url || 'https://bgcoating.com/#blog'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-start justify-between gap-3 border border-stone-200 hover:border-[#F5911F] rounded-xl p-3 bg-[#FFFDF9] transition group"
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 text-[10px] font-mono text-[#A34E00] font-bold">
+                                <span>{article.category_name}</span>
+                                <span>·</span>
+                                <span className="text-stone-500">{article.read_time_minutes || 5} min read</span>
+                              </div>
+                              <div className="text-xs font-bold text-stone-900 group-hover:text-[#A50021] transition truncate">
+                                {article.title}
+                              </div>
+                              {article.excerpt && (
+                                <p className="text-[11px] text-stone-600 line-clamp-1">
+                                  {article.excerpt}
+                                </p>
+                              )}
+                            </div>
+                            <ExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#F5911F] shrink-0 mt-1" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-stone-200 bg-[#FFF6E8] text-xs text-[#8A5A00]">
-          <div className="flex items-center gap-2 text-[11px] font-medium">
-            <span>⚠️ Need help? Contact BG Group Coating Consultants</span>
-            <span>·</span>
-            <span className="flex items-center gap-1 font-mono">
-              <Phone className="w-3 h-3 text-[#F5911F]" /> +91 99258 10408
-            </span>
-            <span>·</span>
-            <span className="flex items-center gap-1 font-mono">
-              <Globe className="w-3 h-3 text-[#F5911F]" /> bgcoating.com
-            </span>
-          </div>
-
+        <div className="flex flex-col sm:flex-row items-center justify-end gap-3 px-5 py-3 border-t border-stone-200 bg-[#FFF6E8] text-xs text-[#8A5A00]">
           <button
             onClick={closeGuideline}
             className="w-full sm:w-auto bg-white border border-[#D8C6B2] hover:bg-stone-50 text-stone-800 font-bold px-6 py-1.5 rounded-xl text-xs transition cursor-pointer shadow-2xs"

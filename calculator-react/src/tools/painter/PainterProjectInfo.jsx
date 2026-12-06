@@ -1,4 +1,23 @@
 import React, { useRef } from 'react';
+import {
+  Camera,
+  User,
+  X,
+  Pin,
+  FolderOpen,
+  Clipboard,
+  Trash2,
+  Building2,
+  Palette,
+  Star,
+  Plus,
+  RotateCcw,
+  MessageSquare,
+  RefreshCw,
+  Save,
+  Check
+} from 'lucide-react';
+import { uploadBlob } from '../../services/mediaService';
 import { 
   PAINT_GENERIC_OPTIONS, 
   PAINT_MFR_OPTIONS, 
@@ -29,11 +48,8 @@ export default function PainterProjectInfo({
         for (const type of item.types) {
           if (type.startsWith('image/')) {
             const blob = await item.getType(type);
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              onChange('_opPhoto', reader.result);
-            };
-            reader.readAsDataURL(blob);
+            const res = await uploadBlob(blob, 'photo.jpg', 'qualification');
+            onChange('_opPhoto', res.absolute_url || res.url);
             return;
           }
         }
@@ -109,7 +125,7 @@ export default function PainterProjectInfo({
 
       {/* Operator Photograph */}
       <div className="xl-sec-h" id="sec-info-0">
-        <span className="ic">📸</span>Operator Photograph
+        <span className="ic inline-flex items-center"><Camera className="w-4 h-4" /></span>Operator Photograph
         <span className="num">REQUIRED FOR ID CARD &amp; PRINT REPORT</span>
       </div>
       <div className="op-photo-w">
@@ -127,7 +143,7 @@ export default function PainterProjectInfo({
             />
           ) : (
             <>
-              <div className="op-ph-ic">👤</div>
+              <div className="op-ph-ic flex items-center justify-center"><User className="w-5 h-5" /></div>
               <div className="op-ph-l">Tap to Upload</div>
               <div className="op-ph-s">Click here, or drop / paste an image. JPG / PNG · Portrait orientation recommended.</div>
             </>
@@ -139,7 +155,7 @@ export default function PainterProjectInfo({
               onClick={(e) => { e.stopPropagation(); onPhotoRemove(); }} 
               title="Remove photo"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -152,7 +168,7 @@ export default function PainterProjectInfo({
           onChange={onPhotoUpload} 
         />
         <div className="op-photo-info">
-          <div className="op-photo-info-h">📌 Photo Guidelines</div>
+          <div className="op-photo-info-h"><Pin className="w-4 h-4" /> Photo Guidelines</div>
           <div className="op-photo-info-t">
             Upload a recent passport-style photograph of the operator. This photograph will:
             <ul>
@@ -163,13 +179,13 @@ export default function PainterProjectInfo({
           </div>
           <div className="op-photo-actions">
             <button type="button" className="op-photo-btn" onClick={() => fileInputRef.current?.click()}>
-              📁 Choose File
+              <FolderOpen className="w-4 h-4" /> Choose File
             </button>
             <button type="button" className="op-photo-btn alt" onClick={handlePastePhoto}>
-              📋 Paste from Clipboard
+              <Clipboard className="w-4 h-4" /> Paste from Clipboard
             </button>
             <button type="button" className="op-photo-btn del" onClick={onPhotoRemove}>
-              🗑️ Remove
+              <Trash2 className="w-4 h-4" /> Remove
             </button>
           </div>
         </div>
@@ -177,7 +193,7 @@ export default function PainterProjectInfo({
 
       {/* Project Details */}
       <div className="xl-sec-h" id="sec-info-1">
-        <span className="ic">🏗️</span>Project Details
+        <span className="ic inline-flex items-center"><Building2 className="w-4 h-4" /></span>Project Details
       </div>
       <div className="xl-info">
         <div className="xl-cell">
@@ -292,7 +308,7 @@ export default function PainterProjectInfo({
 
       {/* Operator Identification */}
       <div className="xl-sec-h" id="sec-info-2">
-        <span className="ic">🎨</span>Operator / Spray Painter Identification
+        <span className="ic inline-flex items-center"><Palette className="w-4 h-4" /></span>Operator / Spray Painter Identification
       </div>
       <div className="xl-info">
         <div className="xl-cell">
@@ -411,7 +427,7 @@ export default function PainterProjectInfo({
 
       {/* Coating System Specification */}
       <div className="xl-sec-h" id="sec-info-3">
-        <span className="ic">⭐</span>Coating System <span className="num">DEFINES QUALIFICATION SCOPE · EDITABLE</span>
+        <span className="ic inline-flex items-center"><Star className="w-4 h-4" /></span>Coating System <span className="num">DEFINES QUALIFICATION SCOPE · EDITABLE</span>
       </div>
       <div style={{ background: '#FFFBF5', border: '1.5px solid var(--o2)', borderRadius: '9px', padding: '12px', marginBottom: '14px' }}>
         <div style={{ fontSize: '11px', color: 'var(--txt2)', lineHeight: 1.5, marginBottom: '10px' }}>
@@ -541,7 +557,7 @@ export default function PainterProjectInfo({
                       onClick={() => handleRemoveCSRow(idx)} 
                       style={{ width: '24px', height: '24px' }}
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
@@ -571,11 +587,11 @@ export default function PainterProjectInfo({
         </datalist>
 
         <div style={{ display: 'flex', gap: '8px', margin: '9px 0', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-add" onClick={handleAddCSRow}>＋ Add Coat Row</button>
-          <button type="button" className="btn btn-reset" onClick={handleResetCS}>↺ Reset to Default System</button>
+          <button type="button" className="btn btn-add" onClick={handleAddCSRow}><Plus className="w-4 h-4" /> Add Coat Row</button>
+          <button type="button" className="btn btn-reset" onClick={handleResetCS}><RotateCcw className="w-4 h-4" /> Reset to Default System</button>
         </div>
         <div className="remark-box" style={{ marginTop: '6px' }}>
-          <div className="remark-l">💬 Coating System Remark</div>
+          <div className="remark-l flex items-center gap-1.5"><MessageSquare className="w-4 h-4" /> Coating System Remark</div>
           <textarea 
             className="remark-t" 
             id="cs-remark" 
@@ -592,15 +608,15 @@ export default function PainterProjectInfo({
             onClick={onSyncCoatingSystem} 
             title="Push generic names, manufacturer brand & DFT ranges into the per-coat sheets"
           >
-            ⟳ Sync to Coat Sheets
+            <RefreshCw className="w-4 h-4" /> Sync to Coat Sheets
           </button>
         </div>
       </div>
 
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidate}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button type="button" className="btn nx" onClick={() => onNavigate && onNavigate('train')}>Next: Training &amp; Test →</button>
       </div>
     </div>

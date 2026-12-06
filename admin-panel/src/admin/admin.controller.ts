@@ -1608,6 +1608,284 @@ export class AdminController {
     }
   }
 
+  // ================= COATINGOS CATALOG & MODULE RECORDS =================
+  @Get('coating-os/products')
+  @Render('coating_os/products')
+  async getCoatingOsProducts(@Req() req: Request) {
+    const token = req.cookies?.admin_token;
+    const ctx = this.getAdminContext(req, 'CoatingOS Paint Products Catalog', 'coating-os-products');
+    const raw = await this.apiClient.get<any>('/calculator/products/', {}, token).catch(() => []);
+    const products = raw?.results || (Array.isArray(raw) ? raw : []);
+    return { ...ctx, products };
+  }
+
+  private buildCoatingOsProductPayload(body: any) {
+    return {
+      name: body.name,
+      manufacturer: body.manufacturer,
+      volume_solids_pct: parseFloat(body.volume_solids_pct) || 60.0,
+      specific_gravity: parseFloat(body.specific_gravity) || 1.3,
+      default_dft_microns: parseInt(body.default_dft_microns, 10) || 75,
+      description: body.description || '',
+      order: parseInt(body.order, 10) || 0,
+    };
+  }
+
+  @Post('coating-os/products/create')
+  async createCoatingOsProduct(@Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    const payload = this.buildCoatingOsProductPayload(body);
+
+    try {
+      await this.apiClient.post('/calculator/products/', payload, token);
+      return res.redirect('/admin/coating-os/products?success=Paint+product+added+to+CoatingOS+catalog');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/products?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/products/:id/edit')
+  async editCoatingOsProduct(@Param('id') id: string, @Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    const payload = this.buildCoatingOsProductPayload(body);
+
+    try {
+      await this.apiClient.patch(`/calculator/products/${id}/`, payload, token);
+      return res.redirect('/admin/coating-os/products?success=Paint+product+updated+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/products?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/products/:id/delete')
+  async deleteCoatingOsProduct(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    try {
+      await this.apiClient.delete(`/calculator/products/${id}/`, token);
+      return res.redirect('/admin/coating-os/products?success=Paint+product+deleted+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/products?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Get('coating-os/systems')
+  @Render('coating_os/systems')
+  async getCoatingOsSystems(@Req() req: Request) {
+    const token = req.cookies?.admin_token;
+    const ctx = this.getAdminContext(req, 'CoatingOS Master Coating Systems', 'coating-os-systems');
+    const raw = await this.apiClient.get<any>('/calculator/systems/', {}, token).catch(() => []);
+    const systems = (raw?.results || (Array.isArray(raw) ? raw : [])).map((sys: any) => ({
+      ...sys,
+      coatsCount: Array.isArray(sys?.coats) ? sys.coats.length : 0,
+    }));
+    return { ...ctx, systems };
+  }
+
+  private buildCoatingOsSystemPayload(body: any) {
+    let coats: any[] = [];
+    if (body.coats && typeof body.coats === 'string' && body.coats.trim()) {
+      const parsed = JSON.parse(body.coats);
+      if (Array.isArray(parsed)) {
+        coats = parsed;
+      }
+    }
+
+    return {
+      system_id: body.system_id,
+      name: body.name,
+      environment: body.environment || '',
+      total_ndft: parseFloat(body.total_ndft) || 0,
+      coats,
+      is_standard: body.is_standard === 'on' || body.is_standard === 'true' || body.is_standard === true,
+    };
+  }
+
+  @Post('coating-os/systems/create')
+  async createCoatingOsSystem(@Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    let payload: any;
+    try {
+      payload = this.buildCoatingOsSystemPayload(body);
+    } catch {
+      return res.redirect('/admin/coating-os/systems?error=Coats+must+be+a+valid+JSON+array');
+    }
+
+    try {
+      await this.apiClient.post('/calculator/systems/', payload, token);
+      return res.redirect('/admin/coating-os/systems?success=Coating+system+added+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/systems?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/systems/:id/edit')
+  async editCoatingOsSystem(@Param('id') id: string, @Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    let payload: any;
+    try {
+      payload = this.buildCoatingOsSystemPayload(body);
+    } catch {
+      return res.redirect('/admin/coating-os/systems?error=Coats+must+be+a+valid+JSON+array');
+    }
+
+    try {
+      await this.apiClient.patch(`/calculator/systems/${id}/`, payload, token);
+      return res.redirect('/admin/coating-os/systems?success=Coating+system+updated+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/systems?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/systems/:id/delete')
+  async deleteCoatingOsSystem(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    try {
+      await this.apiClient.delete(`/calculator/systems/${id}/`, token);
+      return res.redirect('/admin/coating-os/systems?success=Coating+system+deleted+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/systems?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Get('coating-os/test-catalog')
+  @Render('coating_os/test_catalog')
+  async getCoatingOsTestCatalog(@Req() req: Request, @Query('category') category?: string) {
+    const token = req.cookies?.admin_token;
+    const ctx = this.getAdminContext(req, 'CoatingOS QA/QC Test Catalog', 'coating-os-test-catalog');
+    const params: Record<string, any> = {};
+    if (category) params.category = category;
+    const raw = await this.apiClient.get<any>('/calculator/test-catalog/', params, token).catch(() => []);
+    const tests = raw?.results || (Array.isArray(raw) ? raw : []);
+    return { ...ctx, tests, selectedCategory: category || '' };
+  }
+
+  private buildCoatingOsTestItemPayload(body: any) {
+    return {
+      category: body.category || 'general',
+      test_name: body.test_name,
+      standard: body.standard || '',
+      requirement: body.requirement || '',
+      unit: body.unit || '',
+      is_standard: body.is_standard === 'on' || body.is_standard === 'true' || body.is_standard === true,
+    };
+  }
+
+  @Post('coating-os/test-catalog/create')
+  async createCoatingOsTestItem(@Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    const payload = this.buildCoatingOsTestItemPayload(body);
+
+    try {
+      await this.apiClient.post('/calculator/test-catalog/', payload, token);
+      return res.redirect('/admin/coating-os/test-catalog?success=Quality+test+item+added+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/test-catalog?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/test-catalog/:id/edit')
+  async editCoatingOsTestItem(@Param('id') id: string, @Req() req: Request, @Body() body: any, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    const payload = this.buildCoatingOsTestItemPayload(body);
+
+    try {
+      await this.apiClient.patch(`/calculator/test-catalog/${id}/`, payload, token);
+      return res.redirect('/admin/coating-os/test-catalog?success=Quality+test+item+updated+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/test-catalog?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Post('coating-os/test-catalog/:id/delete')
+  async deleteCoatingOsTestItem(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
+    const token = req.cookies?.admin_token;
+    try {
+      await this.apiClient.delete(`/calculator/test-catalog/${id}/`, token);
+      return res.redirect('/admin/coating-os/test-catalog?success=Quality+test+item+deleted+successfully');
+    } catch (err: any) {
+      const formatted = this.apiClient.formatApiError(err);
+      return res.redirect(`/admin/coating-os/test-catalog?error=${encodeURIComponent(formatted.message)}`);
+    }
+  }
+
+  @Get('coating-os/records')
+  @Render('coating_os/records')
+  async getCoatingOsRecords(@Req() req: Request) {
+    const token = req.cookies?.admin_token;
+    const ctx = this.getAdminContext(req, 'CoatingOS Module Records', 'coating-os-records');
+
+    const [summary, trafficStats] = await Promise.all([
+      this.apiClient.get<any>('/dashboard/summary/', {}, token).catch(() => ({
+        scope: 'guest',
+        counts: {},
+        total_records: 0,
+        recent_activity: [],
+      })),
+      this.apiClient.get<any>('/calculator/traffic/stats/', {}, token).catch(() => ({
+        total_hits: 0,
+        unique_visitors: 0,
+        total_calculations: 0,
+        module_stats: [],
+      })),
+    ]);
+
+    const counts = summary?.counts || {};
+    const moduleLabels: Array<{ key: string; label: string; route: string }> = [
+      { key: 'coating_calculator', label: 'Coating Calculator', route: 'coating-calculator' },
+      { key: 'specification_reading', label: 'Specification Reading', route: 'specification-reading' },
+      { key: 'coating_procedure', label: 'Coating Procedure', route: 'coating-procedure' },
+      { key: 'unit_rate_estimation', label: 'Unit Rate Estimation', route: 'unit-rate-estimation' },
+      { key: 'manpower_estimation', label: 'Manpower Estimation', route: 'manpower-estimation' },
+      { key: 'blaster_qualification', label: 'Blaster Qualification', route: 'blaster-qualification' },
+      { key: 'painter_qualification', label: 'Painter Qualification', route: 'painter-qualification' },
+      { key: 'tsa_qualification', label: 'TSA Qualification', route: 'tsa-qualification' },
+      { key: 'inspection_reporting', label: 'Inspection & Reporting', route: 'inspection-reporting' },
+      { key: 'contractor_management', label: 'Contractor Management', route: 'contractor-management' },
+    ];
+
+    const trafficByModule = new Map<string, any>();
+    for (const item of trafficStats?.module_stats || []) {
+      if (item?.module) {
+        trafficByModule.set(String(item.module), item);
+      }
+    }
+
+    const modules = moduleLabels.map((m) => {
+      const traffic = trafficByModule.get(m.route) || {};
+      return {
+        key: m.key,
+        label: m.label,
+        route: m.route,
+        recordCount: Number(counts[m.key] || 0),
+        hits: Number(traffic.hits || 0),
+        uniqueVisitors: Number(traffic.unique_visitors || 0),
+      };
+    });
+
+    return {
+      ...ctx,
+      summary: {
+        scope: summary?.scope || 'guest',
+        totalRecords: summary?.total_records ?? 0,
+        recentActivity: Array.isArray(summary?.recent_activity) ? summary.recent_activity : [],
+      },
+      trafficStats: {
+        totalHits: trafficStats?.total_hits ?? 0,
+        uniqueVisitors: trafficStats?.unique_visitors ?? 0,
+        totalCalculations: trafficStats?.total_calculations ?? 0,
+      },
+      modules,
+    };
+  }
+
   // ================= CALCULATOR USERS & PROFILES =================
   @Get('users')
   @Render('users/index')

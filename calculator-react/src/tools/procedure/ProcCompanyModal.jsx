@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Building2, X } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function ProcCompanyModal({ companyProfile, onSave, onClose }) {
   const [profile, setProfile] = useState({
@@ -10,18 +12,19 @@ export default function ProcCompanyModal({ companyProfile, onSave, onClose }) {
     logo: companyProfile?.logo || ''
   });
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
         alert('Please choose an image under 2 MB.');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setProfile((prev) => ({ ...prev, logo: ev.target?.result }));
-      };
-      reader.readAsDataURL(file);
+      try {
+        const uploaded = await uploadMediaFile(file, 'branding');
+        setProfile((prev) => ({ ...prev, logo: uploaded.absolute_url || uploaded.url }));
+      } catch (err) {
+        console.error('Logo upload failed:', err);
+      }
     }
   };
 
@@ -42,7 +45,10 @@ export default function ProcCompanyModal({ companyProfile, onSave, onClose }) {
         {/* Modal Header */}
         <div className="bg-[#1E2530] text-white p-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-amber-400 font-bold">🏢 Company Details</span>
+            <span className="text-amber-400 font-bold flex items-center gap-1.5">
+              <Building2 className="w-4 h-4" />
+              <span>Company Details</span>
+            </span>
             <span className="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded border border-amber-500/30">
               Pro Branding
             </span>
@@ -50,9 +56,9 @@ export default function ProcCompanyModal({ companyProfile, onSave, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white font-bold"
+            className="text-gray-400 hover:text-white font-bold p-1 rounded hover:bg-white/10 transition"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 

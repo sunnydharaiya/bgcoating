@@ -1,5 +1,6 @@
 // src/tools/painter/PainterFreezeBar.jsx
 import React from 'react';
+import { Zap } from 'lucide-react';
 import { WORKFLOW, WF_LABELS } from '../../data/painterDatabase';
 
 export default function PainterFreezeBar({
@@ -63,7 +64,7 @@ export default function PainterFreezeBar({
       <div className="prog-panel">
         <div className="prog-panel-l">
           <div className="prog-panel-title">
-            <span className="ic">⚡</span>QUALIFICATION WORKFLOW PROGRESS
+            <span className="ic inline-flex items-center"><Zap className="w-4 h-4" /></span>QUALIFICATION WORKFLOW PROGRESS
             <span className="stage" id="prog-stage">{activeStageDisplay}</span>
           </div>
 

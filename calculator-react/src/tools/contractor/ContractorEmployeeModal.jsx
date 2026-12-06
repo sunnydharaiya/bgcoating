@@ -9,8 +9,8 @@ export default function ContractorEmployeeModal({
   onSave
 }) {
   const [name, setName] = useState('');
-  const [role, setRole] = useState('Blaster / Operator');
-  const [siteId, setSiteId] = useState(sites[0]?.id || '');
+  const [role, setRole] = useState('Lead Blaster');
+  const [siteId, setSiteId] = useState(sites?.[0]?.id || '');
   const [dailyWage, setDailyWage] = useState(900);
   const [qualification, setQualification] = useState('OQR Certified');
 
@@ -24,7 +24,7 @@ export default function ContractorEmployeeModal({
       id: 'EMP-' + String(Date.now()).slice(-4),
       name: name.trim(),
       role,
-      site: sites.find(s => s.id === siteId)?.name || 'Hazira Yard',
+      site: sites.find(s => s.id === siteId)?.name || sites?.[0]?.name || '',
       dailyWage: Number(dailyWage),
       monthlyCtc: Number(dailyWage) * 26,
       status: 'Active',

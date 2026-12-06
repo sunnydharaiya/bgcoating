@@ -48,8 +48,6 @@ import BlasterPreviewModal from '../tools/blaster/BlasterPreviewModal';
 
 const DRAFT_KEY = 'bg_blaster_draft';
 const REGISTER_KEY = 'bgcoating.blaster.reports.v1';
-const COMPANY_KEY = 'bg_blaster_company';
-const WATERMARK_KEY = 'bg_blaster_watermark';
 
 export default function BlasterQualificationPage({
   currentSubTool = 'hub',
@@ -205,24 +203,6 @@ export default function BlasterQualificationPage({
       setIsPreviewOpen(false);
     }
   }, [currentSubTool]);
-
-  // Save company settings
-  useEffect(() => {
-    try {
-      localStorage.setItem(COMPANY_KEY, JSON.stringify(company));
-    } catch (e) {
-      console.error('Failed to save company:', e);
-    }
-  }, [company]);
-
-  // Save watermark settings
-  useEffect(() => {
-    try {
-      localStorage.setItem(WATERMARK_KEY, JSON.stringify(watermark));
-    } catch (e) {
-      console.error('Failed to save watermark:', e);
-    }
-  }, [watermark]);
 
   // State update handler
   const handleStateChange = (field, value) => {

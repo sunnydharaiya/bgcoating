@@ -1,4 +1,19 @@
 import React from 'react';
+import {
+  MapPin,
+  Thermometer,
+  Plus,
+  RotateCcw,
+  X,
+  Settings,
+  Ruler,
+  Mountain,
+  FlaskConical,
+  LayoutGrid,
+  Search,
+  Save,
+  Check
+} from 'lucide-react';
 import { ABRASIVE_MAP, INSP_CATALOG, INSP_STANDARD_SET } from '../../data/blasterDatabase';
 
 export default function BlasterProcess({
@@ -127,7 +142,7 @@ export default function BlasterProcess({
       </div>
 
       {/* SECTION 0: TEST PANEL INFORMATION */}
-      <div className="xl-sec-h" id="sec-blasting-0"><span className="ic">📍</span>Test Panel Information</div>
+      <div className="xl-sec-h" id="sec-blasting-0"><span className="ic inline-flex items-center"><MapPin className="w-4 h-4" /></span>Test Panel Information</div>
       <div className="xl-info xl-info-4">
         <div className="xl-cell">
           <div className="xl-cell-l">Item No.</div>
@@ -182,13 +197,13 @@ export default function BlasterProcess({
 
       {/* SECTION 1: ENVIRONMENTAL READINGS */}
       <div className="xl-sec-h" id="sec-blasting-1">
-        <span className="ic">🌡️</span>Environmental Readings
+        <span className="ic inline-flex items-center"><Thermometer className="w-4 h-4" /></span>Environmental Readings
         <span className="num">AUTO-CALC: RH, DP, MT−DP, VERDICT</span>
       </div>
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '9px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" className="btn btn-add" onClick={handleAddEnvRow}>＋ Add Timing Row</button>
-        <button type="button" className="btn btn-reset" onClick={handleClearEnvRows}>↺ Clear Rows</button>
+        <button type="button" className="btn btn-add" onClick={handleAddEnvRow}><Plus className="w-4 h-4" /> Add Timing Row</button>
+        <button type="button" className="btn btn-reset" onClick={handleClearEnvRows}><RotateCcw className="w-4 h-4" /> Clear Rows</button>
         <span style={{ fontSize: '11px', color: 'var(--txt2)', marginLeft: 'auto' }}>
           Pass criteria: RH ≤ <b id="env-rh-disp">{state.envRhLimit ?? 85}</b>% &nbsp;·&nbsp; Steel − DP ≥ <b>3°C</b>
         </span>
@@ -265,7 +280,7 @@ export default function BlasterProcess({
                     onClick={() => handleRemoveEnvRow(i)}
                     style={{ width: '24px', height: '24px' }}
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </td>
               </tr>
@@ -290,7 +305,7 @@ export default function BlasterProcess({
       </div>
 
       {/* SECTION 2: SURFACE PREPARATION */}
-      <div className="xl-sec-h" id="sec-blasting-2"><span className="ic">⚙️</span>Surface Preparation</div>
+      <div className="xl-sec-h" id="sec-blasting-2"><span className="ic inline-flex items-center"><Settings className="w-4 h-4" /></span>Surface Preparation</div>
       <div className="xl-info xl-info-4">
         <div className="xl-cell">
           <div className="xl-cell-l">Method</div>
@@ -411,7 +426,7 @@ export default function BlasterProcess({
 
       {/* SECTION 3: SURFACE PROFILE READINGS */}
       <div className="xl-sec-h" id="sec-blasting-3">
-        <span className="ic">📏</span>Surface Profile Readings (Replica Tape / Stylus)
+        <span className="ic inline-flex items-center"><Ruler className="w-4 h-4" /></span>Surface Profile Readings (Replica Tape / Stylus)
       </div>
       <div className="xl-tbl-w">
         <table className="xl-tbl">
@@ -451,7 +466,7 @@ export default function BlasterProcess({
       </div>
 
       {/* SECTION 4: ABRASIVE INFORMATION */}
-      <div className="xl-sec-h" id="sec-blasting-4"><span className="ic">🪨</span>Abrasive Information</div>
+      <div className="xl-sec-h" id="sec-blasting-4"><span className="ic inline-flex items-center"><Mountain className="w-4 h-4" /></span>Abrasive Information</div>
       <div className="xl-info">
         <div className="xl-cell">
           <div className="xl-cell-l">Abrasive Type</div>
@@ -598,7 +613,7 @@ export default function BlasterProcess({
 
       {/* SECTION 5: INSPECTION SUMMARY · PROCESS TEST RESULTS */}
       <div className="xl-sec-h" style={{ marginTop: '18px' }} id="sec-blasting-5">
-        <span className="ic">🧪</span>Inspection Summary · Process Test Results
+        <span className="ic inline-flex items-center"><FlaskConical className="w-4 h-4" /></span>Inspection Summary · Process Test Results
       </div>
 
       <div className="compl-bar">
@@ -609,9 +624,9 @@ export default function BlasterProcess({
       </div>
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '9px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" className="btn btn-add" onClick={onOpenCatalog || handleAddBlankInspRow}>＋ Add Surface Prep Test Row</button>
-        <button type="button" className="btn btn-reset" onClick={handleClearInspRows}>↺ Clear All Rows</button>
-        <button type="button" className="btn btn-save" onClick={handleAddStandard5Set}>⊞ Add Standard 5-Test Set</button>
+        <button type="button" className="btn btn-add" onClick={onOpenCatalog || handleAddBlankInspRow}><Plus className="w-4 h-4" /> Add Surface Prep Test Row</button>
+        <button type="button" className="btn btn-reset" onClick={handleClearInspRows}><RotateCcw className="w-4 h-4" /> Clear All Rows</button>
+        <button type="button" className="btn btn-save" onClick={handleAddStandard5Set}><LayoutGrid className="w-4 h-4" /> Add Standard 5-Test Set</button>
       </div>
 
       <div className="xl-tbl-w">
@@ -687,7 +702,7 @@ export default function BlasterProcess({
                     onClick={() => handleRemoveInspRow(i)}
                     style={{ width: '24px', height: '24px' }}
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </td>
               </tr>
@@ -697,7 +712,7 @@ export default function BlasterProcess({
       </div>
 
       <div className="remark-box">
-        <div className="remark-l">🔎 Inspection Result Remark</div>
+        <div className="remark-l flex items-center gap-1.5"><Search className="w-4 h-4" /> Inspection Result Remark</div>
         <textarea
           className="remark-t"
           id="f-remark-insp"
@@ -708,9 +723,9 @@ export default function BlasterProcess({
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button type="button" className="btn va" onClick={onValidate}>✓ Validate &amp; Approve</button>
-        <button type="button" className="btn rs" onClick={onReset}>↺ Reset</button>
+        <button type="button" className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button type="button" className="btn va" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
+        <button type="button" className="btn rs" onClick={onReset}><RotateCcw className="w-4 h-4" /> Reset</button>
         <button type="button" className="btn nx" onClick={() => onNavigate('photo')}>Next: Photographic Report →</button>
       </div>
     </div>

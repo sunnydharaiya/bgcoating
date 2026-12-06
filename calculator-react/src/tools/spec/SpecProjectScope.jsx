@@ -10,11 +10,25 @@ import {
   BookOpen, 
   Printer, 
   Copy, 
-  Check 
+  Check,
+  Wrench,
+  Shield,
+  Flame,
+  Zap,
+  FlaskConical
 } from 'lucide-react';
 import { SCOPE_ITEMS } from '../../data/specDatabase';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
+
+const SCOPE_ICON_MAP = {
+  painting: Wrench,
+  insulation: Shield,
+  fireproof: Flame,
+  tsa: Zap,
+  galv: Layers,
+  pickling: FlaskConical
+};
 
 export default function SpecProjectScope({ 
   projectData, 
@@ -110,7 +124,7 @@ export default function SpecProjectScope({
             className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 Guideline</span>
+            <span>Guideline</span>
           </button>
         </div>
       </div>
@@ -268,6 +282,7 @@ export default function SpecProjectScope({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {SCOPE_ITEMS.map((item) => {
               const currentVal = scope[item.key] || item.def;
+              const ScopeIcon = SCOPE_ICON_MAP[item.key] || Layers;
               return (
                 <div
                   key={item.key}
@@ -280,7 +295,7 @@ export default function SpecProjectScope({
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-lg shrink-0">{item.icon}</span>
+                    <ScopeIcon className="w-4 h-4 shrink-0 text-[#D97706]" />
                     <span className="text-xs font-bold text-slate-800 truncate">{item.name}</span>
                   </div>
 

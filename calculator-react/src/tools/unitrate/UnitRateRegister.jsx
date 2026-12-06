@@ -32,6 +32,7 @@ export default function UnitRateRegister({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const currObj = CURRENCY_CONFIG[formData?.currency || 'INR'] || CURRENCY_CONFIG.INR;
 
   // Stats calculation
   const totalCount = records.length;
@@ -167,7 +168,7 @@ export default function UnitRateRegister({
           <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-center">
             <span className="text-[10px] text-slate-500 font-semibold uppercase block">Combined Value</span>
             <span className="text-xl font-bold font-mono text-indigo-600">
-              ₹ {totalValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              {currObj.sym} {totalValue.toLocaleString(currObj.loc, { maximumFractionDigits: 0 })}
             </span>
           </div>
         </div>

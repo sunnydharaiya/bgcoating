@@ -1,4 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Ruler,
+  BookOpen,
+  Play,
+  RotateCcw,
+  CheckCircle2,
+  XCircle,
+  FolderKanban,
+  Plus,
+  Trash2,
+  Download,
+  FileText,
+  Printer,
+  Share2,
+  FileSpreadsheet
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -196,12 +212,12 @@ export default function SSPCPA2Tool() {
   return (
     <div className="sub-sec card active" id="qa-pa2">
       <div className="ch">
-        <div className="ci">📏</div>
+        <div className="ci"><Ruler className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">DFT Acceptance Calculator — SSPC-PA 2</div>
           <div className="cs">Spot measurements · 80% / 120% rule · area average · multi-area project acceptance</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('qa-pa2')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('qa-pa2')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · QA-1</div>
       </div>
 
@@ -299,8 +315,8 @@ export default function SSPCPA2Tool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleEvaluate}>▶ Evaluate Area (SSPC-PA 2)</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleEvaluate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Evaluate Area (SSPC-PA 2)</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {hasEvaluated && specVal > 0 && spots.length > 0 && (
@@ -323,7 +339,7 @@ export default function SSPCPA2Tool() {
                   fontWeight: 700,
                   color: isPass ? '#1B5E20' : '#B71C1C'
                 }}>
-                  {isPass ? '✅ PASS' : '❌ FAIL'} — {area || 'Area'} per SSPC-PA 2
+                  {isPass ? <><CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" />PASS</> : <><XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />FAIL</>} — {area || 'Area'} per SSPC-PA 2
                 </div>
                 <div style={{
                   fontSize: '12.5px',
@@ -432,16 +448,16 @@ export default function SSPCPA2Tool() {
               <div style={{ marginTop: '14px', padding: '12px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderRadius: 'var(--r)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--brand-crimson)', flex: 1 }}>
-                    🗂 Project Acceptance — multiple areas (A, B, C…)
+                    <FolderKanban className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Project Acceptance — multiple areas (A, B, C…)
                   </div>
                   <button className="btn" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={handleAddArea}>
-                    ➕ Add This Area to Project
+                    <Plus className="w-4 h-4 inline mr-1 -mt-0.5" /> Add This Area to Project
                   </button>
                   <button className="btn-reset" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={handleClearProject}>
-                    🗑 Clear
+                    <Trash2 className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Clear
                   </button>
                   <button className="btn-print" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={handleDownloadExcel}>
-                    ⬇ Download Excel
+                    <Download className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Download Excel
                   </button>
                 </div>
 
@@ -491,8 +507,8 @@ export default function SSPCPA2Tool() {
                         border: `1px solid ${allProjectOk ? 'rgba(46,125,50,.3)' : 'rgba(211,47,47,.3)'}`
                       }}>
                         {allProjectOk
-                          ? `✅ OVERALL PROJECT ACCEPTANCE: PASS — all ${projectAreas.length} area(s) conform to SSPC-PA 2`
-                          : `❌ OVERALL PROJECT ACCEPTANCE: FAIL — ${projectAreas.filter(x => !x.ok).length} of ${projectAreas.length} area(s) non-conforming`}
+                          ? <><CheckCircle2 className="w-4 h-4 inline mr-1.5 -mt-0.5" />{`OVERALL PROJECT ACCEPTANCE: PASS — all ${projectAreas.length} area(s) conform to SSPC-PA 2`}</>
+                          : <><XCircle className="w-4 h-4 inline mr-1.5 -mt-0.5" />{`OVERALL PROJECT ACCEPTANCE: FAIL — ${projectAreas.filter(x => !x.ok).length} of ${projectAreas.length} area(s) non-conforming`}</>}
                       </div>
                     </div>
                   )}
@@ -501,7 +517,7 @@ export default function SSPCPA2Tool() {
 
               {/* Inspection Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Inspection Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Inspection Summary</div>
                 <div className="dr"><span className="dk">Project</span><span className="dv">{proj || '—'}</span></div>
                 <div className="dr"><span className="dk">Client</span><span className="dv">{cli || '—'}</span></div>
                 <div className="dr"><span className="dk">Structure</span><span className="dv">{str || '—'}</span></div>
@@ -523,14 +539,14 @@ export default function SSPCPA2Tool() {
 
             {/* Action Bar */}
             <div className="action-bar">
-              <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+              <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
               <button className="btn-share" onClick={() => {
                 const text = `SSPC-PA 2 Compliance: ${isPass ? 'PASS' : 'FAIL'} | Spec: ${specVal}µm | Avg: ${formatNum(avg, 1)}µm | Range: ${formatNum(lo, 0)}-${formatNum(hi, 0)}µm`;
                 navigator.clipboard?.writeText(text);
                 addToast('Copied', 'Summary copied to clipboard.', 'success');
-              }}>📤 Share Text</button>
-              <button className="btn-print" onClick={handleDownloadExcel}>⬇ Export Excel (CSV)</button>
-              <button className="btn-print xls-btn" onClick={handleDownloadExcel}>📊 Excel Report</button>
+              }}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handleDownloadExcel}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+              <button className="btn-print xls-btn" onClick={handleDownloadExcel}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
             </div>
           </div>
         )}

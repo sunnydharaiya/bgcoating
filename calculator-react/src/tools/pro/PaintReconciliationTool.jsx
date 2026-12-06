@@ -1,14 +1,30 @@
 import React, { useState, useEffect } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  Play,
+  RotateCcw,
+  Wrench,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  CheckCircle2,
+  Info,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
 import { autoLogCalculation } from '../../services/calculatorService';
 
 function recClass(ap) {
-  if (ap <= 5) return { cls: 'Excellent Control', st: 'PASS', ic: '✅', bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', bar: '#2E7D32' };
-  if (ap <= 10) return { cls: 'Acceptable', st: 'PASS', ic: '🔵', bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', bar: '#1565C0' };
-  if (ap <= 15) return { cls: 'Needs Review', st: 'REVIEW', ic: '⚠️', bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', bar: '#E8700A' };
-  return { cls: 'Investigate', st: 'FAIL', ic: '❌', bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828', bar: '#C62828' };
+  if (ap <= 5) return { cls: 'Excellent Control', st: 'PASS', ic: 'pass', bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', bar: '#2E7D32' };
+  if (ap <= 10) return { cls: 'Acceptable', st: 'PASS', ic: 'good', bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', bar: '#1565C0' };
+  if (ap <= 15) return { cls: 'Needs Review', st: 'REVIEW', ic: 'warn', bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', bar: '#E8700A' };
+  return { cls: 'Investigate', st: 'FAIL', ic: 'fail', bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828', bar: '#C62828' };
 }
 
 function recComment(vp) {
@@ -319,12 +335,12 @@ ${res.fin !== null ? `Financial Impact: ${formatCur(res.fin)}` : ''}`;
   return (
     <div className="sub-sec card active" id="pro-recon">
       <div className="ch">
-        <div className="ci">📊</div>
+        <div className="ci"><BarChart3 className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Paint Reconciliation Calculator</div>
           <div className="cs">Theoretical requirement vs actual issued / consumed / returned — savings, excess &amp; financial impact</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('paint_reconciliation')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('paint_reconciliation')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · PR-1</div>
       </div>
 
@@ -702,8 +718,8 @@ ${res.fin !== null ? `Financial Impact: ${formatCur(res.fin)}` : ''}`;
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Run Paint Reconciliation</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Run Paint Reconciliation</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -713,8 +729,9 @@ ${res.fin !== null ? `Financial Impact: ${formatCur(res.fin)}` : ''}`;
 
               {/* Verdict Banner */}
               <div style={{ background: res.g.bg, border: `1.5px solid ${res.g.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }}>
-                  {res.g.ic} {res.g.st} — {res.g.cls}
+                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }} className="flex items-center justify-center gap-2">
+                  {res.g.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : res.g.ic === 'good' ? <Info className="w-5 h-5 shrink-0" /> : res.g.ic === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                  <span>{res.g.st} — {res.g.cls}</span>
                 </div>
                 <div style={{ fontSize: '12.5px', fontWeight: 600, color: res.g.c2, marginTop: '3px' }}>
                   {res.saving ? `Paint Saving of ${formatNum(Math.abs(res.variance), 1)} L` : `Paint Excess of ${formatNum(res.variance, 1)} L`}
@@ -830,13 +847,13 @@ ${res.fin !== null ? `Financial Impact: ${formatCur(res.fin)}` : ''}`;
 
               {/* Engineering Recommendation Box */}
               <div style={{ marginTop: '14px', padding: '12px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderLeft: '3px solid var(--brand-orange)', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.65 }}>
-                <strong style={{ color: 'var(--brand-crimson)' }}>🛠 Engineering Recommendation — {res.g.cls}:</strong><br />
+                <strong style={{ color: 'var(--brand-crimson)' }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Engineering Recommendation — {res.g.cls}:</strong><br />
                 {recComment(res.varp)}
               </div>
 
               {/* Input Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Project Material Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Project Material Summary</div>
                 <div className="dr"><span className="dk">Project</span><span className="dv">{res.proj || '—'}</span></div>
                 <div className="dr"><span className="dk">Client / Contractor</span><span className="dv">{res.client || '—'} / {res.contractor || '—'}</span></div>
                 <div className="dr"><span className="dk">Product / Coat</span><span className="dv">{res.prod || '—'} ({res.coatNo || '—'})</span></div>
@@ -855,11 +872,11 @@ ${res.fin !== null ? `Financial Impact: ${formatCur(res.fin)}` : ''}`;
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-share" onClick={handleShare}>📤 Share Text</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-share" onClick={handleShare}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Generating reconciliation report...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

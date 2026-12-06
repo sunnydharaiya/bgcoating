@@ -1,4 +1,6 @@
 import React from 'react';
+import { Building2, X, Save, Check } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function PainterCompanySheet({
   company,
@@ -7,14 +9,14 @@ export default function PainterCompanySheet({
   onSaveDraft,
   onValidate
 }) {
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange('logo', reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'branding');
+      onChange('logo', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
     }
   };
 
@@ -33,18 +35,9 @@ export default function PainterCompanySheet({
         </div>
       </div>
 
-      <div className="pro-note" id="company-pro-note">
-        <div className="pro-note-ic">🔒</div>
-        <div className="pro-note-t">
-          <b>PRO Feature.</b> In the Free version company details are view-only and the printed report carries BG Group branding.
-          In the <b>Pro version</b> your company name &amp; logo replace BG branding during <b>Preview &amp; Print generation only</b> —
-          everywhere inside the application, BG Group branding remains as it is.
-        </div>
-      </div>
-
       <div id="company-branding-host">
         <div className="xl-sec-h" id="sec-company-0">
-          <span className="ic">🏢</span>Company Branding
+          <span className="ic inline-flex items-center"><Building2 className="w-4 h-4" /></span>Company Branding
           <span className="num">REFLECTED IN PRINT HEADER</span>
         </div>
         <div className="op-photo-w">
@@ -60,13 +53,13 @@ export default function PainterCompanySheet({
               <img src={company.logo} alt="Company Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             ) : (
               <>
-                <div className="op-ph-ic">🏢</div>
+                <div className="op-ph-ic flex items-center justify-center"><Building2 className="w-5 h-5" /></div>
                 <div className="op-ph-l">Upload Logo</div>
                 <div className="op-ph-s">Click to browse<br />PNG / JPG recommended</div>
               </>
             )}
             {company?.logo && (
-              <button className="op-ph-rm" type="button" onClick={handleRemoveLogo} title="Remove">✕</button>
+              <button className="op-ph-rm" type="button" onClick={handleRemoveLogo} title="Remove"><X className="w-4 h-4" /></button>
             )}
           </div>
           <input 
@@ -77,7 +70,7 @@ export default function PainterCompanySheet({
             onChange={handleLogoUpload} 
           />
           <div className="op-photo-info">
-            <div className="op-photo-info-h">🏢 Brand Identity (Print Header)</div>
+            <div className="op-photo-info-h"><Building2 className="w-4 h-4" /> Brand Identity (Print Header)</div>
             <div className="xl-info xl-info-2" style={{ marginBottom: 0 }}>
               <div className="xl-cell">
                 <div className="xl-cell-l">Company Name</div>
@@ -140,8 +133,8 @@ export default function PainterCompanySheet({
       </div>
 
       <div className="btn-row btn-row-std">
-        <button className="btn sd" onClick={onSaveDraft}>💾 Save Draft</button>
-        <button className="btn va" onClick={onValidate}>✓ Validate &amp; Approve</button>
+        <button className="btn sd" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save Draft</button>
+        <button className="btn va" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
         <button className="btn nx" onClick={() => onNavigate && onNavigate('watermark')}>Next: Watermark Removal →</button>
       </div>
     </div>

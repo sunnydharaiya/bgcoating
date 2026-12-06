@@ -1,9 +1,11 @@
 // src/pages/PainterQualificationPage.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { ClipboardList, Target } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useGuideline } from '../context/GuidelineContext';
 import { painterService } from '../services/painterService';
 import { brandingService } from '../services/brandingService';
+import { uploadMediaFile } from '../services/mediaService';
 import { 
   INITIAL_PAINTER_STATE, 
   SAMPLE_PAINTER_RECORD,
@@ -36,8 +38,6 @@ import PainterPreviewModal from '../tools/painter/PainterPreviewModal';
 
 const DRAFT_KEY = 'bg_painter_draft';
 const REGISTER_KEY = 'bgcoating.spray.reports.v1';
-const COMPANY_KEY = 'bg_painter_company';
-const WATERMARK_KEY = 'bg_painter_watermark';
 
 export default function PainterQualificationPage({
   currentSubTool = 'hub',
@@ -157,24 +157,6 @@ export default function PainterQualificationPage({
     }
   }, [reports]);
 
-  // Persist company
-  useEffect(() => {
-    try {
-      localStorage.setItem(COMPANY_KEY, JSON.stringify(company));
-    } catch (err) {
-      console.warn('Failed to save company to localStorage:', err);
-    }
-  }, [company]);
-
-  // Persist watermark
-  useEffect(() => {
-    try {
-      localStorage.setItem(WATERMARK_KEY, JSON.stringify(watermark));
-    } catch (err) {
-      console.warn('Failed to save watermark to localStorage:', err);
-    }
-  }, [watermark]);
-
   // Handle field update in state
   const handleFieldChange = (field, value) => {
     setState(prev => ({
@@ -220,15 +202,17 @@ export default function PainterQualificationPage({
   };
 
   // Operator Photo Handlers
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      handleFieldChange('_opPhoto', event.target.result);
+    try {
+      const res = await uploadMediaFile(file, 'qualification');
+      handleFieldChange('_opPhoto', res.absolute_url || res.url);
       addToast('Photo Uploaded', 'Operator portrait updated successfully.', 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Photo upload failed:', err);
+      addToast('Upload Failed', 'Could not upload operator portrait.', 'error');
+    }
   };
 
   const handlePhotoRemove = () => {
@@ -237,17 +221,19 @@ export default function PainterQualificationPage({
   };
 
   // Signature / Stamp Handlers
-  const handleStampUpload = (index, e) => {
+  const handleStampUpload = async (index, e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
+    try {
+      const res = await uploadMediaFile(file, 'qualification');
       const updated = { ...(state._sigStamps || { 1: null, 2: null, 3: null }) };
-      updated[index] = event.target.result;
+      updated[index] = res.absolute_url || res.url;
       handleFieldChange('_sigStamps', updated);
       addToast('Stamp Affixed', `Signatory stamp ${index} attached.`, 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Stamp upload failed:', err);
+      addToast('Upload Failed', `Could not upload signatory stamp ${index}.`, 'error');
+    }
   };
 
   const handleStampRemove = (index) => {
@@ -761,7 +747,7 @@ export default function PainterQualificationPage({
               <em>Coating Application Report System</em>
             </h1>
             <p className="hsub">
-              Enterprise-grade digital qualification platform for paint applicators with real-time DFT/WFT compliance per SSPC PA-2 (80%-120% rule), dew-point monitoring, pot-life tracking, 3-coat system management, defect identification, adhesion &amp; holiday testing, multi-stage approval workflow, operator-photo certificates and MNC-grade printable reports for EPC, refinery, offshore &amp; petrochemical operations.
+              Digital qualification platform for paint applicators featuring real-time SSPC PA-2 DFT/WFT compliance, environmental tracking, and printable qualification certificates.
             </p>
             <div className="hstds">
               <span className="hstd">ASTM D4228</span>
@@ -779,7 +765,7 @@ export default function PainterQualificationPage({
           </div>
           <div className="hero-side">
             <div className="hero-card">
-              <div className="hero-card-ic">📋</div>
+              <div className="hero-card-ic"><ClipboardList className="w-5 h-5" /></div>
               <div>
                 <div className="hero-card-l">Report ID</div>
                 <div className="hero-card-v" id="hero-rep-id">
@@ -788,7 +774,7 @@ export default function PainterQualificationPage({
               </div>
             </div>
             <div className="hero-card">
-              <div className="hero-card-ic">🎯</div>
+              <div className="hero-card-ic"><Target className="w-5 h-5" /></div>
               <div>
                 <div className="hero-card-l">Status</div>
                 <div className="hero-card-v" id="hero-status">

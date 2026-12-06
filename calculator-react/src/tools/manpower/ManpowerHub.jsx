@@ -1,4 +1,6 @@
 import React from 'react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
+import { brandingService } from '../../services/brandingService';
 import {
   Sparkles,
   BarChart2,
@@ -24,11 +26,14 @@ export default function ManpowerHub({
   const draftEstimations = reports.filter(r => r.status === 'Draft' || !r.status).length;
   const approvedEstimations = reports.filter(r => r.status === 'Approved').length;
   
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+  const company = brandingService.getCompanyProfile();
+
   // Calculate combined value
   const combinedTotal = reports.reduce((acc, r) => acc + (parseFloat(r.grand) || 0), 0);
   const combinedFormatted = combinedTotal > 0 
-    ? `₹${combinedTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
-    : '₹0';
+    ? `${currObj.sym}${combinedTotal.toLocaleString(currObj.loc, { maximumFractionDigits: 0 })}`
+    : `${currObj.sym}0`;
 
   const handleNewGeneration = () => {
     if (onNavigate) {
@@ -61,7 +66,7 @@ export default function ManpowerHub({
               Painting Project <span className="text-[#F7941D]">Estimation System</span>
             </h1>
             <p className="text-xs md:text-[13px] text-slate-300 mt-2 leading-relaxed">
-              A premium manpower-based estimation platform by BG Group of Paint and Coating Consultant — integrates project inputs, blasting cost, paint application, raw material, manpower CTC, abrasives &amp; diesel into one platform with a detailed commercial summary and dashboard.
+              Manpower-based coating estimation by {company?.name || 'BG Group of Paint and Coating Consultant'}, uniting blasting, painting, raw material, and CTC costing into a commercial summary.
             </p>
           </div>
         </div>
@@ -295,27 +300,29 @@ export default function ManpowerHub({
         </div>
       </div>
 
-      {/* 4. Corporate Footer (Exact match to media_1791302836632.png) */}
-      <footer className="bg-[#181E29] text-white py-6 px-6 rounded-2xl text-center space-y-2 select-none shadow-md">
+      {/* 4. Compact Corporate Footer */}
+      <footer className="bg-[#181E29] text-white py-4 px-5 rounded-2xl text-center space-y-1.5 select-none shadow-md">
         <div className="flex items-center justify-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-white p-0.5 flex items-center justify-center shadow-2xs">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
+          <div className="w-5 h-5 rounded-md bg-white p-0.5 flex items-center justify-center shadow-2xs">
+            <img src={company?.logo || '/logo-2.png'} alt={company?.name || 'Company Logo'} className="w-full h-full object-contain" />
           </div>
-          <span className="font-bold text-xs md:text-sm">
-            <span className="text-[#F7941D]">BG GROUP</span> of Paint and Coating Consultant
+          <span className="font-bold text-xs md:text-sm text-[#F7941D]">
+            {company?.name || 'BG GROUP of Paint and Coating Consultant'}
           </span>
         </div>
 
         <p className="text-[11px] text-slate-300 font-medium">
-          Industrial Cost Estimation • Surface Protection • Coating Engineering
+          {company?.division || 'Industrial Cost Estimation • Surface Protection • Coating Engineering'}
         </p>
 
-        <p className="text-[10px] text-slate-400">
-          E-102, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India &nbsp;|&nbsp; +91 99258 10408 &nbsp;|&nbsp; support@bgcoating.com &nbsp;|&nbsp; www.bgcoating.com
-        </p>
+        {[company?.address, company?.phone, company?.email, company?.website].filter(Boolean).length > 0 && (
+          <p className="text-[10px] text-slate-400">
+            {[company?.address, company?.phone, company?.email, company?.website].filter(Boolean).join(' | ')}
+          </p>
+        )}
 
-        <p className="text-[9px] text-slate-500 font-mono pt-1">
-          &copy; 2026 BG Group of Paint and Coating Consultant. All rights reserved.
+        <p className="text-[9px] text-slate-500 font-mono">
+          &copy; {new Date().getFullYear()} {company?.name || 'BG Group of Paint and Coating Consultant'}. All rights reserved.
         </p>
       </footer>
 

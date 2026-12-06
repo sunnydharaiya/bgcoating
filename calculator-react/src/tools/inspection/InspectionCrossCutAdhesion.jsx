@@ -16,6 +16,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
 
 // ASTM D3359 / ISO 2409 Classification Data
 const CROSS_CUT_CLASSES = [
@@ -79,28 +80,33 @@ export default function InspectionCrossCutAdhesion({
   };
 
   // Photo upload
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    files.forEach(file => {
+    let nextPhotos = [...(crossCutData.photos || [])];
+    for (const file of files) {
       if (file.size > 3 * 1024 * 1024) {
         addToast('File Too Large', 'Please select images under 3MB.', 'warning');
-        return;
+        continue;
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const nextPhotos = [...(crossCutData.photos || [])];
-        nextPhotos.push({
-          id: `ph_cross_${Date.now()}`,
-          url: event.target.result,
-          name: file.name
-        });
+      try {
+        const uploaded = await uploadMediaFile(file, 'inspection');
+        nextPhotos = [
+          ...nextPhotos,
+          {
+            id: `ph_cross_${Date.now()}`,
+            url: uploaded.absolute_url || uploaded.url,
+            name: file.name
+          }
+        ];
         updateFields({ photos: nextPhotos });
         addToast('Cross-Cut Photo Added', `${file.name} uploaded successfully.`, 'success');
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch (err) {
+        console.error(err);
+        addToast('Upload Failed', `Failed to upload ${file.name}.`, 'warning');
+      }
+    }
   };
 
   const handleRemovePhoto = (photoId) => {

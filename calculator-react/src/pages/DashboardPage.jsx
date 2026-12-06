@@ -5,43 +5,61 @@ import {
   FileText, 
   ClipboardCheck, 
   Coins, 
-  FileCheck2, 
   Users, 
   Building2, 
-  GraduationCap, 
   Sparkles, 
   ArrowRight, 
   ChevronRight, 
   BookOpen, 
-  Play, 
   LifeBuoy, 
-  MessageSquare, 
   Clock, 
   Folder, 
   Layers, 
   Eye, 
   CheckCircle2, 
-  Search, 
   X, 
   Send, 
-  Bot, 
-  TrendingUp, 
   FileSpreadsheet, 
-  ShieldCheck, 
-  HelpCircle,
-  Video
+  ShieldCheck
 } from 'lucide-react';
+import { getApiBaseUrl, getAuthToken } from '../utils/api';
+
+const getKolkataGreetingInfo = (now = new Date()) => {
+  const hourStr = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    hour12: false
+  }).format(now);
+  const hours = Number(hourStr) % 24;
+
+  let greeting = 'GOOD MORNING';
+  if (hours >= 12 && hours < 17) {
+    greeting = 'GOOD AFTERNOON';
+  } else if (hours >= 17) {
+    greeting = 'GOOD EVENING';
+  }
+
+  const dateStr = now
+    .toLocaleDateString('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    })
+    .toUpperCase();
+
+  return { greeting, dateStr };
+};
 
 export default function DashboardPage({ setActivePage }) {
-  // Dynamic Date and Greeting
-  const [greetingInfo, setGreetingInfo] = useState({
-    greeting: 'GOOD MORNING',
-    dateStr: 'WEDNESDAY, 5 AUGUST 2026'
-  });
+  // Dynamic Date and Greeting (Asia/Kolkata)
+  const [greetingInfo, setGreetingInfo] = useState(() => getKolkataGreetingInfo());
 
   // AI Assistant Modal State
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
   const [aiMessages, setAiMessages] = useState([
     {
       sender: 'ai',
@@ -52,33 +70,83 @@ export default function DashboardPage({ setActivePage }) {
   // Ecosystem Overview Modal State
   const [ecosystemModalOpen, setEcosystemModalOpen] = useState(false);
 
+  // Live Dashboard Summary State
+  const [summary, setSummary] = useState({
+    scope: 'guest',
+    counts: {},
+    total_records: 0,
+    recent_activity: []
+  });
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState(false);
+
   useEffect(() => {
     const updateTime = () => {
-      const now = new Date();
-      const hours = now.getHours();
-      let greeting = 'GOOD MORNING';
-      if (hours >= 12 && hours < 17) {
-        greeting = 'GOOD AFTERNOON';
-      } else if (hours >= 17) {
-        greeting = 'GOOD EVENING';
-      }
-
-      const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-      const dateFormatted = now.toLocaleDateString('en-US', options).toUpperCase();
-      setGreetingInfo({
-        greeting,
-        dateStr: dateFormatted
-      });
+      setGreetingInfo(getKolkataGreetingInfo());
     };
     updateTime();
 
+    let isMounted = true;
+    let activeController = null;
+
+    const fetchDashboardSummary = async () => {
+      if (activeController) {
+        activeController.abort();
+      }
+      activeController = new AbortController();
+      setSummaryLoading(true);
+      setSummaryError(false);
+
+      try {
+        const token = getAuthToken();
+        const headers = {};
+        if (token) {
+          headers.Authorization = `Token ${token}`;
+        }
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/dashboard/summary/`, {
+          method: 'GET',
+          headers,
+          signal: activeController.signal
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        if (!isMounted) return;
+        setSummary({
+          scope: data.scope || 'guest',
+          counts: data.counts && typeof data.counts === 'object' ? data.counts : {},
+          total_records: Number(data.total_records || 0),
+          recent_activity: Array.isArray(data.recent_activity) ? data.recent_activity : []
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (isMounted) {
+          setSummaryError(true);
+        }
+      } finally {
+        if (isMounted) {
+          setSummaryLoading(false);
+        }
+      }
+    };
+
+    fetchDashboardSummary();
+
     const handleOpenAi = () => setAiModalOpen(true);
     const handleOpenEcosystem = () => setEcosystemModalOpen(true);
+    const handleUserUpdated = () => fetchDashboardSummary();
     window.addEventListener('bg_open_ai_modal', handleOpenAi);
     window.addEventListener('bg_open_ecosystem_modal', handleOpenEcosystem);
+    window.addEventListener('bg_user_updated', handleUserUpdated);
     return () => {
+      isMounted = false;
+      if (activeController) {
+        activeController.abort();
+      }
       window.removeEventListener('bg_open_ai_modal', handleOpenAi);
       window.removeEventListener('bg_open_ecosystem_modal', handleOpenEcosystem);
+      window.removeEventListener('bg_user_updated', handleUserUpdated);
     };
   }, []);
 
@@ -88,23 +156,118 @@ export default function DashboardPage({ setActivePage }) {
     }
   };
 
-  const handleSendAi = (e) => {
-    e.preventDefault();
-    if (!aiPrompt.trim()) return;
-    const userMsg = aiPrompt.trim();
-    setAiMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
-    setAiPrompt('');
+  const getModuleSavedCount = (modId) => {
+    const c = summary.counts || {};
+    switch (modId) {
+      case 'coating-calculator':
+        return Number(c.coating_calculator || 0);
+      case 'specification-reading':
+        return Number(c.specification_reading || 0);
+      case 'coating-procedure':
+        return Number(c.coating_procedure || 0);
+      case 'estimation':
+        return Number(c.unit_rate_estimation || 0) + Number(c.manpower_estimation || 0);
+      case 'documentation-report':
+        return (
+          Number(c.inspection_reporting || 0) +
+          Number(c.blaster_qualification || 0) +
+          Number(c.painter_qualification || 0) +
+          Number(c.tsa_qualification || 0)
+        );
+      case 'contractor-management':
+        return Number(c.contractor_management || 0);
+      default:
+        return 0;
+    }
+  };
 
-    // Simulated Intelligent Assistant Response
-    setTimeout(() => {
-      let response = `Per ISO 8502-4 and SSPC regulations, ensure steel surface temperature is at least 3°C above the dew point before coating application.`;
-      if (userMsg.toLowerCase().includes('dft') || userMsg.toLowerCase().includes('thickness')) {
-        response = `SSPC-PA 2 Level 3 rule: Spot readings must average between 80% to 120% of specified NDFT. No individual gauge reading can fall below 80% minimum.`;
-      } else if (userMsg.toLowerCase().includes('blast') || userMsg.toLowerCase().includes('surface')) {
-        response = `For abrasive blasting per ISO 8501-1 Sa 2.5 (Near-White Metal), surface profile anchor pattern should satisfy 50–75 µm per ASTM D4417 Method B/C.`;
+  const getActivityVisual = (moduleKey) => {
+    switch (moduleKey) {
+      case 'coating_calculator':
+        return { Icon: Calculator, boxClass: 'bg-blue-50 text-blue-600' };
+      case 'specification_reading':
+        return { Icon: FileText, boxClass: 'bg-cyan-50 text-cyan-600' };
+      case 'coating_procedure':
+        return { Icon: ClipboardCheck, boxClass: 'bg-emerald-50 text-emerald-600' };
+      case 'unit_rate_estimation':
+      case 'manpower_estimation':
+        return { Icon: Coins, boxClass: 'bg-indigo-50 text-indigo-600' };
+      case 'blaster_qualification':
+      case 'painter_qualification':
+      case 'tsa_qualification':
+        return { Icon: ShieldCheck, boxClass: 'bg-amber-50 text-amber-600' };
+      case 'inspection_reporting':
+        return { Icon: Folder, boxClass: 'bg-orange-50 text-orange-600' };
+      case 'contractor_management':
+        return { Icon: Users, boxClass: 'bg-blue-50 text-blue-600' };
+      default:
+        return { Icon: Clock, boxClass: 'bg-slate-100 text-slate-600' };
+    }
+  };
+
+  const formatActivityTime = (isoStr) => {
+    if (!isoStr) return '';
+    try {
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return '';
+      return dt.toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const handleSendAi = async (e) => {
+    e.preventDefault();
+    if (!aiPrompt.trim() || aiLoading) return;
+    const userMsg = aiPrompt.trim();
+    const updatedHistory = [...aiMessages, { sender: 'user', text: userMsg }];
+    setAiMessages(updatedHistory);
+    setAiPrompt('');
+    setAiLoading(true);
+
+    try {
+      const token = getAuthToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Token ${token}`;
       }
-      setAiMessages(prev => [...prev, { sender: 'ai', text: response }]);
-    }, 600);
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/ai/assistant/`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt: userMsg,
+          history: updatedHistory.slice(-6),
+          context: {
+            page: 'dashboard',
+            scope: summary.scope,
+            total_records: summary.total_records,
+          },
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const replyText = data.reply || data.answer || 'No response received from CoatingOS AI Assistant.';
+      setAiMessages(prev => [...prev, { sender: 'ai', text: replyText, source: data.source }]);
+    } catch (err) {
+      setAiMessages(prev => [
+        ...prev,
+        {
+          sender: 'ai',
+          text: 'Could not reach the AI Assistant service. Quick reference: per ISO 8502-4 keep steel ≥ 3°C above dew point, and per SSPC-PA 2 Level 3 keep spot DFT averages within 80%–120% of NDFT.',
+        },
+      ]);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   // Organogram Modules Data matching media_1791308020542.png
@@ -222,47 +385,15 @@ export default function DashboardPage({ setActivePage }) {
         'Rating & Evaluation'
       ],
       target: 'contractor-management'
-    },
-    {
-      id: 'training-certification',
-      title: 'Training & Certification',
-      subtitle: 'Learn, get certified & grow your expertise.',
-      icon: GraduationCap,
-      color: 'rose',
-      badgeBg: 'bg-rose-500',
-      badgeBorder: 'border-rose-400',
-      lineColor: 'border-rose-500',
-      bullets: [
-        'Training Courses',
-        'Online Learning',
-        'Assessments',
-        'Certification',
-        'Progress Tracking',
-        'Certificate Library'
-      ],
-      disabled: true,
-      target: null
-    },
-    {
-      id: 'ai-assistant',
-      title: 'AI Assistant',
-      subtitle: 'AI powered intelligence for coating professionals.',
-      icon: Sparkles,
-      color: 'purple',
-      badgeBg: 'bg-purple-600',
-      badgeBorder: 'border-purple-500',
-      lineColor: 'border-purple-500',
-      bullets: [
-        'Ask Anything',
-        'DFT Calculator AI',
-        'Procedure Generator',
-        'Report Generator',
-        'Image Analysis',
-        'Voice Commands'
-      ],
-      target: 'ai-modal'
     }
   ];
+
+  const coreModulesCount = organogramModules.length;
+  const activeModulesCount = organogramModules.filter((mod) => !mod.disabled).length;
+  const totalModuleTools = organogramModules.reduce(
+    (total, mod) => total + (mod.bullets?.length || 0),
+    0
+  );
 
   return (
     <div className="space-y-6 w-full pb-16 font-sans text-slate-800 animate-in fade-in duration-200">
@@ -345,23 +476,22 @@ export default function DashboardPage({ setActivePage }) {
             <div className="absolute left-1/2 -translate-x-1/2 top-0 h-8 w-[2px] bg-slate-300" />
             
             {/* Horizontal cross bar extending across all columns */}
-            <div className="absolute top-8 left-[6.25%] right-[6.25%] h-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[8.3333%] right-[8.3333%] h-[2px] bg-slate-300" />
             
-            {/* 8 Vertical drops into each card */}
-            <div className="absolute top-8 left-[6.25%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[18.75%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[31.25%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[43.75%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[56.25%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[68.75%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[81.25%] h-8 w-[2px] bg-slate-300" />
-            <div className="absolute top-8 left-[93.75%] h-8 w-[2px] bg-slate-300" />
+            {/* 6 Vertical drops into each card */}
+            <div className="absolute top-8 left-[8.3333%] h-8 w-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[25%] h-8 w-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[41.6667%] h-8 w-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[58.3333%] h-8 w-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[75%] h-8 w-[2px] bg-slate-300" />
+            <div className="absolute top-8 left-[91.6667%] h-8 w-[2px] bg-slate-300" />
           </div>
 
-          {/* 8 COLUMNS GRID */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 relative z-10 pt-2">
+          {/* 6 COLUMNS GRID */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 relative z-10 pt-2">
             {organogramModules.map((mod) => {
               const Icon = mod.icon;
+              const savedCount = getModuleSavedCount(mod.id);
               return (
                 <div
                   key={mod.id}
@@ -381,10 +511,15 @@ export default function DashboardPage({ setActivePage }) {
                 >
                   <div>
                     {/* Module Icon Badge */}
-                    <div className="flex justify-center mb-3">
+                    <div className="flex justify-center mb-3 relative">
                       <div className={`w-9 h-9 rounded-xl ${mod.badgeBg} text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform`}>
                         <Icon className="w-5 h-5 text-white stroke-[2]" />
                       </div>
+                      {savedCount > 0 && (
+                        <span className="absolute -top-1 right-0 px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[#D97706] text-[9px] font-mono font-bold leading-none">
+                          {savedCount}
+                        </span>
+                      )}
                     </div>
 
                     {/* Title */}
@@ -439,6 +574,9 @@ export default function DashboardPage({ setActivePage }) {
                 <span>Platform Summary</span>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               </h3>
+              <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-50 text-[#D97706] border border-amber-200/80 uppercase tracking-wider">
+                {summaryLoading ? 'Syncing...' : summaryError ? 'Offline Mode' : `${summary.total_records} Saved`}
+              </span>
             </div>
 
             {/* 2x2 Metric Tiles */}
@@ -449,7 +587,7 @@ export default function DashboardPage({ setActivePage }) {
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">8</span>
+                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">{coreModulesCount}</span>
                   <span className="text-[10px] text-slate-500 font-medium block">Core Modules</span>
                 </div>
               </div>
@@ -459,8 +597,8 @@ export default function DashboardPage({ setActivePage }) {
                   <Calculator className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">50+</span>
-                  <span className="text-[10px] text-slate-500 font-medium block">Smart Calculators</span>
+                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">{totalModuleTools}</span>
+                  <span className="text-[10px] text-slate-500 font-medium block">Integrated Tools</span>
                 </div>
               </div>
 
@@ -469,8 +607,10 @@ export default function DashboardPage({ setActivePage }) {
                   <FileSpreadsheet className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">100+</span>
-                  <span className="text-[10px] text-slate-500 font-medium block">Report Templates</span>
+                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">
+                    {summaryLoading ? '...' : (summary?.total_records ?? 0)}
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-medium block">Saved Records</span>
                 </div>
               </div>
 
@@ -479,8 +619,8 @@ export default function DashboardPage({ setActivePage }) {
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">500+</span>
-                  <span className="text-[10px] text-slate-500 font-medium block">Standard References</span>
+                  <span className="text-base font-extrabold text-slate-900 block leading-tight font-mono">{activeModulesCount}</span>
+                  <span className="text-[10px] text-slate-500 font-medium block">Active Modules</span>
                 </div>
               </div>
 
@@ -510,61 +650,69 @@ export default function DashboardPage({ setActivePage }) {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xs font-bold text-slate-900">Recent Activity</h3>
-              <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">THIS SESSION</span>
+              <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">
+                {summaryError ? 'OFFLINE' : summary.scope === 'user' ? 'MY WORKSPACE' : 'THIS SESSION'}
+              </span>
             </div>
 
-            <div className="space-y-3">
-              
-              <div className="flex items-start justify-between gap-2.5 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <FileText className="w-3.5 h-3.5" />
+            {summaryLoading ? (
+              <div className="space-y-3 py-2">
+                {[0, 1, 2].map((idx) => (
+                  <div key={idx} className="flex items-center gap-2.5 animate-pulse">
+                    <div className="w-6 h-6 rounded-lg bg-slate-100 shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3 bg-slate-100 rounded w-3/4" />
+                      <div className="h-2.5 bg-slate-100 rounded w-1/2" />
+                    </div>
                   </div>
-                  <div>
-                    <span className="font-bold text-slate-800 block text-xs">Specification Reading session started</span>
-                    <span className="text-[10px] text-slate-500 block font-mono">Uploaded NORSOK M-501 Rev.7</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0">22:45</span>
+                ))}
               </div>
-
-              <div className="flex items-start justify-between gap-2.5 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <Coins className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-800 block text-xs">Estimation session started</span>
-                    <span className="text-[10px] text-slate-500 block font-mono">Tank - Internal Coating Estimation</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0">22:30</span>
+            ) : summary.recent_activity.length > 0 ? (
+              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                {summary.recent_activity.map((item, idx) => {
+                  const { Icon, boxClass } = getActivityVisual(item.module);
+                  const timeLabel = formatActivityTime(item.updated_at);
+                  return (
+                    <button
+                      key={`${item.module}-${item.sub_tool}-${idx}`}
+                      type="button"
+                      onClick={() => item.page && handleNav(item.page)}
+                      className="w-full flex items-start justify-between gap-2.5 text-xs text-left p-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className={`w-6 h-6 rounded-lg ${boxClass} flex items-center justify-center shrink-0 mt-0.5`}>
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-800 group-hover:text-[#F7941D] block text-xs truncate transition-colors">
+                            {item.title}
+                          </span>
+                          <span className="text-[10px] text-slate-500 block font-mono truncate">
+                            {item.subtitle}{item.status ? ` · ${item.status}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      {timeLabel && (
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0 whitespace-nowrap">
+                          {timeLabel}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-
-              <div className="flex items-start justify-between gap-2.5 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-                    <ClipboardCheck className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-800 block text-xs">Procedure draft created</span>
-                    <span className="text-[10px] text-slate-500 block font-mono">Procedure for Epoxy Coating System</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0">22:10</span>
+            ) : (
+              <div className="py-6 text-center space-y-1.5">
+                <p className="text-xs font-semibold text-slate-600">
+                  {summaryError ? 'Dashboard summary unavailable offline' : 'No saved activity yet'}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {summaryError
+                    ? 'You can still launch any engineering module directly.'
+                    : 'Run a calculation or save a record in any module to see it here.'}
+                </p>
               </div>
-
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 text-center">
-            <button
-              onClick={() => handleNav('knowledge')}
-              className="text-[11px] font-semibold text-slate-500 hover:text-[#F7941D] inline-flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span>View All Activity</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
+            )}
           </div>
         </div>
 
@@ -637,18 +785,6 @@ export default function DashboardPage({ setActivePage }) {
                 </span>
               </button>
 
-              <button
-                onClick={() => setAiModalOpen(true)}
-                className="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50/50 border border-slate-100 hover:border-purple-200 flex items-center gap-2.5 transition text-left cursor-pointer group"
-              >
-                <div className="w-7 h-7 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Sparkles className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-[11px] font-semibold text-slate-700 leading-tight">
-                  AI Assistant
-                </span>
-              </button>
-
             </div>
           </div>
         </div>
@@ -662,7 +798,7 @@ export default function DashboardPage({ setActivePage }) {
       <div className="space-y-3">
         <h3 className="text-xs font-bold text-slate-900 tracking-tight">Need Help?</h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           
           <button
             onClick={() => handleNav('knowledge')}
@@ -682,23 +818,6 @@ export default function DashboardPage({ setActivePage }) {
           </button>
 
           <button
-            onClick={() => handleNav('knowledge')}
-            className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-amber-300 shadow-2xs hover:shadow-xs flex items-center gap-3 transition text-left cursor-pointer group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-yellow-50 text-yellow-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Play className="w-4 h-4" />
-            </div>
-            <div className="leading-tight">
-              <span className="text-xs font-bold text-slate-900 block group-hover:text-[#F7941D] transition-colors">
-                Video Tutorials
-              </span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">
-                Step by step learning
-              </span>
-            </div>
-          </button>
-
-          <button
             onClick={() => handleNav('support')}
             className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-amber-300 shadow-2xs hover:shadow-xs flex items-center gap-3 transition text-left cursor-pointer group"
           >
@@ -711,23 +830,6 @@ export default function DashboardPage({ setActivePage }) {
               </span>
               <span className="text-[10px] text-slate-500 block mt-0.5">
                 Raise a ticket / Get help
-              </span>
-            </div>
-          </button>
-
-          <button
-            onClick={() => handleNav('support')}
-            className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-amber-300 shadow-2xs hover:shadow-xs flex items-center gap-3 transition text-left cursor-pointer group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <MessageSquare className="w-4 h-4" />
-            </div>
-            <div className="leading-tight">
-              <span className="text-xs font-bold text-slate-900 block group-hover:text-[#F7941D] transition-colors">
-                Contact Us
-              </span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">
-                We are here to help
               </span>
             </div>
           </button>
@@ -769,7 +871,7 @@ export default function DashboardPage({ setActivePage }) {
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-2xs ${
                       msg.sender === 'user'
                         ? 'bg-[#181E29] text-white rounded-br-xs'
                         : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'
@@ -779,6 +881,13 @@ export default function DashboardPage({ setActivePage }) {
                   </div>
                 </div>
               ))}
+              {aiLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-white border border-slate-200 text-slate-500 rounded-2xl rounded-bl-xs px-3.5 py-2 text-xs shadow-2xs">
+                    Analyzing coating standards...
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Chat Input */}
@@ -788,11 +897,13 @@ export default function DashboardPage({ setActivePage }) {
                 placeholder="Ask about dew point margin, SSPC-PA 2, blast profile..."
                 value={aiPrompt}
                 onChange={e => setAiPrompt(e.target.value)}
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                disabled={aiLoading}
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="p-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition"
+                disabled={aiLoading || !aiPrompt.trim()}
+                className="p-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-xs transition disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
               </button>

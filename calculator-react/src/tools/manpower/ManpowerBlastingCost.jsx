@@ -11,7 +11,7 @@ import {
   Check,
   RotateCcw
 } from 'lucide-react';
-import { ABRASIVE_MEDIA_OPTIONS } from '../../data/manpowerDatabase';
+import { ABRASIVE_MEDIA_OPTIONS, CURRENCY_CONFIG } from '../../data/manpowerDatabase';
 
 export default function ManpowerBlastingCost({
   state,
@@ -22,6 +22,8 @@ export default function ManpowerBlastingCost({
   onValidate,
   onReset
 }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+
   const {
     blastTotal = 0,
     blastPM2 = 0,
@@ -30,8 +32,8 @@ export default function ManpowerBlastingCost({
     bC_items = [], bC_total = 0, bC_tot = 0,
     bD_items = [], bD_total = 0, bD_tot = 0,
     area = 0,
-    formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    formatCur = (v) => Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 }),
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = (metrics || {});
 
   // Accordion toggle states
@@ -57,7 +59,7 @@ export default function ManpowerBlastingCost({
           Blasting Cost — A/B/C/D Cost Engine
         </h2>
         <p className="text-xs text-rose-100/90 mt-1">
-          First-day cost computation for Consumables, Manpower, Equipment and Profit categories. Defaults from BG Group standard norm — fully editable.
+          First-day cost computation for Consumables, Manpower, Equipment and Profit categories. Defaults from standard engineering norms — fully editable.
         </p>
       </div>
 
@@ -84,10 +86,10 @@ export default function ManpowerBlastingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(bA_tot)}
+              SECTION COST {currObj.sym}{formatCur(bA_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(bA_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(bA_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION A
@@ -124,9 +126,9 @@ export default function ManpowerBlastingCost({
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                    ABRASIVE RATE (₹/KG)
+                    ABRASIVE RATE ({currObj.sym}/KG)
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹/kg</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}/kg</span>
                 </div>
                 <input
                   type="number"
@@ -156,9 +158,9 @@ export default function ManpowerBlastingCost({
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                    DIESEL RATE (₹/L)
+                    DIESEL RATE ({currObj.sym}/L)
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹/L</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}/L</span>
                 </div>
                 <input
                   type="number"
@@ -191,7 +193,7 @@ export default function ManpowerBlastingCost({
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
                     PPE FOR WORKMEN (PER DAY)
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹/day</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}/day</span>
                 </div>
                 <input
                   type="number"
@@ -207,7 +209,7 @@ export default function ManpowerBlastingCost({
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
                     MISC CONSUMABLES (PER SHIFT)
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹/shift</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}/shift</span>
                 </div>
                 <input
                   type="number"
@@ -245,10 +247,10 @@ export default function ManpowerBlastingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(bB_tot)}
+              SECTION COST {currObj.sym}{formatCur(bB_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(bB_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(bB_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION B
@@ -269,8 +271,8 @@ export default function ManpowerBlastingCost({
                   <tr>
                     <th className="py-2.5 px-3">MANPOWER ROLE / DESIGNATION</th>
                     <th className="py-2.5 px-3 text-center">HEADCOUNT / SHIFT</th>
-                    <th className="py-2.5 px-3 text-right">MONTHLY CTC (₹)</th>
-                    <th className="py-2.5 px-3 text-right">TOTAL PER SHIFT (₹)</th>
+                    <th className="py-2.5 px-3 text-right">MONTHLY CTC ({currObj.sym})</th>
+                    <th className="py-2.5 px-3 text-right">TOTAL PER SHIFT ({currObj.sym})</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-orange-100 font-medium text-slate-800">
@@ -293,7 +295,7 @@ export default function ManpowerBlastingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.bSupRate ?? 32000) * (state.bSupNo ?? 1)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.bSupRate ?? 32000) * (state.bSupNo ?? 1)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -316,7 +318,7 @@ export default function ManpowerBlastingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.bBlRate ?? 26000) * (state.bBlNo ?? 2)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.bBlRate ?? 26000) * (state.bBlNo ?? 2)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -339,7 +341,7 @@ export default function ManpowerBlastingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.bHpRate ?? 18000) * (state.bHpNo ?? 4)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.bHpRate ?? 18000) * (state.bHpNo ?? 4)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -363,7 +365,7 @@ export default function ManpowerBlastingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.bSiRate ?? 45000) * (state.bSiNo ?? 0.5)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.bSiRate ?? 45000) * (state.bSiNo ?? 0.5)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -387,7 +389,7 @@ export default function ManpowerBlastingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.bNcRate ?? 35000) * (state.bNcNo ?? 0.5)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.bNcRate ?? 35000) * (state.bNcNo ?? 0.5)) / (state.workingDays || 26))}
                     </td>
                   </tr>
                 </tbody>
@@ -420,10 +422,10 @@ export default function ManpowerBlastingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(bC_tot)}
+              SECTION COST {currObj.sym}{formatCur(bC_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(bC_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(bC_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION C
@@ -442,7 +444,7 @@ export default function ManpowerBlastingCost({
               
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  COMPRESSOR HIRE (₹/MONTH)
+                  COMPRESSOR HIRE ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -454,7 +456,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  HOPPER, HOSES, NOZZLES (₹/MONTH)
+                  HOPPER, HOSES, NOZZLES ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -466,7 +468,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  AFTER-COOLER ASSEMBLY (₹/MONTH)
+                  AFTER-COOLER ASSEMBLY ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -478,7 +480,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  BLASTING HOOD ASSEMBLY (₹/MONTH)
+                  BLASTING HOOD ASSEMBLY ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -490,7 +492,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  INSPECTION INSTRUMENTS (₹/MONTH)
+                  INSPECTION INSTRUMENTS ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -502,7 +504,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  DIESEL PUMP &amp; ACCESSORIES (₹/MONTH)
+                  DIESEL PUMP &amp; ACCESSORIES ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -540,10 +542,10 @@ export default function ManpowerBlastingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(bD_tot)}
+              SECTION COST {currObj.sym}{formatCur(bD_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(bD_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(bD_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION D
@@ -562,7 +564,7 @@ export default function ManpowerBlastingCost({
               
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  OFFICE / STORE COST (₹/MONTH)
+                  OFFICE / STORE COST ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -574,7 +576,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  ADMIN / LOCAL EXPENSES (₹/MONTH)
+                  ADMIN / LOCAL EXPENSES ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -586,7 +588,7 @@ export default function ManpowerBlastingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  MOB / DEMOB (₹ TOTAL)
+                  MOB / DEMOB ({currObj.sym} TOTAL)
                 </label>
                 <input
                   type="number"
@@ -665,7 +667,7 @@ export default function ManpowerBlastingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>A - CONSUMABLE COST</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(bA_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(bA_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -679,14 +681,14 @@ export default function ManpowerBlastingCost({
                   {bA_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Consumable Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(bA_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(bA_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(bA_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(bA_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -696,7 +698,7 @@ export default function ManpowerBlastingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>B - LABOR / MANPOWER COST</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(bB_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(bB_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -710,14 +712,14 @@ export default function ManpowerBlastingCost({
                   {bB_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Labor Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(bB_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(bB_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(bB_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(bB_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -727,7 +729,7 @@ export default function ManpowerBlastingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>C - EQUIPMENT CHARGES</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(bC_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(bC_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -741,14 +743,14 @@ export default function ManpowerBlastingCost({
                   {bC_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Equipment Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(bC_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(bC_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(bC_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(bC_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -758,7 +760,7 @@ export default function ManpowerBlastingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>D - PROFIT &amp; MISC / OVERHEADS</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(bD_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(bD_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -772,14 +774,14 @@ export default function ManpowerBlastingCost({
                   {bD_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Profit &amp; Overhead Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(bD_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(bD_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(bD_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(bD_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -791,10 +793,10 @@ export default function ManpowerBlastingCost({
                 TOTAL BLASTING COST
               </div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-[#C23A1B]">
-                ₹{formatCur(blastTotal)}
+                {currObj.sym}{formatCur(blastTotal)}
               </div>
               <div className="text-xs font-mono font-bold text-slate-700">
-                ₹{formatCur(blastPM2)} / m²
+                {currObj.sym}{formatCur(blastPM2)} / m²
               </div>
             </div>
 
@@ -840,30 +842,6 @@ export default function ManpowerBlastingCost({
         >
           <span>NEXT : PAINT APPLICATION →</span>
         </button>
-      </div>
-
-      {/* BRANDED FOOTER matching 1.png & 2.png */}
-      <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
-          </span>
-        </div>
-        <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
-        </div>
-        <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
-        </div>
       </div>
 
     </div>

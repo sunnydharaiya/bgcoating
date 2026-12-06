@@ -18,10 +18,33 @@ import {
   Clock,
   XCircle,
   Copy,
-  Edit3
+  Edit3,
+  Sparkles,
+  Upload,
+  X,
+  ClipboardList,
+  FileText,
+  Lightbulb,
+  Globe,
+  Thermometer,
+  Layers,
+  Paintbrush,
+  FlaskConical,
+  Factory,
+  Wrench,
+  Flame,
+  Zap,
+  ShieldCheck,
+  AlertCircle,
+  AlertTriangle,
+  Info,
+  Ruler,
+  Paperclip,
+  MessageSquare
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useGuideline } from '../context/GuidelineContext';
+import { getApiBaseUrl, getAuthToken } from '../utils/api';
 
 // Modals
 import SpecCompanyDetailsModal, { DEFAULT_BG_COMPANY } from '../tools/spec/SpecCompanyDetailsModal';
@@ -30,6 +53,7 @@ import SpecPreviewModal from '../tools/spec/SpecPreviewModal';
 import SpecReportView from '../tools/spec/SpecReportView';
 import { specificationService } from '../services/specificationService';
 import { brandingService } from '../services/brandingService';
+import ProjectContextBar from '../components/ProjectContextBar';
 
 const STORAGE_KEY = 'bg_os_spec_reading_draft';
 const REGISTER_STORAGE_KEY = 'bg_os_spec_reports_register';
@@ -111,6 +135,12 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
   const [companyModalOpen, setCompanyModalOpen] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [validationModalOpen, setValidationModalOpen] = useState(false);
+
+  // AI Smart Extract state
+  const [aiExtractOpen, setAiExtractOpen] = useState(false);
+  const [aiExtractText, setAiExtractText] = useState('');
+  const [aiExtractFile, setAiExtractFile] = useState(null);
+  const [aiExtractLoading, setAiExtractLoading] = useState(false);
 
   // Configuration state (dynamically synchronized via brandingService)
   const [companyProfile, setCompanyProfile] = useState(() => brandingService.getCompanyProfile());
@@ -513,6 +543,112 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
     companyProfile,
     watermarkSettings
   ]);
+
+  // AI Smart Extract Handler
+  const handleAiSpecExtract = async (e) => {
+    e.preventDefault();
+    if (!aiExtractText.trim() && !aiExtractFile) {
+      addToast('Input Required', 'Paste specification text or upload a TXT/PDF file.', 'warning');
+      return;
+    }
+    setAiExtractLoading(true);
+    try {
+      const token = getAuthToken();
+      const headers = {};
+      if (token) {
+        headers.Authorization = `Token ${token}`;
+      }
+      let body;
+      if (aiExtractFile) {
+        const formData = new FormData();
+        formData.append('file', aiExtractFile);
+        if (aiExtractText.trim()) {
+          formData.append('text', aiExtractText.trim());
+        }
+        body = formData;
+      } else {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify({ text: aiExtractText.trim() });
+      }
+
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/ai/spec-extract/`, {
+        method: 'POST',
+        headers,
+        body,
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const ext = data.extracted || {};
+
+      if (ext.projectName || ext.client) {
+        setProjectData(prev => ({
+          ...prev,
+          projDesc: ext.projectName || prev.projDesc,
+          custName: ext.client || prev.custName,
+        }));
+      }
+      if (ext.standard) {
+        const parsedSpecs = ext.standard.split(',').map(s => s.trim()).filter(Boolean);
+        if (parsedSpecs.length > 0) {
+          setSpecs(parsedSpecs);
+        }
+      }
+      if (ext.surfacePrep) {
+        setQcData(prev => ({
+          ...prev,
+          appStd: ext.surfacePrep,
+        }));
+      }
+      if (ext.primer || ext.intermediate || ext.topcoat || ext.totalDft) {
+        setFRows(prev => {
+          const base = prev.length > 0 ? [...prev] : [{
+            coatingType: 'Extracted System',
+            primer: '',
+            primerBrand: '',
+            primerDft: '',
+            mid: '',
+            midBrand: '',
+            midDft: '',
+            top: '',
+            topBrand: '',
+            topDft: '',
+            totalDft: '',
+            area: '',
+            lossFactor: '30',
+            paintVol: '',
+            unitRate: '',
+            totalCost: '',
+          }];
+          base[0] = {
+            ...base[0],
+            primer: ext.primer || base[0].primer,
+            mid: ext.intermediate || base[0].mid,
+            top: ext.topcoat || base[0].top,
+            totalDft: ext.totalDft || base[0].totalDft,
+          };
+          return base;
+        });
+      }
+      if (ext.notes) {
+        setGenNotes(prev => (prev ? `${prev}\n${ext.notes}` : ext.notes));
+      }
+
+      setCollapsed(prev => ({ ...prev, secAB: false, secF: false, secG: false }));
+      setAiExtractOpen(false);
+      addToast(
+        'Specification Extracted',
+        `Populated fields using ${data.source === 'gemini' ? 'Gemini AI' : 'Smart Parser'}.`,
+        'success'
+      );
+    } catch (err) {
+      addToast('Extraction Failed', err.message || 'Could not extract specification fields.', 'error');
+    } finally {
+      setAiExtractLoading(false);
+    }
+  };
 
   // Save Draft (Manual trigger fallback + Register Upsert)
   const handleSaveDraft = async () => {
@@ -1088,7 +1224,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         <div className="reg-dash grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
           <div className="reg-card bg-white p-4 rounded-xl border border-[#D8DEE5] border-t-3 border-t-[#E87B1E] shadow-2xs">
             <div className="rc-ic w-8 h-8 rounded-lg bg-[#F7F8FA] border border-[#D8DEE5] flex items-center justify-center text-sm mb-2 text-[#4E5B6A]">
-              📋
+              <ClipboardList className="w-4 h-4" />
             </div>
             <div className="rc-num font-rajdhani text-2xl font-bold text-[#1B222C] leading-none">
               {totalRecords}
@@ -1100,7 +1236,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
           <div className="reg-card draft bg-white p-4 rounded-xl border border-[#D8DEE5] border-t-3 border-t-[#E87B1E] shadow-2xs">
             <div className="rc-ic w-8 h-8 rounded-lg bg-[#FFF4E3] border border-[#F3D2A0] flex items-center justify-center text-sm mb-2 text-[#E87B1E]">
-              ✎
+              <Edit3 className="w-4 h-4" />
             </div>
             <div className="rc-num font-rajdhani text-2xl font-bold text-[#E87B1E] leading-none">
               {draftRecords}
@@ -1112,7 +1248,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
           <div className="reg-card approved bg-white p-4 rounded-xl border border-[#D8DEE5] border-t-3 border-t-emerald-600 shadow-2xs">
             <div className="rc-ic w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-sm mb-2 text-emerald-600">
-              ✓
+              <Check className="w-4 h-4" />
             </div>
             <div className="rc-num font-rajdhani text-2xl font-bold text-emerald-600 leading-none">
               {approvedRecords}
@@ -1124,7 +1260,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
           <div className="reg-card rejected bg-white p-4 rounded-xl border border-[#D8DEE5] border-t-3 border-t-rose-600 shadow-2xs">
             <div className="rc-ic w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-center text-sm mb-2 text-rose-600">
-              ✕
+              <X className="w-4 h-4" />
             </div>
             <div className="rc-num font-rajdhani text-2xl font-bold text-rose-600 leading-none">
               {rejectedRecords}
@@ -1136,7 +1272,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
           <div className="reg-card sheets bg-white p-4 rounded-xl border border-[#D8DEE5] border-t-3 border-t-[#9E1B1E] shadow-2xs">
             <div className="rc-ic w-8 h-8 rounded-lg bg-[#FFF0F0] border border-[#FFCDD2] flex items-center justify-center text-sm mb-2 text-[#9E1B1E]">
-              📑
+              <FileText className="w-4 h-4" />
             </div>
             <div className="rc-num font-rajdhani text-2xl font-bold text-[#9E1B1E] leading-none">
               {totalSheets}
@@ -1155,7 +1291,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             onClick={() => { handleGlobalReset(); handleNavigateSection('form'); }} 
             title="Start a fresh Coating Specification Reading"
           >
-            <span>✨</span>
+            <Sparkles className="w-3.5 h-3.5" />
             <span>NEW GENERATION</span>
           </button>
           
@@ -1179,7 +1315,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             }} 
             title="Export the entire register to Excel/CSV"
           >
-            <span>📊</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>EXPORT EXCEL</span>
           </button>
 
@@ -1189,12 +1325,12 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             onClick={handleLoadSampleRecord} 
             title="Load demonstration coating specification record into the register"
           >
-            <span>💡</span>
+            <Lightbulb className="w-3.5 h-3.5" />
             <span>SAMPLE RECORD</span>
           </button>
 
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7E8B99] text-xs">🔍</span>
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7E8B99]" />
             <input 
               type="text" 
               value={repSearch} 
@@ -1209,7 +1345,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         <div className="bg-white border border-[#D8DEE5] rounded-xl shadow-xs overflow-hidden">
           <div className="bg-[#FFF9F3] border-b border-[#F0E6DD] px-4 py-2.5">
             <div className="text-xs font-bold font-rajdhani text-[#1B222C] uppercase tracking-wide flex items-center gap-2">
-              <span>📊</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#E87B1E]" />
               <span>SAVED COATING SPECIFICATION READINGS — REPORT REGISTER</span>
             </div>
           </div>
@@ -1293,7 +1429,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                     <td colSpan="14" className="py-12 text-center text-xs">
                       <div className="flex flex-col items-center justify-center space-y-3">
                         <div className="w-12 h-12 rounded-full bg-[#FFF4E3] border border-[#F3D2A0] flex items-center justify-center text-xl text-[#E87B1E]">
-                          📋
+                          <ClipboardList className="w-6 h-6" />
                         </div>
                         <div className="text-sm font-bold font-rajdhani uppercase text-[#1B222C]">
                           No saved Coating Specification Readings yet
@@ -1307,7 +1443,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                             onClick={handleLoadSampleRecord}
                             className="px-4 py-2 bg-gradient-to-r from-[#E87B1E] to-[#9E1B1E] hover:opacity-95 text-white rounded-xl text-xs font-bold font-rajdhani uppercase tracking-wider shadow-sm flex items-center gap-1.5 cursor-pointer"
                           >
-                            <span>✨</span>
+                            <Sparkles className="w-3.5 h-3.5" />
                             <span>Load Sample Demonstration Record</span>
                           </button>
                           <button
@@ -1315,7 +1451,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                             onClick={() => handleNavigateSection('form')}
                             className="px-4 py-2 bg-white hover:bg-slate-50 text-[#1B222C] border border-[#D8DEE5] rounded-xl text-xs font-bold font-rajdhani uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                           >
-                            <span>✎</span>
+                            <Edit3 className="w-3.5 h-3.5" />
                             <span>Create New Specification</span>
                           </button>
                         </div>
@@ -1379,7 +1515,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                           }} 
                           title="Print Dossier"
                         >
-                          🖨
+                          <Printer className="w-3.5 h-3.5" />
                         </button>
                       </td>
                       {/* Edit Action */}
@@ -1420,7 +1556,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                           }} 
                           title="Edit in Form"
                         >
-                          ✎
+                          <Edit3 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                       {/* View Action */}
@@ -1446,7 +1582,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                           }} 
                           title="View Dossier Preview"
                         >
-                          👁
+                          <Eye className="w-3.5 h-3.5" />
                         </button>
                       </td>
                       {/* Copy Action */}
@@ -1472,7 +1608,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                           }} 
                           title="Duplicate Record"
                         >
-                          📋
+                          <Copy className="w-3.5 h-3.5" />
                         </button>
                       </td>
                       {/* Delete Action */}
@@ -1492,7 +1628,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                           }} 
                           title="Delete Record"
                         >
-                          ✕
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>
@@ -1578,7 +1714,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             className="px-3 py-1.5 bg-gradient-to-r from-[#F7941D] to-[#E8700A] hover:brightness-110 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
             title="Start automated document extraction"
           >
-            <span>✨</span>
+            <Sparkles className="w-3.5 h-3.5" />
             <span>Start Extraction</span>
           </button>
 
@@ -1617,6 +1753,17 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
           >
             <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
             <span>Validate</span>
+          </button>
+
+          {/* AI Smart Extract Button */}
+          <button
+            type="button"
+            onClick={() => setAiExtractOpen(prev => !prev)}
+            className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            title="Extract coating specification fields from text or PDF"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+            <span>AI Smart Extract</span>
           </button>
 
           {/* Report Register Button */}
@@ -1693,12 +1840,112 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         </div>
       </div>
 
+      <ProjectContextBar
+        className="print:hidden"
+        onApplyProject={(proj) => {
+          if (!proj) return;
+          const nextName = proj.name || proj.title || '';
+          const nextClient = proj.client_name || '';
+          const nextLocation = proj.location || proj.facility_location || '';
+          setProjectData((prev) => ({
+            ...prev,
+            projDesc: nextName || prev.projDesc,
+            custName: nextClient || prev.custName,
+          }));
+          if (nextLocation) {
+            setEnvData((prev) => ({
+              ...prev,
+              envRef: prev.envRef
+                ? prev.envRef.includes(nextLocation)
+                  ? prev.envRef
+                  : `${prev.envRef} — Location: ${nextLocation}`
+                : `Location — ${nextLocation}`,
+            }));
+          }
+          addToast(
+            'Project Applied',
+            `Applied project "${nextName}" to specification.`,
+            'success'
+          );
+        }}
+      />
+
+      {/* AI Smart Extract Collapsible Panel */}
+      {aiExtractOpen && (
+        <form
+          onSubmit={handleAiSpecExtract}
+          className="mb-4 bg-white border border-purple-200 rounded-2xl p-4 shadow-sm space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-slate-900">AI Smart Extract (Spec Intake)</h3>
+                <p className="text-[11px] text-slate-500">
+                  Paste specification text or upload a TXT/PDF file to auto-fill Project, Client, Standards, Surface Prep, Coating System &amp; Notes.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAiExtractOpen(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <textarea
+            rows={4}
+            value={aiExtractText}
+            onChange={(e) => setAiExtractText(e.target.value)}
+            placeholder="Paste project coating specification text (e.g. Project Name: ..., Client: ..., Standard: ISO 12944-5 C5, Surface Prep: SSPC-SP 10 / Sa 2.5, Primer: IOZ 75 um, Intermediate: Epoxy MIO 125 um, Topcoat: Polyurethane 50 um, Total DFT: 250 um)..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+              <Upload className="w-3.5 h-3.5 text-purple-600" />
+              <span>{aiExtractFile ? aiExtractFile.name : 'Upload TXT / PDF'}</span>
+              <input
+                type="file"
+                accept=".txt,.pdf,text/plain,application/pdf"
+                onChange={(e) => setAiExtractFile(e.target.files?.[0] || null)}
+                className="hidden"
+              />
+            </label>
+
+            <div className="flex items-center gap-2">
+              {aiExtractFile && (
+                <button
+                  type="button"
+                  onClick={() => setAiExtractFile(null)}
+                  className="text-[11px] text-slate-500 hover:text-slate-700 underline"
+                >
+                  Clear file
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={aiExtractLoading}
+                className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{aiExtractLoading ? 'Extracting...' : 'Extract & Populate'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
       {/* Top Sticky Form Completion Progress Bar (Screenshot 1) */}
       <div className="prog-panel" id="prog-panel" style={{ display: 'block' }}>
         <div className="prog-panel-in">
           <div className="prog-text">
             <div className="prog-title">
-              <span className="icon">📋</span>
+              <ClipboardList className="icon w-4 h-4" />
               <span>Form Completion Progress</span>
             </div>
             <div className="prog-bar-wrap">
@@ -1763,7 +2010,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             onClick={() => setPreviewModalOpen(true)} 
             title="Read-only report preview"
           >
-            <span className="pv-ic">👁</span>
+            <Eye className="pv-ic w-4 h-4" />
             <span>Preview</span>
           </button>
 
@@ -1799,7 +2046,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION A & B: PROJECT INFORMATION & SCOPE (Screenshot 1) ════ */}
       <div className={`sec ${collapsed.secAB ? 'collapsed' : ''}`} id="secAB">
         <div className="sec-hd" onClick={() => toggleSec('secAB')}>
-          <div className="sec-hd-icon">📋</div>
+          <div className="sec-hd-icon"><ClipboardList className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Project Information &amp; Scope</div>
             <div className="sec-hd-s">Project No., Design Input No., Customer, Specifications &amp; Company Scope</div>
@@ -1914,7 +2161,9 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             <div style={{ marginTop: '14px', borderTop: '1.5px solid var(--bdr)', paddingTop: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '9px' }}>
-                <div style={{ width: '30px', height: '30px', background: 'linear-gradient(135deg,#43A047,#2E7D32)', borderRadius: '7px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', color: '#fff' }}>✓</div>
+                <div style={{ width: '30px', height: '30px', background: 'linear-gradient(135deg,#43A047,#2E7D32)', borderRadius: '7px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+                  <Check className="w-4 h-4" />
+                </div>
                 <div>
                   <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '13px', fontWeight: 700, color: 'var(--txt)', textTransform: 'uppercase', letterSpacing: '.4px' }}>Company Scope</div>
                   <div style={{ fontSize: '10px', color: 'var(--txt3)' }}>Painting · Insulation · Fireproofing · Special Treatment · Galvanizing · Pickling &amp; Passivation</div>
@@ -1923,17 +2172,18 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
               <div className="scope-grid">
                 {[
-                  { key: 'painting', label: 'Surface Preparation & Painting', icon: '🛠️' },
-                  { key: 'insulation', label: 'Insulation', icon: '🧥' },
-                  { key: 'fireproof', label: 'Fire Proofing', icon: '🔥' },
-                  { key: 'tsa', label: 'Special Treatment (TSA / FRE / FRP)', icon: '⚡' },
-                  { key: 'galv', label: 'Galvanizing', icon: '🔩' },
-                  { key: 'pickling', label: 'Pickling & Passivation', icon: '🧪' }
+                  { key: 'painting', label: 'Surface Preparation & Painting', icon: Wrench },
+                  { key: 'insulation', label: 'Insulation', icon: Layers },
+                  { key: 'fireproof', label: 'Fire Proofing', icon: Flame },
+                  { key: 'tsa', label: 'Special Treatment (TSA / FRE / FRP)', icon: Zap },
+                  { key: 'galv', label: 'Galvanizing', icon: ShieldCheck },
+                  { key: 'pickling', label: 'Pickling & Passivation', icon: FlaskConical }
                 ].map(item => {
                   const val = scope[item.key] || 'NO';
+                  const ScopeIcon = item.icon;
                   return (
                     <div key={item.key} className={`scope-it ${val === 'YES' ? 'is-yes' : val === 'NO' ? 'is-no' : ''}`}>
-                      <div className="scope-it-icon">{item.icon}</div>
+                      <div className="scope-it-icon"><ScopeIcon className="w-3.5 h-3.5" /></div>
                       <div className="scope-it-l">{item.label}</div>
                       <div className="yno-wrap">
                         <button 
@@ -1970,7 +2220,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION C: GENERAL REQUIREMENTS (Screenshot 2) ════ */}
       <div className={`sec ${collapsed.secC ? 'collapsed' : ''}`} id="secC">
         <div className="sec-hd" onClick={() => toggleSec('secC')}>
-          <div className="sec-hd-icon">🌍</div>
+          <div className="sec-hd-icon"><Globe className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">General Requirements</div>
             <div className="sec-hd-s">Environment, transportation, validation, MOC and cyclic service</div>
@@ -2190,7 +2440,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         <div className="sec-hd flex items-center justify-between" onClick={() => toggleSec('secD')}>
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FF5722] to-[#D84315] flex items-center justify-center text-white shadow-xs text-base flex-shrink-0">
-              🌡️
+              <Thermometer className="w-4 h-4 text-white" />
             </div>
             <div>
               <div className="sec-hd-t text-sm font-bold font-rajdhani text-[#1B222C] uppercase tracking-wide">
@@ -2212,7 +2462,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
           <div className="sec-body p-4">
             {/* Callout 1: Operating / Design Temperature */}
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FFF6F2] border border-[#FFCCBC] border-l-4 border-l-[#C62828] mb-3 shadow-2xs">
-              <div className="text-base flex-shrink-0 mt-0.5">🔴</div>
+              <AlertCircle className="w-4 h-4 text-[#C62828] flex-shrink-0 mt-0.5" />
               <div className="text-xs leading-relaxed">
                 <div className="font-bold text-[#C62828] font-rajdhani text-[12px] tracking-wider uppercase mb-0.5">
                   IMPORTANT — OPERATING / DESIGN TEMPERATURE
@@ -2225,7 +2475,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* Callout 2: Refractory Lining */}
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FFF8E7] border border-[#FFE082] border-l-4 border-l-[#F57C00] mb-4 shadow-2xs">
-              <div className="text-base flex-shrink-0 mt-0.5">⚠️</div>
+              <AlertTriangle className="w-4 h-4 text-[#F57C00] flex-shrink-0 mt-0.5" />
               <div className="text-xs leading-relaxed">
                 <div className="font-bold text-[#C62828] font-rajdhani text-[12px] tracking-wider uppercase mb-0.5">
                   IMPORTANT — REFRACTORY LINING
@@ -2593,7 +2843,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION E: OTHERS DETAILS / SPECIAL SYSTEMS (Screenshot 4) ════ */}
       <div className={`sec ${collapsed.secE ? 'collapsed' : ''}`} id="secE">
         <div className="sec-hd" onClick={() => toggleSec('secE')}>
-          <div className="sec-hd-icon">🧱</div>
+          <div className="sec-hd-icon"><Layers className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Insulation / Fireproofing / TSA · FRE · FRP / Galvanizing / Pickling Details</div>
             <div className="sec-hd-s">Thickness, type, description per scope category</div>
@@ -2605,8 +2855,8 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
           <div className="sec-body">
             {/* 1. Insulation Details */}
             <div style={{ marginBottom: '12px', padding: '11px', background: 'var(--bg5)', border: '1.5px solid var(--bdr)', borderRadius: '8px' }}>
-              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px' }}>
-                🧥 1. Insulation Details
+              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Layers className="w-3.5 h-3.5" /> 1. Insulation Details
               </div>
               <div className="grid g3">
                 <div className="fld">
@@ -2657,8 +2907,8 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* 2. Fireproofing Details */}
             <div style={{ marginBottom: '12px', padding: '11px', background: 'var(--bg5)', border: '1.5px solid var(--bdr)', borderRadius: '8px' }}>
-              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px' }}>
-                🔥 2. Fireproofing Details
+              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Flame className="w-3.5 h-3.5" /> 2. Fireproofing Details
               </div>
               <div className="grid g3">
                 <div className="fld">
@@ -2706,8 +2956,8 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* 3. TSA / FRP / FRE Details */}
             <div style={{ marginBottom: '12px', padding: '11px', background: 'var(--bg5)', border: '1.5px solid var(--bdr)', borderRadius: '8px' }}>
-              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px' }}>
-                ⚡ 3. TSA / FRP / FRE Details
+              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Zap className="w-3.5 h-3.5" /> 3. TSA / FRP / FRE Details
               </div>
               <div className="grid g3">
                 <div className="fld">
@@ -2756,8 +3006,8 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* 4. Galvanizing Details */}
             <div style={{ marginBottom: '12px', padding: '11px', background: 'var(--bg5)', border: '1.5px solid var(--bdr)', borderRadius: '8px' }}>
-              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px' }}>
-                🔩 4. Galvanizing Details
+              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldCheck className="w-3.5 h-3.5" /> 4. Galvanizing Details
               </div>
               <div className="grid g3">
                 <div className="fld">
@@ -2803,8 +3053,8 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* 5. Pickling & Passivation Details */}
             <div style={{ padding: '11px', background: 'var(--bg5)', border: '1.5px solid var(--bdr)', borderRadius: '8px' }}>
-              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px' }}>
-                🧪 5. Pickling &amp; Passivation Details
+              <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '12px', fontWeight: 700, color: 'var(--o1)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <FlaskConical className="w-3.5 h-3.5" /> 5. Pickling &amp; Passivation Details
               </div>
               <div className="grid g3">
                 <div className="fld">
@@ -2856,7 +3106,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION F: COATING SYSTEM DESIGN (Screenshot 5) ════ */}
       <div className={`sec ${collapsed.secF ? 'collapsed' : ''}`} id="secF">
         <div className="sec-hd" onClick={() => toggleSec('secF')}>
-          <div className="sec-hd-icon">🎨</div>
+          <div className="sec-hd-icon"><Paintbrush className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Coating System Design</div>
             <div className="sec-hd-s">Surface preparation, primer, intermediate, finish coat with DFT and area</div>
@@ -2867,7 +3117,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         {!collapsed.secF && (
           <div className="sec-body">
             <div className="imp" style={{ background: 'linear-gradient(135deg,#E3F2FD,#BBDEFB)', borderColor: '#1976D2', borderLeftColor: '#0D47A1' }}>
-              <div className="imp-ic" style={{ color: '#0D47A1' }}>ℹ️</div>
+              <div className="imp-ic" style={{ color: '#0D47A1' }}><Info className="w-4 h-4" /></div>
               <div className="imp-t" style={{ color: '#0D47A1' }}>
                 <b style={{ color: '#0D47A1' }}>Auto-Linked from Section D</b>
                 <div className="imp-t-body">First column "Coating System For" auto-populates from components in Section D where Painting = YES. Editable as needed.</div>
@@ -3072,7 +3322,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
 
             {/* Area Summary (Screenshot 5) */}
             <div className="area-summary">
-              <div className="area-summary-h">📐 Coating System — Area Summary</div>
+              <div className="area-summary-h flex items-center gap-1.5"><Ruler className="w-4 h-4 text-[#E87B1E]" /><span>Coating System — Area Summary</span></div>
               <div className="area-summary-row">
                 <span className="l">Total Surface Preparation Area:</span>
                 <span className="v" id="totalSPArea">{areaSummary.totalPrepArea ? `${areaSummary.totalPrepArea} m²` : '— m²'}</span>
@@ -3106,7 +3356,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION G: PAINT TESTING REQUIREMENTS (Screenshot 6) ════ */}
       <div className={`sec ${collapsed.secG ? 'collapsed' : ''}`} id="secG">
         <div className="sec-hd" onClick={() => toggleSec('secG')}>
-          <div className="sec-hd-icon">🧪</div>
+          <div className="sec-hd-icon"><FlaskConical className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Paint Testing Requirements</div>
             <div className="sec-hd-s">Laboratory, certification standards, additional testing</div>
@@ -3172,7 +3422,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             <div className="fld" style={{ marginTop: '14px' }}>
               <label className="lbl">Additional Testing Requirement <span className="hint">(attach files / photos as special annexure)</span></label>
               <div className="file-attach-bar">
-                <span style={{ fontSize: '18px', color: 'var(--o2)' }}>📎</span>
+                <Paperclip className="w-4 h-4 shrink-0" style={{ color: 'var(--o2)' }} />
                 <div className="info">Attach <b>files, photos, PDFs or test certificates</b> here. Files are saved with the draft and printed as annexure.</div>
                 <input 
                   type="file" 
@@ -3189,10 +3439,11 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
                 />
                 <button 
                   type="button" 
-                  className="file-attach-btn" 
+                  className="file-attach-btn inline-flex items-center gap-1.5" 
                   onClick={() => document.getElementById('addtlFiles')?.click()}
                 >
-                  📎 Attach Files
+                  <Paperclip className="w-3.5 h-3.5" />
+                  <span>Attach Files</span>
                 </button>
               </div>
 
@@ -3221,7 +3472,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION H: APPROVED PRIMER & PAINT MANUFACTURERS (Screenshot 7) ════ */}
       <div className={`sec ${collapsed.secH ? 'collapsed' : ''}`} id="secH">
         <div className="sec-hd" onClick={() => toggleSec('secH')}>
-          <div className="sec-hd-icon">🏭</div>
+          <div className="sec-hd-icon"><Factory className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Approved Primer &amp; Paint Manufacturers</div>
             <div className="sec-hd-s">Editable manufacturer list — auto-populated from Section F selections</div>
@@ -3232,7 +3483,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         {!collapsed.secH && (
           <div className="sec-body">
             <div className="imp" style={{ background: 'linear-gradient(135deg,#E3F2FD,#BBDEFB)', borderColor: '#1976D2', borderLeftColor: '#0D47A1' }}>
-              <div className="imp-ic" style={{ color: '#0D47A1' }}>ℹ️</div>
+              <div className="imp-ic" style={{ color: '#0D47A1' }}><Info className="w-4 h-4" /></div>
               <div className="imp-t" style={{ color: '#0D47A1' }}>
                 <b style={{ color: '#0D47A1' }}>Auto-Linked from Section F</b>
                 <div className="imp-t-body">Only paint generic types selected in Section F appear here. All product names are editable. Click <strong>↻ Sync from Section F</strong> to refresh.</div>
@@ -3350,7 +3601,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
             </div>
 
             <div className="special-comment" style={{ marginTop: '10px' }}>
-              <div className="special-comment-h">💬 Specialized Coating Material — Comment</div>
+              <div className="special-comment-h flex items-center gap-1.5"><MessageSquare className="w-4 h-4 text-[#E87B1E]" /><span>Specialized Coating Material — Comment</span></div>
               <div style={{ fontSize: '10.5px', color: 'var(--txt2)', marginBottom: '6px' }}>
                 Specialized Coating Material has been selected in coating system. If you want to add a comment, you may add accordingly below.
               </div>
@@ -3368,7 +3619,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION I: REVISION HISTORY (Screenshot 8) ════ */}
       <div className={`sec ${collapsed.secI ? 'collapsed' : ''}`} id="secI">
         <div className="sec-hd" onClick={() => toggleSec('secI')}>
-          <div className="sec-hd-icon">📝</div>
+          <div className="sec-hd-icon"><FileText className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">Revision History</div>
             <div className="sec-hd-s">Document revision tracking — Rev No., Date, Prepared / Reviewed / Approved</div>
@@ -3511,7 +3762,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
       {/* ════ SECTION NOTES: GENERAL NOTES & ADDITIONAL COMMENTS (Screenshot 9) ════ */}
       <div className={`sec ${collapsed.secN ? 'collapsed' : ''}`} id="secN">
         <div className="sec-hd" onClick={() => toggleSec('secN')}>
-          <div className="sec-hd-icon">📝</div>
+          <div className="sec-hd-icon"><FileText className="w-4 h-4 text-white" /></div>
           <div className="sec-hd-text">
             <div className="sec-hd-t">General Notes &amp; Additional Comments</div>
             <div className="sec-hd-s">Any other inputs not covered above</div>
@@ -3538,27 +3789,30 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         <div className="flex flex-wrap items-center gap-2">
           <button 
             type="button" 
-            className="btn" 
+            className="btn inline-flex items-center gap-1.5" 
             onClick={() => {
               handleSaveToRegister();
               setValidationModalOpen(true);
             }}
           >
-            ▶ Generate &amp; Validate Summary
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Generate &amp; Validate Summary</span>
           </button>
           <button 
             type="button" 
-            className="btn btw" 
+            className="btn btw inline-flex items-center gap-1.5" 
             onClick={handleSaveDraft}
           >
-            💾 Save Draft
+            <Save className="w-4 h-4" />
+            <span>Save Draft</span>
           </button>
           <button 
             type="button" 
-            className="btn btr" 
+            className="btn btr inline-flex items-center gap-1.5" 
             onClick={handleGlobalReset}
           >
-            ↺ Clear All
+            <RotateCcw className="w-4 h-4" />
+            <span>Clear All</span>
           </button>
         </div>
 
@@ -3600,7 +3854,7 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
         <div className="summary-modal show" onClick={() => setValidationModalOpen(false)}>
           <div className="summary-modal-in" onClick={e => e.stopPropagation()}>
             <div className="summary-modal-h">
-              <div className="summary-modal-h-t">✅ Specification Validation Summary</div>
+              <div className="summary-modal-h-t flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600" /><span>Specification Validation Summary</span></div>
               <button type="button" className="close" onClick={() => setValidationModalOpen(false)}>×</button>
             </div>
             <div className="summary-body">
@@ -3630,12 +3884,14 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
               </div>
 
               {progressData.pct < 70 ? (
-                <div className="summary-warn">
-                  ⚠️ Note: Specification is {progressData.pct}% complete. Some sections or required fields are still missing. You can continue drafting or generate the dossier preview.
+                <div className="summary-warn flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>Note: Specification is {progressData.pct}% complete. Some sections or required fields are still missing. You can continue drafting or generate the dossier preview.</span>
                 </div>
               ) : (
-                <div className="summary-ok">
-                  ✓ Specification passes key validation thresholds! Ready for dossier preview and client submission.
+                <div className="summary-ok flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>Specification passes key validation thresholds! Ready for dossier preview and client submission.</span>
                 </div>
               )}
             </div>
@@ -3649,13 +3905,14 @@ export default function SpecificationReadingPage({ activeSubSection, onNavigateS
               </button>
               <button 
                 type="button" 
-                className="btn" 
+                className="btn inline-flex items-center gap-1.5" 
                 onClick={() => {
                   setValidationModalOpen(false);
                   setPreviewModalOpen(true);
                 }}
               >
-                👁 Preview Dossier
+                <Eye className="w-4 h-4" />
+                <span>Preview Dossier</span>
               </button>
             </div>
           </div>

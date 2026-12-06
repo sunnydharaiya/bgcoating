@@ -13,7 +13,12 @@ import {
   BookOpen, 
   Printer, 
   CheckCircle2, 
-  Sparkles 
+  Sparkles,
+  BarChart3,
+  Pencil,
+  Clock,
+  Eye,
+  ClipboardList
 } from 'lucide-react';
 import { STANDARD_PRESETS } from '../../data/specDatabase';
 import { useGuideline } from '../../context/GuidelineContext';
@@ -116,7 +121,7 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
               Surface Treatment &amp; Coating <span>Specification Reading</span>
             </h1>
             <p className="ng-sub">
-              A premium engineering platform by BG Group of Paint &amp; Coating Consultants — collect, validate &amp; manage MNC-grade coating specification readings for paint, insulation, fireproofing, TSA / FRE / FRP, galvanizing &amp; pickling projects.
+              Collect, validate, and manage coating specification readings across paint, insulation, fireproofing, TSA, galvanizing, and pickling scopes.
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-3.5">
               <button 
@@ -124,7 +129,8 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
                 onClick={() => onSelectSection('scope')}
                 className="ng-btn cursor-pointer"
               >
-                <span>✨ Start Extraction Now</span>
+                <Sparkles className="w-5 h-5 shrink-0" />
+                <span>Start Extraction Now</span>
               </button>
               <button
                 type="button"
@@ -152,7 +158,9 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
         <div className="kpis">
           <div className="kpi" onClick={() => onSelectSection('register')}>
             <div className="kpi-top">
-              <div className="kpi-ico">📊</div>
+              <div className="kpi-ico text-[#D97706]">
+                <BarChart3 className="w-5 h-5" />
+              </div>
               <span className="kpi-arr">→</span>
             </div>
             <div className="kpi-num">2</div>
@@ -161,7 +169,9 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
           </div>
           <div className="kpi" onClick={() => onSelectSection('register')}>
             <div className="kpi-top">
-              <div className="kpi-ico">✏️</div>
+              <div className="kpi-ico text-[#E65100]">
+                <Pencil className="w-5 h-5" />
+              </div>
               <span className="kpi-arr">→</span>
             </div>
             <div className="kpi-num" style={{ color: '#E65100' }}>1</div>
@@ -170,7 +180,9 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
           </div>
           <div className="kpi" onClick={() => onSelectSection('register')}>
             <div className="kpi-top">
-              <div className="kpi-ico">✅</div>
+              <div className="kpi-ico text-[#2E7D32]">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
               <span className="kpi-arr">→</span>
             </div>
             <div className="kpi-num" style={{ color: '#2E7D32' }}>1</div>
@@ -179,7 +191,9 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
           </div>
           <div className="kpi" onClick={() => onSelectSection('register')}>
             <div className="kpi-top">
-              <div className="kpi-ico">⌛</div>
+              <div className="kpi-ico text-[#1565C0]">
+                <Clock className="w-5 h-5" />
+              </div>
               <span className="kpi-arr">→</span>
             </div>
             <div className="kpi-num" style={{ color: '#1565C0' }}>1</div>
@@ -198,28 +212,36 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
         </div>
         <div className="qa">
           <div className="qa-tile" onClick={() => onSelectSection('scope')}>
-            <div className="qa-ic">✨</div>
+            <div className="qa-ic text-white">
+              <Sparkles className="w-5 h-5" />
+            </div>
             <div>
               <div className="qa-tt">New Generation</div>
               <div className="qa-td">Start a fresh coating specification reading</div>
             </div>
           </div>
           <div className="qa-tile" onClick={() => onSelectSection('register')}>
-            <div className="qa-ic">📊</div>
+            <div className="qa-ic text-white">
+              <BarChart3 className="w-5 h-5" />
+            </div>
             <div>
               <div className="qa-tt">Report Register</div>
               <div className="qa-td">Open all saved sheets</div>
             </div>
           </div>
           <div className="qa-tile" onClick={() => onSelectSection('preview')}>
-            <div className="qa-ic">👁</div>
+            <div className="qa-ic text-white">
+              <Eye className="w-5 h-5" />
+            </div>
             <div>
               <div className="qa-tt">Preview Latest</div>
               <div className="qa-td">Read-only report preview</div>
             </div>
           </div>
           <div className="qa-tile" onClick={() => onSelectSection('report')}>
-            <div className="qa-ic">🖨️</div>
+            <div className="qa-ic text-white">
+              <Printer className="w-5 h-5" />
+            </div>
             <div>
               <div className="qa-tt flex items-center gap-1.5">
                 <span>Print Existing</span>
@@ -235,8 +257,9 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
       {/* 9 Modular Sections Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">
-            📋 Specification Design Sections (9 Interactive Modules)
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-[#F7941D]" />
+            <span>Specification Design Sections (9 Interactive Modules)</span>
           </h2>
           <span className="text-[11px] text-slate-400 font-mono">Click any section to edit parameters</span>
         </div>
@@ -335,7 +358,7 @@ export default function SpecHub({ onSelectSection, onApplyPreset, specData }) {
           </span>
         </div>
         <div className="text-[11px] text-slate-400 font-sans">
-          Surat, Gujarat, India &nbsp;·&nbsp; <a href="https://bgcoating.com/" target="_blank" rel="noreferrer" className="text-[#F7941D] hover:underline">bgcoating.com</a> &nbsp;·&nbsp; <a href="tel:+919925810408" className="text-slate-300 hover:text-white">+91 99258 10408</a>
+          Specification Extraction &amp; Engineering Compliance
         </div>
       </footer>
 

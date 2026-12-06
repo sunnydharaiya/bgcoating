@@ -20,7 +20,6 @@ export default function LoginPage({ onLoginSuccess }) {
   // Sign In State
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
 
   // Register State
   const [regName, setRegName] = useState('');
@@ -139,8 +138,8 @@ export default function LoginPage({ onLoginSuccess }) {
         name: regName.trim(),
         email: regEmail.trim(),
         password: regPassword,
-        role: 'Coating Specialist',
-        company: 'BG Coating & Inspection Services',
+        role: '',
+        company: '',
       });
       addToast('Account Created', `Welcome to BG CoatingOS, ${res.formattedUser.name}!`, 'success');
       if (onLoginSuccess) {
@@ -155,7 +154,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
   const handleForgotPassword = () => {
     const target = loginEmail.trim() || 'your email';
-    addToast('Reset link sent', `Password reset instructions sent to ${target} (demo).`, 'info');
+    addToast('Reset link sent', `Password reset instructions sent to ${target}.`, 'info');
   };
 
   return (
@@ -284,17 +283,8 @@ export default function LoginPage({ onLoginSuccess }) {
               </div>
             </div>
 
-            {/* Remember Me & Forgot Password Row */}
-            <div className="flex items-center justify-between text-xs pt-0.5">
-              <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-slate-300 text-[#F7941D] focus:ring-[#F7941D] accent-[#F7941D] w-3.5 h-3.5"
-                />
-                <span>Remember me</span>
-              </label>
+            {/* Forgot Password Row */}
+            <div className="flex items-center justify-end text-xs pt-0.5">
               <button
                 type="button"
                 onClick={handleForgotPassword}

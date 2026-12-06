@@ -1,4 +1,5 @@
 import React from 'react';
+import { Droplets, Save, Check } from 'lucide-react';
 
 export default function BlasterWatermarkSheet({
   watermark,
@@ -23,18 +24,9 @@ export default function BlasterWatermarkSheet({
         </div>
       </div>
 
-      <div className="pro-note">
-        <div className="pro-note-ic">💧</div>
-        <div className="pro-note-t">
-          <b>Free version:</b> watermark is <b>mandatory</b> and cannot be removed — every Preview &amp; Print page carries a low-opacity
-          diagonal "BG Group of Paint and Coating Consultant" watermark.<br />
-          <b>Pro version:</b> the toggle below unlocks and the watermark can be switched ON / OFF for Preview &amp; Print.
-        </div>
-      </div>
-
       <div className="wm-card">
         <div className="wm-card-l">
-          <div className="wm-card-t">💧 Diagonal Watermark on Preview &amp; Print</div>
+          <div className="wm-card-t flex items-center gap-1.5"><Droplets className="w-4 h-4" /> Diagonal Watermark on Preview &amp; Print</div>
           <div className="wm-card-s" id="wm-status-text">
             Watermark: <b>{isEnabled ? 'ON (Pro — toggle available)' : 'OFF (Watermark Removed)'}</b>
           </div>
@@ -72,8 +64,8 @@ export default function BlasterWatermarkSheet({
       </div>
 
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}>💾 Save as Draft</button>
-        <button type="button" className="btn btn-validate-std" onClick={onValidate}>✓ Validate &amp; Approve</button>
+        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save as Draft</button>
+        <button type="button" className="btn btn-validate-std" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
         <button type="button" className="btn btn-save" onClick={() => onNavigate('print')}>Next: Print Report →</button>
       </div>
     </div>

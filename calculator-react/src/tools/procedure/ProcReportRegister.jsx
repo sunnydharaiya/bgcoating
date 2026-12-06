@@ -15,7 +15,9 @@ import {
   RotateCcw, 
   Sparkles,
   Layers,
-  FolderOpen
+  FolderOpen,
+  AlertTriangle,
+  XCircle
 } from 'lucide-react';
 import { procedureService } from '../../services/procedureService';
 
@@ -30,11 +32,11 @@ export default function ProcReportRegister({
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [toastMessage, setToastMessage] = useState('');
+  const [toastMessage, setToastMessage] = useState(null);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
+  const showToast = (msg, type = 'success') => {
+    setToastMessage({ msg, type });
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
   // Fetch records from backend API
@@ -66,7 +68,7 @@ export default function ProcReportRegister({
   // Save current active procedure into Register
   const handleSaveCurrentToRegister = async () => {
     if (!state?.docNo && !state?.projectName) {
-      showToast('⚠️ Please enter Document No. or Project Name before saving to register.');
+      showToast('Please enter Document No. or Project Name before saving to register.', 'warn');
       return;
     }
 
@@ -75,10 +77,10 @@ export default function ProcReportRegister({
         ...state,
         status: state.status || 'Draft'
       });
-      showToast(`✓ Registered ${saved.docNo || 'procedure'} successfully!`);
+      showToast(`Registered ${saved.docNo || 'procedure'} successfully!`, 'success');
       await fetchRecords();
     } catch (e) {
-      showToast('❌ Failed to register procedure.');
+      showToast('Failed to register procedure.', 'error');
     }
   };
 
@@ -150,10 +152,10 @@ export default function ProcReportRegister({
 
     try {
       const saved = await procedureService.saveReport(sampleRecord);
-      showToast('✓ Saudi Aramco sample procedure loaded into register!');
+      showToast('Saudi Aramco sample procedure loaded into register!', 'success');
       await fetchRecords();
     } catch (e) {
-      showToast('❌ Failed to load sample record.');
+      showToast('Failed to load sample record.', 'error');
     }
   };
 
@@ -162,10 +164,10 @@ export default function ProcReportRegister({
     if (!window.confirm('Delete this coating procedure permanently from register?')) return;
     try {
       await procedureService.deleteReport(id);
-      showToast('✓ Procedure record deleted.');
+      showToast('Procedure record deleted.', 'success');
       await fetchRecords();
     } catch (e) {
-      showToast('❌ Failed to delete record.');
+      showToast('Failed to delete record.', 'error');
     }
   };
 
@@ -181,17 +183,17 @@ export default function ProcReportRegister({
     };
     try {
       await procedureService.saveReport(cloned);
-      showToast(`✓ Cloned ${cloned.docNo} to register!`);
+      showToast(`Cloned ${cloned.docNo} to register!`, 'success');
       await fetchRecords();
     } catch (e) {
-      showToast('❌ Failed to duplicate procedure.');
+      showToast('Failed to duplicate procedure.', 'error');
     }
   };
 
   // Export register to CSV
   const handleExportCSV = () => {
     if (records.length === 0) {
-      showToast('⚠️ No procedure records to export.');
+      showToast('No procedure records to export.', 'warn');
       return;
     }
 
@@ -221,7 +223,7 @@ export default function ProcReportRegister({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast('✓ Exported procedure register to CSV');
+    showToast('Exported procedure register to CSV', 'success');
   };
 
   // Filtered list
@@ -252,7 +254,14 @@ export default function ProcReportRegister({
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#1B222C] text-white px-4 py-2.5 rounded-xl shadow-2xl border border-amber-500/30 text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
-          <span>{toastMessage}</span>
+          {toastMessage.type === 'warn' ? (
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          ) : toastMessage.type === 'error' ? (
+            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toastMessage.msg}</span>
         </div>
       )}
 
@@ -293,7 +302,7 @@ export default function ProcReportRegister({
             className="text-xs text-[#4E5B6A] hover:bg-gray-100 border border-gray-300 font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
             title="Load standard offshore Aramco specification sample"
           >
-            <span>🇸🇦</span>
+            <FileText className="w-3.5 h-3.5 text-emerald-700" />
             Sample Aramco Record
           </button>
 

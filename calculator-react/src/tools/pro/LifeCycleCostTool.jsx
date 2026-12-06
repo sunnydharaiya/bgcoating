@@ -1,4 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import {
+  TrendingUp,
+  BookOpen,
+  Play,
+  RotateCcw,
+  Scale,
+  Plus,
+  Trash2,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  Trophy,
+  Info,
+  AlertTriangle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
@@ -139,10 +156,10 @@ export default function LifeCycleCostTool() {
     const isLong = clVal >= 20;
     const isMed = clVal >= 10 && clVal < 20;
     const g = isLong 
-      ? { bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: '🏆' }
+      ? { bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: 'trophy' }
       : isMed 
-        ? { bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', ic: '🔵' }
-        : { bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', ic: '⚠️' };
+        ? { bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', ic: 'info' }
+        : { bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', ic: 'warn' };
 
     setRes({
       areaVal,
@@ -246,7 +263,7 @@ export default function LifeCycleCostTool() {
             perM2: log.results.cost_per_sqm_inr_m2,
             npv: log.results.npv_inr,
             cls: log.results.durability_classification,
-            g: { bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: '🏆' },
+            g: { bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: 'trophy' },
             sys: log.inputs?.coating_system || 'Coating System',
             proj: log.inputs?.project,
             asset: log.inputs?.asset
@@ -337,12 +354,12 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
   return (
     <div className="sub-sec card active" id="pro-lcc">
       <div className="ch">
-        <div className="ci">💹</div>
+        <div className="ci"><TrendingUp className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Coating Life Cycle Cost (LCC) Calculator</div>
           <div className="cs">Total Cost of Ownership over asset design life — initial + inspection + maintenance + repair + recoating</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('pro-lcc')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('pro-lcc')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · LCC-1</div>
       </div>
 
@@ -891,8 +908,8 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Life Cycle Cost</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Life Cycle Cost</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -902,8 +919,9 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
 
               {/* Verdict Banner */}
               <div style={{ background: res.g.bg, border: `1.5px solid ${res.g.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }}>
-                  {res.g.ic} {res.cls}
+                <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: res.g.c1 }} className="flex items-center justify-center gap-2">
+                  {res.g.ic === 'trophy' ? <Trophy className="w-5 h-5 shrink-0" /> : res.g.ic === 'info' ? <Info className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
+                  <span>{res.cls}</span>
                 </div>
                 <div style={{ fontSize: '12.5px', fontWeight: 600, color: res.g.c2, marginTop: '3px' }}>
                   Total LCC: {formatCur(res.lcc)} over {res.dlVal} Years &nbsp;·&nbsp; Annualized: {formatCur(res.ann)}/yr &nbsp;·&nbsp; ₹{formatNum(res.perM2, 1)}/m²
@@ -979,14 +997,14 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
               {/* Comparative Analysis */}
               <div style={{ marginTop: '14px', padding: '12px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderRadius: 'var(--r)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--brand-crimson)', flex: 1 }}>
-                    ⚖️ Comparative Analysis — up to 3 systems
+                  <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--brand-crimson)', flex: 1 }} className="flex items-center gap-1.5">
+                    <Scale className="w-4 h-4 shrink-0" /> Comparative Analysis — up to 3 systems
                   </div>
                   <button className="btn" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={addCompare}>
-                    ➕ Add This System to Comparison
+                    <Plus className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Add This System to Comparison
                   </button>
                   <button className="btn-reset" style={{ padding: '8px 14px', fontSize: '12px' }} onClick={clearCompare}>
-                    🗑 Clear
+                    <Trash2 className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Clear
                   </button>
                 </div>
 
@@ -1024,7 +1042,7 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
 
               {/* Input Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Life Cycle Cost Analysis Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Life Cycle Cost Analysis Summary</div>
                 <div className="dr"><span className="dk">Asset / Project</span><span className="dv">{res.asset} ({res.proj})</span></div>
                 <div className="dr"><span className="dk">Coating System</span><span className="dv">{res.sys}</span></div>
                 <div className="dr"><span className="dk">Surface Area / Design Life</span><span className="dv">{res.areaVal.toLocaleString()} m² / {res.dlVal} yrs</span></div>
@@ -1041,11 +1059,11 @@ Recoating Cost (${res.nRec} cycles): ${formatCur(res.cRecTot)}`;
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-share" onClick={handleShare}>📤 Share Text</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-share" onClick={handleShare}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting LCC schedule...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

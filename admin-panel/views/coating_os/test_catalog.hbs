@@ -1,0 +1,223 @@
+<!-- Section Header Banner -->
+<div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+  <div>
+    <div class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">CoatingOS Catalog</div>
+    <h2 class="text-lg font-bold text-slate-900 mt-0.5">QA/QC Test Catalog</h2>
+    <p class="text-xs text-slate-500">Manage qualification and inspection test items, standards, and acceptance requirements across CoatingOS modules.</p>
+  </div>
+  <button type="button" onclick="openTestModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-md shadow-2xs transition flex items-center gap-2 shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <span>Add Quality Test</span>
+  </button>
+</div>
+
+<!-- Filter Toolbar -->
+<div class="bg-white border border-slate-200 rounded-md p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-2xs">
+  <div class="flex items-center gap-2 w-full sm:w-auto">
+    <span class="text-slate-500 font-medium shrink-0">Filter by Category:</span>
+    <form method="GET" action="/admin/coating-os/test-catalog" class="inline-block w-full sm:w-auto">
+      <select name="category" onchange="this.form.submit()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-blue-600 transition text-xs">
+        <option value="">All Categories</option>
+        <option value="blaster" {{#if (eq selectedCategory 'blaster')}}selected{{/if}}>Blaster</option>
+        <option value="painter" {{#if (eq selectedCategory 'painter')}}selected{{/if}}>Painter</option>
+        <option value="tsa" {{#if (eq selectedCategory 'tsa')}}selected{{/if}}>TSA</option>
+        <option value="inspection" {{#if (eq selectedCategory 'inspection')}}selected{{/if}}>Inspection</option>
+        <option value="general" {{#if (eq selectedCategory 'general')}}selected{{/if}}>General QA/QC</option>
+      </select>
+    </form>
+  </div>
+  <div class="text-slate-500 text-xs font-medium">
+    Total <span class="font-bold text-slate-900 font-mono">{{tests.length}}</span> items
+  </div>
+</div>
+
+<!-- Test Catalog Table -->
+<div class="bg-white border border-slate-200 rounded-md overflow-hidden shadow-2xs">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-[11px]">
+        <tr>
+          <th class="px-4 py-3">Category</th>
+          <th class="px-4 py-3">Test Name</th>
+          <th class="px-4 py-3">Standard</th>
+          <th class="px-4 py-3">Requirement</th>
+          <th class="px-4 py-3">Unit</th>
+          <th class="px-4 py-3">Type</th>
+          <th class="px-4 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 text-slate-700">
+        {{#each tests}}
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold uppercase">
+              {{this.category}}
+            </span>
+          </td>
+          <td class="px-4 py-3 font-semibold text-slate-900">{{this.test_name}}</td>
+          <td class="px-4 py-3 font-mono text-slate-600">{{#if this.standard}}{{this.standard}}{{else}}<span class="italic text-slate-400">—</span>{{/if}}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-sm truncate">{{#if this.requirement}}{{this.requirement}}{{else}}<span class="italic text-slate-400">No requirement</span>{{/if}}</td>
+          <td class="px-4 py-3 font-mono text-slate-600">{{#if this.unit}}{{this.unit}}{{else}}—{{/if}}</td>
+          <td class="px-4 py-3">
+            {{#if this.is_standard}}
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px]">Standard</span>
+            {{else}}
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-medium text-[10px]">Custom</span>
+            {{/if}}
+          </td>
+          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+            <button
+              type="button"
+              onclick="editTestModal({{json this}})"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-medium border border-slate-200 transition"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onclick="openConfirmModal({
+                title: 'Delete Quality Test Item',
+                description: 'Are you sure you want to delete test &quot;{{this.test_name}}&quot;? This action cannot be undone.',
+                confirmActionUrl: '/admin/coating-os/test-catalog/{{this.id}}/delete',
+                confirmText: 'Delete Test'
+              })"
+              class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-md text-xs font-medium border border-red-200 transition"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="7" class="p-0">
+            {{> empty_state emptyTitle="No Quality Tests Found" emptyDescription="No QA/QC test items matched the current filter." createUrl="javascript:openTestModal()" createText="Add First Test"}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Form for Create / Edit Quality Test Item -->
+<div id="testModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="testModalHeading" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden transition-opacity flex items-center justify-center p-4">
+  <div id="testModalCard" class="bg-white border border-slate-200 rounded-lg shadow-xl max-w-lg w-full p-6 space-y-5 transform scale-95 transition-all max-h-[90vh] overflow-y-auto custom-scrollbar">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3.5">
+      <div>
+        <h3 id="testModalHeading" class="text-base font-semibold text-slate-900">Add Quality Test Item</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Define test category, name, governing standard, and acceptance criteria.</p>
+      </div>
+      <button type="button" onclick="closeTestModal()" aria-label="Close modal" class="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-100">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="testCatalogForm" method="POST" action="/admin/coating-os/test-catalog/create" class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Category *</label>
+          <select id="testCategory" name="category" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+            <option value="blaster">Blaster Qualification</option>
+            <option value="painter">Painter Qualification</option>
+            <option value="tsa">TSA Qualification</option>
+            <option value="inspection">Coating Inspection</option>
+            <option value="general" selected>General QA/QC</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Unit</label>
+          <input id="testUnit" type="text" name="unit" placeholder="e.g. µm, MPa, µS/cm" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Test Name *</label>
+        <input id="testName" type="text" name="test_name" required placeholder="e.g. Surface Profile Measurement (Replica Tape)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Standard</label>
+        <input id="testStandard" type="text" name="standard" placeholder="e.g. ASTM D4417 Method C / ISO 8503-5" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs font-mono focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition">
+      </div>
+
+      <div>
+        <label class="block font-medium text-slate-700 mb-1">Acceptance Requirement</label>
+        <textarea id="testRequirement" name="requirement" rows="3" placeholder="e.g. 50 - 75 µm Rz anchor profile..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md text-slate-900 text-xs focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"></textarea>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+        <input id="testIsStandard" type="checkbox" name="is_standard" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-600">
+        <span>Publish as Standard Catalog Test</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+        <button type="button" onclick="closeTestModal()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-md border border-slate-200 transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md shadow-2xs transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span id="testSubmitText">Save Quality Test</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function showTestModal() {
+    const backdrop = document.getElementById('testModalBackdrop');
+    const card = document.getElementById('testModalCard');
+    backdrop.classList.remove('hidden');
+    setTimeout(() => {
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+    }, 10);
+  }
+
+  function openTestModal() {
+    const form = document.getElementById('testCatalogForm');
+    form.action = '/admin/coating-os/test-catalog/create';
+    document.getElementById('testModalHeading').textContent = 'Add Quality Test Item';
+    document.getElementById('testSubmitText').textContent = 'Save Quality Test';
+    document.getElementById('testCategory').value = 'general';
+    document.getElementById('testUnit').value = '';
+    document.getElementById('testName').value = '';
+    document.getElementById('testStandard').value = '';
+    document.getElementById('testRequirement').value = '';
+    document.getElementById('testIsStandard').checked = true;
+    showTestModal();
+  }
+
+  function editTestModal(item) {
+    const form = document.getElementById('testCatalogForm');
+    form.action = '/admin/coating-os/test-catalog/' + item.id + '/edit';
+    document.getElementById('testModalHeading').textContent = 'Edit Quality Test Item';
+    document.getElementById('testSubmitText').textContent = 'Update Quality Test';
+    document.getElementById('testCategory').value = item.category || 'general';
+    document.getElementById('testUnit').value = item.unit || '';
+    document.getElementById('testName').value = item.test_name || '';
+    document.getElementById('testStandard').value = item.standard || '';
+    document.getElementById('testRequirement').value = item.requirement || '';
+    document.getElementById('testIsStandard').checked = Boolean(item.is_standard);
+    showTestModal();
+  }
+
+  function closeTestModal() {
+    const backdrop = document.getElementById('testModalBackdrop');
+    const card = document.getElementById('testModalCard');
+    card.classList.remove('scale-100');
+    card.classList.add('scale-95');
+    setTimeout(() => {
+      backdrop.classList.add('hidden');
+    }, 150);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      const backdrop = document.getElementById('testModalBackdrop');
+      if (backdrop && !backdrop.classList.contains('hidden')) {
+        closeTestModal();
+      }
+    }
+  });
+</script>

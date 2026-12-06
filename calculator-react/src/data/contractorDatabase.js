@@ -175,35 +175,71 @@ export const INITIAL_CONTRACTOR_STATE = {
 
 export function calcContractorKPIs(state) {
   const projects = state.projects || [];
+  const workforce = state.workforce || [];
+  const dailyLogs = state.dailyLogs || [];
+  const consumables = state.consumables || [];
+  const assets = state.assets || [];
+
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const currentMonth = today.slice(0, 7);
+
+  const progressLogs = dailyLogs.filter(l => (l.type || 'progress') === 'progress');
+  const todayLogs = progressLogs.filter(l => l.date === today);
+  const mtdLogs = progressLogs.filter(l => String(l.date || '').startsWith(currentMonth));
+
   const totalProjects = projects.length;
+  const activeProjects = projects.filter(p => p.status === 'Active').length;
   const activeDpr = projects.filter(p => p.activeDpr).length;
   const sitesCount = (state.sites || []).length;
-  const workforceCount = (state.workforce || []).length;
-  const presentToday = 0; // matching screenshot value 0
-  const surfacePrepToday = 0; // matching screenshot 0 m²
-  const paintCoatToday = 0; // matching screenshot 0 m²
-  const productivityMtd = 0; // 0 m²/man-d
-  const otHoursMtd = 0; // 0 hrs
-  const assetsCount = (state.assets || []).length;
-  const consumablesCount = (state.consumables || []).length;
-  const monthlyCtc = (state.workforce || []).reduce((acc, w) => acc + (w.monthlyCtc || 0), 0) || 30084;
-  const criticalAlerts = 0;
-  const projectHealth = 'No Data';
+  const workforceCount = workforce.length;
+
+  const totalContractedArea = projects.reduce((acc, p) => acc + (Number(p.totalArea) || 0), 0);
+  const totalCompletedPrep = projects.reduce((acc, p) => acc + (Number(p.completedPrep) || 0), 0);
+  const totalCompletedCoat = projects.reduce((acc, p) => acc + (Number(p.completedCoat) || 0), 0);
+
+  const mtdAreaFromLogs = mtdLogs.reduce(
+    (acc, l) => acc + (Number(l.prepArea) || 0) + (Number(l.coatArea) || 0),
+    0
+  );
+  const protectedSurfaceMtd = mtdAreaFromLogs > 0 ? mtdAreaFromLogs : (totalCompletedPrep + totalCompletedCoat);
+
+  const surfacePrepToday = todayLogs.reduce((acc, l) => acc + (Number(l.prepArea) || 0), 0);
+  const paintCoatToday = todayLogs.reduce((acc, l) => acc + (Number(l.coatArea) || 0), 0);
+
+  const loggedManpowerToday = todayLogs.reduce((acc, l) => acc + (Number(l.manpower) || 0), 0);
+  const presentToday = loggedManpowerToday > 0 ? Math.min(workforceCount || loggedManpowerToday, loggedManpowerToday) : 0;
+
+  const mtdManDays = mtdLogs.reduce((acc, l) => acc + (Number(l.manpower) || 0), 0);
+  const productivityMtd = mtdManDays > 0 ? Math.round((mtdAreaFromLogs / mtdManDays) * 10) / 10 : 0;
+  const otHoursMtd = Math.round(
+    mtdLogs.reduce((acc, l) => acc + Math.max(0, (Number(l.hours) || 0) - 8) * Math.max(1, Number(l.manpower) || 1), 0)
+  );
+
+  const assetsCount = assets.length;
+  const consumablesCount = consumables.length;
+  const monthlyCtc = workforce.reduce((acc, w) => acc + (Number(w.monthlyCtc) || 0), 0);
+  const criticalAlerts = consumables.filter(c => Number(c.currentStock) <= Number(c.threshold)).length;
+  const projectHealth = totalProjects === 0 ? 'No Data' : (criticalAlerts > 0 ? 'Attention' : 'On Track');
 
   return {
     totalProjects,
+    activeProjects,
     activeDpr,
     sitesCount,
     workforceCount,
     presentToday,
     surfacePrepToday,
     paintCoatToday,
+    totalContractedArea,
+    totalCompletedPrep,
+    totalCompletedCoat,
+    protectedSurfaceMtd,
     productivityMtd,
     otHoursMtd,
     assetsCount,
     consumablesCount,
     monthlyCtc,
     criticalAlerts,
-    projectHealth
+    projectHealth,
   };
 }

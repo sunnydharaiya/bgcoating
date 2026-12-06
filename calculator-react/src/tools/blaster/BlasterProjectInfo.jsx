@@ -1,4 +1,19 @@
 import React, { useRef } from 'react';
+import {
+  Camera,
+  User,
+  X,
+  Pin,
+  FolderOpen,
+  Clipboard,
+  Trash2,
+  Building2,
+  HardHat,
+  Save,
+  Check,
+  RotateCcw
+} from 'lucide-react';
+import { uploadMediaFile, uploadBlob } from '../../services/mediaService';
 
 export default function BlasterProjectInfo({
   state,
@@ -8,14 +23,14 @@ export default function BlasterProjectInfo({
 }) {
   const fileInputRef = useRef(null);
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange('operatorPhoto', reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'qualification');
+      onChange('operatorPhoto', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Photo upload failed:', err);
     }
   };
 
@@ -31,11 +46,8 @@ export default function BlasterProjectInfo({
         for (const type of item.types) {
           if (type.startsWith('image/')) {
             const blob = await item.getType(type);
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              onChange('operatorPhoto', reader.result);
-            };
-            reader.readAsDataURL(blob);
+            const res = await uploadBlob(blob, 'photo.jpg', 'qualification');
+            onChange('operatorPhoto', res.absolute_url || res.url);
             return;
           }
         }
@@ -56,7 +68,7 @@ export default function BlasterProjectInfo({
       </div>
 
       <div className="xl-sec-h" id="sec-info-0">
-        <span className="ic">📸</span>Operator Photograph<span className="num">REQUIRED FOR ID CARD &amp; PRINT REPORT</span>
+        <span className="ic inline-flex items-center"><Camera className="w-4 h-4" /></span>Operator Photograph<span className="num">REQUIRED FOR ID CARD &amp; PRINT REPORT</span>
       </div>
       <div className="op-photo-w">
         <div 
@@ -73,7 +85,7 @@ export default function BlasterProjectInfo({
             />
           ) : (
             <>
-              <div className="op-ph-ic">👤</div>
+              <div className="op-ph-ic flex items-center justify-center"><User className="w-5 h-5" /></div>
               <div className="op-ph-l">Tap to Upload</div>
               <div className="op-ph-s">Click here, or drop / paste an image. JPG / PNG · Portrait orientation recommended.</div>
             </>
@@ -85,7 +97,7 @@ export default function BlasterProjectInfo({
               onClick={(e) => { e.stopPropagation(); handleRemovePhoto(); }} 
               title="Remove photo"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -98,7 +110,7 @@ export default function BlasterProjectInfo({
           onChange={handlePhotoUpload} 
         />
         <div className="op-photo-info">
-          <div className="op-photo-info-h">📌 Photo Guidelines</div>
+          <div className="op-photo-info-h"><Pin className="w-4 h-4" /> Photo Guidelines</div>
           <div className="op-photo-info-t">
             Upload a recent passport-style photograph of the operator. This photograph will:
             <ul>
@@ -108,15 +120,15 @@ export default function BlasterProjectInfo({
             </ul>
           </div>
           <div className="op-photo-actions">
-            <button type="button" className="op-photo-btn" onClick={() => fileInputRef.current?.click()}>📁 Choose File</button>
-            <button type="button" className="op-photo-btn alt" onClick={handlePastePhoto}>📋 Paste from Clipboard</button>
-            <button type="button" className="op-photo-btn del" onClick={handleRemovePhoto}>🗑️ Remove</button>
+            <button type="button" className="op-photo-btn" onClick={() => fileInputRef.current?.click()}><FolderOpen className="w-4 h-4" /> Choose File</button>
+            <button type="button" className="op-photo-btn alt" onClick={handlePastePhoto}><Clipboard className="w-4 h-4" /> Paste from Clipboard</button>
+            <button type="button" className="op-photo-btn del" onClick={handleRemovePhoto}><Trash2 className="w-4 h-4" /> Remove</button>
           </div>
         </div>
       </div>
 
       <div className="xl-sec-h" id="sec-info-1">
-        <span className="ic">🏗️</span>Project Details
+        <span className="ic inline-flex items-center"><Building2 className="w-4 h-4" /></span>Project Details
       </div>
       <div className="xl-info">
         <div className="xl-cell">
@@ -242,7 +254,7 @@ export default function BlasterProjectInfo({
       </div>
 
       <div className="xl-sec-h" id="sec-info-2">
-        <span className="ic">👷</span>Operator / Blaster Identification
+        <span className="ic inline-flex items-center"><HardHat className="w-4 h-4" /></span>Operator / Blaster Identification
       </div>
       <div className="xl-info">
         <div className="xl-cell">
@@ -376,7 +388,7 @@ export default function BlasterProjectInfo({
           className="btn btn-save" 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'draft' } }))}
         >
-          💾 Save Draft
+          <Save className="w-4 h-4" /> Save Draft
         </button>
         <button 
           type="button" 
@@ -384,14 +396,14 @@ export default function BlasterProjectInfo({
           style={{ background: 'linear-gradient(135deg,var(--o2),var(--o1))', color: '#fff' }} 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'validate' } }))}
         >
-          ✓ Validate &amp; Approve
+          <Check className="w-4 h-4" /> Validate &amp; Approve
         </button>
         <button 
           type="button" 
           className="btn btn-reset" 
           onClick={() => window.dispatchEvent(new CustomEvent('bg_header_action', { detail: { action: 'reset' } }))}
         >
-          ↺ Reset
+          <RotateCcw className="w-4 h-4" /> Reset
         </button>
         <button 
           type="button" 

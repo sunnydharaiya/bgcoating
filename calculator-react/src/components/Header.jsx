@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Home,
   Menu, 
-  Globe, 
+  Compass,
   ChevronDown, 
   ChevronRight, 
   ArrowRight, 
@@ -13,12 +13,175 @@ import {
   RotateCcw, 
   Minus,
   Plus,
-  Search,
-  ClipboardCheck,
   LogIn,
   HelpCircle
 } from 'lucide-react';
 import { trackCalculatorApply } from '../utils/visitorTracker';
+
+const PROC_SECTION_DEFS = [
+  {
+    id: 'cover-revision',
+    name: 'Cover & Revision',
+    fields: [
+      'docNo', 'revNo', 'docTitle', 'projectName', 'clientName', 'contractorName',
+      'facilityLocation', 'preparedBy', 'reviewedBy', 'approvedBy', 'datePrepared', 'dateApproved'
+    ]
+  },
+  {
+    id: 'scope',
+    name: 'Scope',
+    fields: ['purpose', 'scopeSubstrates', 'shopSite', 'scopeTags', 'equipmentList']
+  },
+  { id: 'reference-docs', name: 'Reference Documents', arrays: ['refDocs'] },
+  { id: 'standards', name: 'Reference Standards', arrays: ['selectedStandards'] },
+  { id: 'exclusions', name: 'Blasting / Exclusion', arrays: ['exclusions'] },
+  { id: 'safety', name: 'Safety Requirements', fields: ['confinedSpaceReqs'], arrays: ['safetyCategories'] },
+  {
+    id: 'surface-prep',
+    name: 'Surface Preparation',
+    fields: [
+      'surfacePrepMethod', 'surfacePrepStd', 'abrasiveType', 'profileMin', 'profileMax',
+      'saltLimit', 'dustClass', 'blotterFrequency', 'holdingTimeHours'
+    ]
+  },
+  {
+    id: 'coating-app',
+    name: 'Coating Application',
+    fields: [
+      'tempMin', 'tempMax', 'rhMax', 'dewPointDelta', 'appMethodPrimary',
+      'stripeCoatMethod', 'wftVerificationMethod', 'dftStandard'
+    ]
+  },
+  { id: 'repair-plan', name: 'Coating Repair', fields: ['featheringWidth', 'repairAdhesionReq'], arrays: ['repairParas'] },
+  { id: 'attachments', name: 'Annexures', arrays: ['annexures'] },
+  { id: 'annexure-coating', name: 'Coating Systems', arrays: ['coatingSystems'] },
+  { id: 'annexure-inspection', name: 'Inspection Instruments', arrays: ['inspectionInstruments'] }
+];
+
+const isNonEmptyValue = (val) => {
+  if (val === null || val === undefined) return false;
+  if (typeof val === 'string') return val.trim().length > 0;
+  if (typeof val === 'number' || typeof val === 'boolean') return true;
+  if (Array.isArray(val)) return val.length > 0;
+  if (typeof val === 'object') return Object.values(val).some(isNonEmptyValue);
+  return false;
+};
+
+const readStoredProcedureDraft = () => {
+  try {
+    const raw =
+      localStorage.getItem('bg_coating_procedure_draft_v1') ||
+      localStorage.getItem('bg_os_procedure_draft');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const deriveProcedureProgress = (source) => {
+  if (source && (Array.isArray(source.chips) || Array.isArray(source.procGuideChips) || typeof source.procProgressPct === 'number' || typeof source.progressPct === 'number')) {
+    const chips = Array.isArray(source.chips)
+      ? source.chips
+      : Array.isArray(source.procGuideChips)
+        ? source.procGuideChips
+        : PROC_SECTION_DEFS.map(sec => ({ id: sec.id, name: sec.name, done: 0, total: 1, status: 'todo' }));
+    const totalFieldsCount = Number.isFinite(source.totalFieldsCount)
+      ? source.totalFieldsCount
+      : chips.reduce((sum, c) => sum + (Number(c.total) || 0), 0);
+    const completedFieldsCount = Number.isFinite(source.completedFieldsCount)
+      ? source.completedFieldsCount
+      : chips.reduce((sum, c) => sum + (Number(c.done) || 0), 0);
+    const completedSectionsCount = Number.isFinite(source.completedSectionsCount)
+      ? source.completedSectionsCount
+      : chips.filter(c => c.status === 'done').length;
+    const pendingSectionsCount = Number.isFinite(source.pendingSectionsCount)
+      ? source.pendingSectionsCount
+      : Math.max(0, chips.length - completedSectionsCount);
+    const procProgressPct = Number.isFinite(source.procProgressPct)
+      ? source.procProgressPct
+      : Number.isFinite(source.progressPct)
+        ? source.progressPct
+        : (totalFieldsCount > 0 ? Math.round((completedFieldsCount / totalFieldsCount) * 100) : 0);
+    const procStatus = source.procStatus || source.status || (
+      completedFieldsCount === 0 ? 'DRAFT' : procProgressPct >= 100 ? 'COMPLETE' : 'IN PROGRESS'
+    );
+
+    return {
+      chips,
+      procProgressPct,
+      completedSectionsCount,
+      pendingSectionsCount,
+      totalFieldsCount,
+      completedFieldsCount,
+      procStatus: String(procStatus).toUpperCase()
+    };
+  }
+
+  const draft = (source && source.draft) ? source.draft : (source || readStoredProcedureDraft() || {});
+
+  const chips = PROC_SECTION_DEFS.map(sec => {
+    let total = 0;
+    let done = 0;
+
+    if (sec.fields) {
+      for (const key of sec.fields) {
+        total += 1;
+        if (isNonEmptyValue(draft[key])) done += 1;
+      }
+    }
+
+    if (sec.arrays) {
+      for (const key of sec.arrays) {
+        const arr = draft[key];
+        if (Array.isArray(arr) && arr.length > 0) {
+          total += arr.length;
+          done += arr.filter(isNonEmptyValue).length;
+        } else {
+          total += 1;
+        }
+      }
+    }
+
+    const status = total > 0 && done >= total ? 'done' : done > 0 ? 'part' : 'todo';
+    return { id: sec.id, name: sec.name, done, total, status };
+  });
+
+  const totalFieldsCount = chips.reduce((sum, c) => sum + c.total, 0);
+  const completedFieldsCount = chips.reduce((sum, c) => sum + c.done, 0);
+  const completedSectionsCount = chips.filter(c => c.status === 'done').length;
+  const pendingSectionsCount = chips.length - completedSectionsCount;
+  const procProgressPct = totalFieldsCount > 0
+    ? Math.round((completedFieldsCount / totalFieldsCount) * 100)
+    : 0;
+
+  let procStatus = 'DRAFT';
+  if (String(draft?.status || '').toLowerCase() === 'approved') {
+    procStatus = 'APPROVED';
+  } else if (procProgressPct >= 100 && totalFieldsCount > 0) {
+    procStatus = 'COMPLETE';
+  } else if (completedFieldsCount > 0) {
+    procStatus = 'IN PROGRESS';
+  }
+
+  return {
+    chips,
+    procProgressPct,
+    completedSectionsCount,
+    pendingSectionsCount,
+    totalFieldsCount,
+    completedFieldsCount,
+    procStatus
+  };
+};
+
+const readStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('bg_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+};
 
 export default function Header({ 
   activePage, 
@@ -33,7 +196,6 @@ export default function Header({
   onOpenAuthModal
 }) {
   const [zoomLevel, setZoomLevel] = useState(96);
-  const [lang, setLang] = useState('English');
   const [guideOpen, setGuideOpen] = useState(false);
 
   const handleZoomChange = (delta) => {
@@ -57,17 +219,47 @@ export default function Header({
   const isProcedure = activePage === 'coating-procedure' || activePage === 'procedure';
   const isDarkSuite = isManpower || isBlaster || isPainter || isTsa || isInspection;
 
-  // Authenticated user initial
-  const userInitial = (() => {
-    try {
-      const raw = localStorage.getItem('bg_user');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.name) return parsed.name.charAt(0).toUpperCase();
+  const [currentUser, setCurrentUser] = useState(() => readStoredUser());
+  const [procProgress, setProcProgress] = useState(() => deriveProcedureProgress());
+
+  useEffect(() => {
+    setCurrentUser(readStoredUser());
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    const handleUserUpdate = (e) => {
+      if (e && 'detail' in e && e.detail !== undefined) {
+        setCurrentUser(e.detail || readStoredUser());
+      } else {
+        setCurrentUser(readStoredUser());
       }
-    } catch (e) {}
-    return 'U';
-  })();
+    };
+    const handleProcedureProgress = (e) => {
+      setProcProgress(deriveProcedureProgress(e?.detail));
+    };
+    const handleStorage = (e) => {
+      if (!e || e.key === 'bg_user') {
+        setCurrentUser(readStoredUser());
+      }
+      if (!e || e.key === 'bg_coating_procedure_draft_v1' || e.key === 'bg_os_procedure_draft') {
+        setProcProgress(deriveProcedureProgress());
+      }
+    };
+
+    window.addEventListener('bg_user_updated', handleUserUpdate);
+    window.addEventListener('bg_procedure_progress_updated', handleProcedureProgress);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('bg_user_updated', handleUserUpdate);
+      window.removeEventListener('bg_procedure_progress_updated', handleProcedureProgress);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
+
+  const isUserPro = Boolean(currentUser?.is_pro || currentUser?.profile?.is_pro);
+
+  // Authenticated user initial
+  const userInitial = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
 
   // Module Titles mapping for Breadcrumbs & Hierarchy
   const moduleInfo = {
@@ -263,20 +455,15 @@ export default function Header({
 
   const subToolLabel = getSubToolTitle(activePage, activeSubTool);
 
-  const procGuideChips = [
-    { id: 'cover-revision', name: 'Cover & Revision', done: 12, total: 12, status: 'done' },
-    { id: 'scope', name: 'Scope', done: 5, total: 10, status: 'part' },
-    { id: 'reference-docs', name: 'Reference Documents', done: 2, total: 3, status: 'part' },
-    { id: 'standards', name: 'Reference Standards', done: 10, total: 11, status: 'part' },
-    { id: 'exclusions', name: 'Blasting / Exclusion', done: 13, total: 14, status: 'part' },
-    { id: 'safety', name: 'Safety Requirements', done: 39, total: 40, status: 'part' },
-    { id: 'surface-prep', name: 'Surface Preparation', done: 59, total: 62, status: 'part' },
-    { id: 'coating-app', name: 'Coating Application', done: 55, total: 57, status: 'part' },
-    { id: 'repair-plan', name: 'Coating Repair', done: 15, total: 15, status: 'done' },
-    { id: 'attachments', name: 'Annexures', done: 8, total: 8, status: 'done' },
-    { id: 'annexure-coating', name: 'Coating Systems', done: 73, total: 79, status: 'part' },
-    { id: 'annexure-inspection', name: 'Inspection Instruments', done: 42, total: 52, status: 'part' }
-  ];
+  const {
+    chips: procGuideChips,
+    procProgressPct,
+    completedSectionsCount,
+    pendingSectionsCount,
+    totalFieldsCount,
+    completedFieldsCount,
+    procStatus
+  } = procProgress;
 
   // ════════════════════════════════════════════════════════════════════════════
   // MODE: COATING PROCEDURE (Dedicated 2-Row Workflow Header)
@@ -284,12 +471,6 @@ export default function Header({
   if (isProcedure) {
     const currentSectionName = procSectionNames[activeSubTool] || (activeSubTool ? activeSubTool.replace('-', ' ') : 'Overview');
     const isProcedureHome = !activeSubTool || activeSubTool === 'hub' || activeSubTool === 'home';
-    const procProgressPct = 92;
-    const completedSectionsCount = 2;
-    const pendingSectionsCount = 10;
-    const totalFieldsCount = 363;
-    const completedFieldsCount = 333;
-    const procStatus = 'IN PROGRESS';
 
     return (
       <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-30 select-none shadow-2xs">
@@ -368,13 +549,15 @@ export default function Header({
               </button>
             ) : (
               <div className="flex items-center gap-2">
-                <button
-                  onClick={onOpenUpgrade}
-                  className="bg-gradient-to-r from-[#F7941D] to-[#E8700A] hover:opacity-95 text-white font-bold text-xs px-3 py-1 rounded-full shadow-xs transition flex items-center gap-1 cursor-pointer"
-                >
-                  <span className="hidden sm:inline">Upgrade</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
+                {!isUserPro && (
+                  <button
+                    onClick={onOpenUpgrade}
+                    className="bg-gradient-to-r from-[#F7941D] to-[#E8700A] hover:opacity-95 text-white font-bold text-xs px-3 py-1 rounded-full shadow-xs transition flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="hidden sm:inline">Upgrade</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
                 <div 
                   onClick={() => setActivePage('settings')}
                   className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F7941D] to-[#8B0E16] text-white font-bold flex items-center justify-center text-xs shadow-2xs cursor-pointer hover:opacity-90 transition font-mono"
@@ -390,19 +573,6 @@ export default function Header({
         {/* ROW 2: PROGRESS STRIP & ACTIONS */}
         <div className="proc-progress-strip">
           <div className="proc-ps-left">
-            <div className="hidden md:flex items-center gap-1.5 bg-white border border-[#E2E8F0] px-2.5 py-1 rounded-lg text-xs font-medium text-[#475569] shadow-2xs shrink-0">
-              <Globe className="w-3.5 h-3.5 text-[#94A3B8]" />
-              <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[#475569] focus:outline-none cursor-pointer pr-1"
-              >
-                <option value="English">English</option>
-                <option value="Hindi">हिंदी (Hindi)</option>
-                <option value="Gujarati">ગુજરાતી (Gujarati)</option>
-              </select>
-            </div>
-
             <div 
               className="proc-ps-ring shrink-0" 
               style={{ background: `conic-gradient(#D96B1C ${procProgressPct * 3.6}deg, #EBDFCB ${procProgressPct * 3.6}deg)` }}
@@ -424,11 +594,6 @@ export default function Header({
           </div>
 
           <div className="proc-ps-right">
-            <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDF8F0] border border-[#BCE3C9] text-xs font-semibold text-[#1E9E50] shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1E9E50] animate-pulse"></span>
-              <span className="font-mono text-[10px] uppercase tracking-wider">LIVE SYSTEM</span>
-            </div>
-
             <button
               onClick={() => handleActionClick('preview')}
               className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#475569] hover:text-[#1B222C] border border-[#E2E8F0] text-xs font-medium flex items-center gap-1 transition cursor-pointer shadow-2xs shrink-0"
@@ -483,7 +648,8 @@ export default function Header({
               className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FBF1E2] border border-[#E3D2B8] text-[#8B0E16] text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs shrink-0"
               title="Toggle Section Completion Guide"
             >
-              <span>☰ <span className="hidden sm:inline">Completion </span>Guide</span>
+              <Menu className="w-3.5 h-3.5" />
+              <span><span className="hidden sm:inline">Completion </span>Guide</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${guideOpen ? 'rotate-180' : ''}`} />
             </button>
           </div>
@@ -493,7 +659,10 @@ export default function Header({
         {guideOpen && (
           <div className="proc-guide-panel animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="proc-gp-head">
-              <span>🧭 Completion Guide — what is done, what is pending, what is required before approval</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 shrink-0" />
+                Completion Guide
+              </span>
               <span className="proc-gp-summary">
                 {completedFieldsCount}/{totalFieldsCount} fields complete · {totalFieldsCount - completedFieldsCount} remaining
               </span>
@@ -617,20 +786,7 @@ export default function Header({
       </div>
 
       {/* CENTER SECTION */}
-      {isContractor ? (
-        <div className="hidden md:flex items-center flex-1 max-w-sm mx-6">
-          <div className="relative w-full">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder="Search employees, projects, sites..."
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-4 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F7941D] focus:border-[#F7941D] transition"
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1" />
-      )}
+      <div className="flex-1" />
 
       {/* RIGHT SECTION: UNIVERSAL CONTROLS */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-3">
@@ -685,23 +841,29 @@ export default function Header({
           <div className="flex items-center gap-2">
             {/* Free Plan / Pro Pill */}
             <div className={`font-mono font-bold text-[10px] px-2.5 py-1 rounded-full hidden sm:flex items-center gap-1.5 ${
-              isDarkSuite
-                ? 'bg-[#382013] border border-[#7C4019] text-[#F7941D]'
-                : 'bg-[#FFF5EA] border border-[#FDE3C7] text-[#D97706]'
+              isUserPro
+                ? (isDarkSuite
+                    ? 'bg-emerald-950/60 border border-emerald-700/60 text-emerald-400'
+                    : 'bg-[#EDF8F0] border border-[#BCE3C9] text-[#1E9E50]')
+                : (isDarkSuite
+                    ? 'bg-[#382013] border border-[#7C4019] text-[#F7941D]'
+                    : 'bg-[#FFF5EA] border border-[#FDE3C7] text-[#D97706]')
             }`}>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
-              <span>FREE PLAN</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${isUserPro ? 'bg-[#1E9E50]' : 'bg-[#D97706]'}`}></span>
+              <span>{isUserPro ? 'PRO PLAN' : 'FREE PLAN'}</span>
             </div>
 
             {/* Upgrade Button */}
-            <button
-              onClick={onOpenUpgrade}
-              className="bg-gradient-to-r from-[#F7941D] to-[#E8700A] hover:opacity-95 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1 cursor-pointer"
-              title="Upgrade to Pro Plan"
-            >
-              <span className="hidden sm:inline">Upgrade</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
+            {!isUserPro && (
+              <button
+                onClick={onOpenUpgrade}
+                className="bg-gradient-to-r from-[#F7941D] to-[#E8700A] hover:opacity-95 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1 cursor-pointer"
+                title="Upgrade to Pro Plan"
+              >
+                <span className="hidden sm:inline">Upgrade</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
 
             {/* User Avatar */}
             <div 

@@ -7,7 +7,6 @@ import {
   Coins,
   FileSpreadsheet,
   Building2,
-  GraduationCap,
   Sparkles,
   ChevronRight,
   ChevronDown,
@@ -41,9 +40,101 @@ import {
   BarChart3,
   CalendarDays,
   SlidersHorizontal,
-  BookOpen
+  BookOpen,
+  Crown,
+  FlaskConical,
+  TrendingUp,
+  Gauge,
+  RefreshCw,
+  Wind,
+  Zap,
+  Package,
+  Table2
 } from 'lucide-react';
 import { clearAuth } from '../utils/api';
+import { brandingService } from '../services/brandingService';
+
+const PAINT_SUITE_TOOLS = [
+  { id: 'sp-pc', label: 'WFT Range', icon: Calculator, aliases: ['wft_range', 'wft-range'] },
+  { id: 'sp-dft', label: 'Dry Film Thickness (DFT)', icon: Scale, aliases: ['dft'] },
+  { id: 'sp-cov', label: 'Paint Coverage (m²/L)', icon: Layers, aliases: ['coverage'] },
+  { id: 'sp-cons', label: 'Paint Consumption', icon: Droplets, aliases: ['paint_consumption', 'consumption'] },
+  { id: 'sp-bl', label: 'Blast Dead Volume Loss', icon: Flame, aliases: ['blasting_loss', 'blast-loss'] },
+  { id: 'sp-mx', label: 'Mixing Ratio & Thinner', icon: Activity, aliases: ['mixing_ratio', 'mixing-ratio'] },
+  { id: 'sp-cost', label: 'Paint Cost Per Area', icon: Coins, aliases: ['cost_per_area', 'cost-per-area'] },
+];
+
+const SURFACE_AREA_TOOLS = [
+  { id: 'sa-pipe', label: 'Pipe Spool Area', icon: Box, aliases: ['pipe_spool', 'pipe-spool'] },
+  { id: 'sa-tank', label: 'Storage Tank Area', icon: Box, aliases: ['tank_shell', 'tank-shell', 'tank_roof'] },
+  { id: 'sa-wws', label: 'Structural Steel BOQ', icon: Scale, aliases: ['structural_steel', 'structural-steel'] },
+  { id: 'sa-plate', label: 'Flat Plate Area', icon: Layers, aliases: ['flat_plate', 'flat-plate'] },
+  { id: 'sa-de', label: 'Dished Ends Area', icon: Box, aliases: ['dished_end', 'dished-end'] },
+  { id: 'sa-vessel', label: 'Process Vessel Area', icon: Building2, aliases: ['vessel_area', 'vessel-equipment'] },
+];
+
+const ABRASIVE_SALT_TOOLS = [
+  { id: 'ab-garnet', label: 'Garnet Blasting', icon: Flame, aliases: ['garnet', 'abrasive_garnet'] },
+  { id: 'ab-cslag', label: 'Copper Slag Blasting', icon: Layers, aliases: ['copper_slag', 'copper-slag'] },
+  { id: 'salt-main', label: 'Bresle Salt Test (ISO 8502)', icon: FileCheck, aliases: ['salt_test_tool', 'iso-8502-9'] },
+];
+
+const EXECUTIVE_PRO_TOOLS = [
+  { id: 'vs-tds', label: 'Volume Solids · TDS', icon: FileText, aliases: ['vs_tds', 'volume_solids'] },
+  { id: 'vs-den', label: 'Volume Solids · Density', icon: Scale, aliases: ['vs_den'] },
+  { id: 'vs-lab', label: 'Volume Solids · Lab ASTM', icon: FlaskConical, aliases: ['vs_lab'] },
+  { id: 'pro-recon', label: 'Paint Reconciliation', icon: BarChart3, aliases: ['paint_reconciliation', 'paint-reconciliation'] },
+  { id: 'pro-lcc', label: '30-Yr Life Cycle Cost (LCC)', icon: TrendingUp, aliases: ['life_cycle_cost', 'life-cycle-cost'] },
+  { id: 'pro-abp', label: 'Blast Profile Depth (Rz)', icon: Gauge, aliases: ['blast_profile', 'blast-profile'] },
+  { id: 'pro-arc', label: 'Abrasive Recycling', icon: RefreshCw, aliases: ['abrasive_recycling', 'abrasive-recycling'] },
+  { id: 'pro-dcc', label: 'Dust Collector Capacity', icon: Wind, aliases: ['dust_collector', 'dust-collector'] },
+  { id: 'pro-saw', label: 'Structure BOQ & Weight', icon: FileSpreadsheet, aliases: ['structure_boq', 'structure-boq'] },
+  { id: 'qa-pa2', label: 'SSPC-PA 2 Conformance', icon: CheckCircle2, aliases: ['sspc_pa2', 'dft-sspc-pa2'] },
+  { id: 'qa-iso', label: 'ISO 19840 Conformance', icon: ShieldCheck, aliases: ['iso_19840', 'dft-iso-19840'] },
+  { id: 'qa-hol', label: 'Holiday Detector Voltage', icon: Zap, aliases: ['holiday_voltage', 'holiday-voltage'] },
+  { id: 'ce-rate', label: 'Corrosion Rate (ISO 12944)', icon: Activity, aliases: ['corrosion_rate', 'corrosion-rate'] },
+  { id: 'ce-life', label: 'Coating Durability Life', icon: Clock, aliases: ['coating_life', 'coating-life-durability'] },
+  { id: 'tsa-wire', label: 'TSA Thermal Spray Suite', icon: Flame, aliases: ['tsa_wire', 'tsa-wire-consumption'] },
+  { id: 'pfp-mat', label: 'PFP Passive Fire Suite', icon: Layers, aliases: ['pfp_mat', 'pfp-material'] },
+  { id: 'bid-proc', label: 'Paint Procurement Qty', icon: Package, aliases: ['paint_procurement', 'paint-procurement'] },
+  { id: 'bid-comp', label: 'Bid Comparison Matrix', icon: Table2, aliases: ['bid_comp', 'bid-comparison'] },
+];
+
+const TOTAL_CALCULATOR_TOOLS =
+  PAINT_SUITE_TOOLS.length +
+  SURFACE_AREA_TOOLS.length +
+  ABRASIVE_SALT_TOOLS.length +
+  EXECUTIVE_PRO_TOOLS.length;
+
+const SPEC_SECTIONS = [
+  { id: 'scope', label: 'Sec A & B: Scope & Project Info', icon: FileText, aliases: ['secAB', 'project-info'] },
+  { id: 'environment', label: 'Sec C: Environmental Limits', icon: Activity, aliases: ['secC', 'general-requirements'] },
+  { id: 'temperatures', label: 'Sec D: Operating Temp Table', icon: Flame, aliases: ['secD', 'temp'] },
+  { id: 'special-details', label: 'Sec E: Special Technical Details', icon: Wrench, aliases: ['secE'] },
+  { id: 'coating-system', label: 'Sec F: Coating System Design', icon: Layers, aliases: ['secF', 'systems'] },
+  { id: 'testing-qc', label: 'Sec G: Testing & QC Criteria', icon: CheckCircle2, aliases: ['secG', 'qc'] },
+  { id: 'manufacturers', label: 'Sec H: Approved Manufacturers', icon: Building2, aliases: ['secH', 'brands'] },
+];
+
+const PROCEDURE_METHOD_SECTIONS = [
+  { id: 'scope', label: '01. Scope of Work', icon: FileText },
+  { id: 'reference-docs', label: '02. Reference Documents', icon: FileText, aliases: ['reference_docs'] },
+  { id: 'standards', label: '03. Governing Standards', icon: Scale },
+  { id: 'exclusions', label: '04. Exclusions & Masking', icon: AlertTriangle },
+  { id: 'safety', label: '05. HSE & Safety Plan', icon: ShieldCheck },
+  { id: 'surface-prep', label: '06. Surface Preparation', icon: Flame, aliases: ['surface_prep'] },
+  { id: 'coating-app', label: '07. Coating Application', icon: Layers, aliases: ['coating_app'] },
+  { id: 'repair-plan', label: '08. Touch-up & Repair Plan', icon: Wrench, aliases: ['repair_plan'] },
+  { id: 'manufacturers', label: '09. Approved Paint Brands', icon: Building2 },
+  { id: 'attachments', label: '10. Technical Attachments', icon: FolderKanban },
+];
+
+const PROCEDURE_ANNEXURE_SECTIONS = [
+  { id: 'annexure-coating', label: 'Annexure A-1: Coating Schedule', icon: FileSpreadsheet, aliases: ['annexure_coating'] },
+  { id: 'annexure-inspection', label: 'Annexure A-2: ITP Matrix', icon: CheckCircle2, aliases: ['annexure_inspection'] },
+];
+
+const TOTAL_PROCEDURE_SECTIONS = PROCEDURE_METHOD_SECTIONS.length + PROCEDURE_ANNEXURE_SECTIONS.length;
 
 export default function Sidebar({
   activePage,
@@ -161,7 +252,7 @@ export default function Sidebar({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {isProLocked && !isUserPro && (
-            <span className="text-[10px] text-amber-400">🔒</span>
+            <Lock className="w-3 h-3 text-amber-400" />
           )}
           {badge && (
             <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
@@ -236,7 +327,7 @@ export default function Sidebar({
         title="Coating Calculator" 
         subtitle="Engineering Solvers" 
         icon={Calculator} 
-        badge="36 Tools" 
+        badge={`${TOTAL_CALCULATOR_TOOLS} Tools`} 
       />
 
       {/* Overview Hub Button */}
@@ -248,29 +339,22 @@ export default function Sidebar({
       />
 
       {/* 1. Paint Suite */}
-      <SectionHeader label="Paint Suite" count="7" />
-      <NavSubButton id="sp-pc" label="WFT Range" icon={Calculator} aliases={['wft_range', 'wft-range']} />
-      <NavSubButton id="sp-dft" label="Dry Film Thickness (DFT)" icon={Scale} aliases={['dft']} />
-      <NavSubButton id="sp-cov" label="Paint Coverage (m²/L)" icon={Layers} aliases={['coverage']} />
-      <NavSubButton id="sp-cons" label="Paint Consumption" icon={Droplets} aliases={['paint_consumption', 'consumption']} />
-      <NavSubButton id="sp-bl" label="Blast Dead Volume Loss" icon={Flame} aliases={['blasting_loss', 'blast-loss']} />
-      <NavSubButton id="sp-mx" label="Mixing Ratio & Thinner" icon={Activity} aliases={['mixing_ratio', 'mixing-ratio']} />
-      <NavSubButton id="sp-cost" label="Paint Cost Per Area" icon={Coins} aliases={['cost_per_area', 'cost-per-area']} />
+      <SectionHeader label="Paint Suite" count={PAINT_SUITE_TOOLS.length} />
+      {PAINT_SUITE_TOOLS.map((tool) => (
+        <NavSubButton key={tool.id} {...tool} />
+      ))}
 
       {/* 2. Surface Area Suite */}
-      <SectionHeader label="Surface Area Suite" count="6" />
-      <NavSubButton id="sa-pipe" label="Pipe Spool Area" icon={Box} aliases={['pipe_spool', 'pipe-spool']} />
-      <NavSubButton id="sa-tank" label="Storage Tank Area" icon={Box} aliases={['tank_shell', 'tank-shell', 'tank_roof']} />
-      <NavSubButton id="sa-wws" label="Structural Steel BOQ" icon={Scale} aliases={['structural_steel', 'structural-steel']} />
-      <NavSubButton id="sa-plate" label="Flat Plate Area" icon={Layers} aliases={['flat_plate', 'flat-plate']} />
-      <NavSubButton id="sa-de" label="Dished Ends Area" icon={Box} aliases={['dished_end', 'dished-end']} />
-      <NavSubButton id="sa-vessel" label="Process Vessel Area" icon={Building2} aliases={['vessel_area', 'vessel-equipment']} />
+      <SectionHeader label="Surface Area Suite" count={SURFACE_AREA_TOOLS.length} />
+      {SURFACE_AREA_TOOLS.map((tool) => (
+        <NavSubButton key={tool.id} {...tool} />
+      ))}
 
       {/* 3. Abrasives & Salt */}
-      <SectionHeader label="Abrasives & Salt" count="3" />
-      <NavSubButton id="ab-garnet" label="Garnet Blasting" icon={Flame} aliases={['garnet', 'abrasive_garnet']} />
-      <NavSubButton id="ab-cslag" label="Copper Slag Blasting" icon={Layers} aliases={['copper_slag', 'copper-slag']} />
-      <NavSubButton id="salt-main" label="Bresle Salt Test (ISO 8502)" icon={FileCheck} aliases={['salt_test_tool', 'iso-8502-9']} />
+      <SectionHeader label="Abrasives & Salt" count={ABRASIVE_SALT_TOOLS.length} />
+      {ABRASIVE_SALT_TOOLS.map((tool) => (
+        <NavSubButton key={tool.id} {...tool} />
+      ))}
 
       {/* 4. Executive PRO Suite (Collapsible) */}
       <div className="pt-2">
@@ -280,32 +364,18 @@ export default function Sidebar({
           className="w-full flex items-center justify-between px-2 py-1.5 text-[9px] font-mono font-bold text-amber-400 uppercase tracking-widest hover:text-amber-300 cursor-pointer"
         >
           <div className="flex items-center gap-1.5">
-            <span>👑 Executive PRO Suite</span>
-            <span className="text-slate-500 font-mono">(20+)</span>
+            <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+            <span>Executive PRO Suite</span>
+            <span className="text-slate-500 font-mono">({EXECUTIVE_PRO_TOOLS.length})</span>
           </div>
           {proSuiteExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
         </button>
 
         {proSuiteExpanded && (
           <div className="mt-1 space-y-0.5 pl-1.5 border-l border-amber-500/20 ml-2">
-            <NavSubButton id="vs-tds" label="Volume Solids · TDS" aliases={['vs_tds', 'volume_solids']} isProLocked />
-            <NavSubButton id="vs-den" label="Volume Solids · Density" aliases={['vs_den']} isProLocked />
-            <NavSubButton id="vs-lab" label="Volume Solids · Lab ASTM" aliases={['vs_lab']} isProLocked />
-            <NavSubButton id="pro-recon" label="Paint Reconciliation" aliases={['paint_reconciliation', 'paint-reconciliation']} isProLocked />
-            <NavSubButton id="pro-lcc" label="30-Yr Life Cycle Cost (LCC)" aliases={['life_cycle_cost', 'life-cycle-cost']} isProLocked />
-            <NavSubButton id="pro-abp" label="Blast Profile Depth (Rz)" aliases={['blast_profile', 'blast-profile']} isProLocked />
-            <NavSubButton id="pro-arc" label="Abrasive Recycling" aliases={['abrasive_recycling', 'abrasive-recycling']} isProLocked />
-            <NavSubButton id="pro-dcc" label="Dust Collector Capacity" aliases={['dust_collector', 'dust-collector']} isProLocked />
-            <NavSubButton id="pro-saw" label="Structure BOQ & Weight" aliases={['structure_boq', 'structure-boq']} isProLocked />
-            <NavSubButton id="qa-pa2" label="SSPC-PA 2 Conformance" aliases={['sspc_pa2', 'dft-sspc-pa2']} isProLocked />
-            <NavSubButton id="qa-iso" label="ISO 19840 Conformance" aliases={['iso_19840', 'dft-iso-19840']} isProLocked />
-            <NavSubButton id="qa-hol" label="Holiday Detector Voltage" aliases={['holiday_voltage', 'holiday-voltage']} isProLocked />
-            <NavSubButton id="ce-rate" label="Corrosion Rate (ISO 12944)" aliases={['corrosion_rate', 'corrosion-rate']} isProLocked />
-            <NavSubButton id="ce-life" label="Coating Durability Life" aliases={['coating_life', 'coating-life-durability']} isProLocked />
-            <NavSubButton id="tsa-wire" label="TSA Thermal Spray Suite" aliases={['tsa_wire', 'tsa-wire-consumption']} isProLocked />
-            <NavSubButton id="pfp-mat" label="PFP Passive Fire Suite" aliases={['pfp_mat', 'pfp-material']} isProLocked />
-            <NavSubButton id="bid-proc" label="Paint Procurement Qty" aliases={['paint_procurement', 'paint-procurement']} isProLocked />
-            <NavSubButton id="bid-comp" label="Bid Comparison Matrix" aliases={['bid_comp', 'bid-comparison']} isProLocked />
+            {EXECUTIVE_PRO_TOOLS.map((tool) => (
+              <NavSubButton key={tool.id} {...tool} isProLocked />
+            ))}
           </div>
         )}
       </div>
@@ -321,18 +391,14 @@ export default function Sidebar({
         title="Specification Reading" 
         subtitle="EPC Spec Review" 
         icon={FileText} 
-        badge="8 Sections" 
+        badge={`${SPEC_SECTIONS.length} Sections`} 
         hubId="scope"
       />
 
-      <SectionHeader label="Specification Sections" count="8" />
-      <NavSubButton id="scope" label="Sec A & B: Scope & Project Info" icon={FileText} aliases={['secAB', 'project-info']} />
-      <NavSubButton id="environment" label="Sec C: Environmental Limits" icon={Activity} aliases={['secC', 'general-requirements']} />
-      <NavSubButton id="temperatures" label="Sec D: Operating Temp Table" icon={Flame} aliases={['secD', 'temp']} />
-      <NavSubButton id="special-details" label="Sec E: Special Technical Details" icon={Wrench} aliases={['secE']} />
-      <NavSubButton id="coating-system" label="Sec F: Coating System Design" icon={Layers} aliases={['secF', 'systems']} />
-      <NavSubButton id="testing-qc" label="Sec G: Testing & QC Criteria" icon={CheckCircle2} aliases={['secG', 'qc']} />
-      <NavSubButton id="manufacturers" label="Sec H: Approved Manufacturers" icon={Building2} aliases={['secH', 'brands']} />
+      <SectionHeader label="Specification Sections" count={SPEC_SECTIONS.length} />
+      {SPEC_SECTIONS.map((section) => (
+        <NavSubButton key={section.id} {...section} />
+      ))}
 
       <SectionHeader label="Outputs & Records" />
       <NavSubButton id="report-register" label="Saved Reports Register" icon={FolderKanban} aliases={['register', 'report_register']} />
@@ -352,28 +418,22 @@ export default function Sidebar({
         title="Coating Procedure" 
         subtitle="Method Statement & ITP" 
         icon={ClipboardCheck} 
-        badge="12 Sections" 
+        badge={`${TOTAL_PROCEDURE_SECTIONS} Sections`} 
         hubId="hub"
       />
 
       <NavSubButton id="hub" label="Procedure Hub Overview" icon={Layers} aliases={['home']} />
       <NavSubButton id="cover-revision" label="Cover & Revisions" icon={FileText} aliases={['cover_revision']} />
 
-      <SectionHeader label="Method Statement" count="10" />
-      <NavSubButton id="scope" label="01. Scope of Work" icon={FileText} />
-      <NavSubButton id="reference-docs" label="02. Reference Documents" icon={FileText} aliases={['reference_docs']} />
-      <NavSubButton id="standards" label="03. Governing Standards" icon={Scale} />
-      <NavSubButton id="exclusions" label="04. Exclusions & Masking" icon={AlertTriangle} />
-      <NavSubButton id="safety" label="05. HSE & Safety Plan" icon={ShieldCheck} />
-      <NavSubButton id="surface-prep" label="06. Surface Preparation" icon={Flame} aliases={['surface_prep']} />
-      <NavSubButton id="coating-app" label="07. Coating Application" icon={Layers} aliases={['coating_app']} />
-      <NavSubButton id="repair-plan" label="08. Touch-up & Repair Plan" icon={Wrench} aliases={['repair_plan']} />
-      <NavSubButton id="manufacturers" label="09. Approved Paint Brands" icon={Building2} />
-      <NavSubButton id="attachments" label="10. Technical Attachments" icon={FolderKanban} />
+      <SectionHeader label="Method Statement" count={PROCEDURE_METHOD_SECTIONS.length} />
+      {PROCEDURE_METHOD_SECTIONS.map((section) => (
+        <NavSubButton key={section.id} {...section} />
+      ))}
 
-      <SectionHeader label="Quality Annexures" />
-      <NavSubButton id="annexure-coating" label="Annexure A-1: Coating Schedule" icon={FileSpreadsheet} aliases={['annexure_coating']} />
-      <NavSubButton id="annexure-inspection" label="Annexure A-2: ITP Matrix" icon={CheckCircle2} aliases={['annexure_inspection']} />
+      <SectionHeader label="Quality Annexures" count={PROCEDURE_ANNEXURE_SECTIONS.length} />
+      {PROCEDURE_ANNEXURE_SECTIONS.map((section) => (
+        <NavSubButton key={section.id} {...section} />
+      ))}
 
       <SectionHeader label="Outputs & Records" />
       <NavSubButton id="register" label="Saved Procedures Register" icon={FolderKanban} />
@@ -655,7 +715,6 @@ export default function Sidebar({
         id="checklist" 
         label="Assessment Checklist" 
         icon={CheckCircle2} 
-        badge="0%" 
       />
       <NavSubButton 
         id="coat-stage-s1" 
@@ -685,7 +744,6 @@ export default function Sidebar({
         id="photo-report" 
         label="Photographic Report" 
         icon={Camera} 
-        badge="0%" 
         aliases={['photo', 'photo_report']} 
       />
       <NavSubButton 
@@ -774,7 +832,6 @@ export default function Sidebar({
         id="checklist" 
         label="Assessment Checklist" 
         icon={CheckCircle2} 
-        badge="0%" 
       />
       <NavSubButton 
         id="coat-stage-s1" 
@@ -898,7 +955,6 @@ export default function Sidebar({
         id="checklist" 
         label="Assessment Checklist" 
         icon={CheckCircle2} 
-        badge="0%" 
       />
       <NavSubButton 
         id="blasting-process" 
@@ -910,7 +966,6 @@ export default function Sidebar({
         id="photo-report" 
         label="Photographic Report" 
         icon={Camera} 
-        badge="0%" 
         aliases={['photo', 'photo_report']} 
       />
       <NavSubButton 
@@ -1028,7 +1083,7 @@ export default function Sidebar({
               <span className="truncate">Coating Calculator</span>
             </div>
             <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 shrink-0">
-              36
+              {TOTAL_CALCULATOR_TOOLS}
             </span>
           </button>
 
@@ -1047,7 +1102,7 @@ export default function Sidebar({
               <span className="truncate">Specification Reading</span>
             </div>
             <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 shrink-0">
-              8 Sec
+              {SPEC_SECTIONS.length} Sec
             </span>
           </button>
 
@@ -1211,23 +1266,7 @@ export default function Sidebar({
             </span>
           </button>
 
-          {/* 8. Training & Certification (Disabled) */}
-          <button
-            type="button"
-            disabled
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-medium text-slate-500 opacity-60 cursor-not-allowed select-none bg-white/[0.02] border border-transparent"
-            title="Training & Certification module is disabled"
-          >
-            <div className="flex items-center gap-3 truncate">
-              <GraduationCap className="w-4 h-4 shrink-0 text-slate-500" />
-              <span className="truncate">Training &amp; Certification</span>
-            </div>
-            <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/[0.05] text-slate-400 border border-white/[0.08] tracking-wider">
-              Disabled
-            </span>
-          </button>
-
-          {/* 9. AI Assistant */}
+          {/* 8. AI Assistant */}
           <button
             type="button"
             onClick={() => {
@@ -1329,9 +1368,11 @@ export default function Sidebar({
                   </span>
                 )}
               </span>
-              <span className="text-[9px] text-slate-400 block truncate font-mono">
-                {isUserPro ? 'PRO LICENSE' : 'FREE PLAN'}
-              </span>
+              {!isUserPro && (
+                <span className="text-[9px] text-slate-400 block truncate font-mono">
+                  FREE PLAN
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -1360,18 +1401,33 @@ export default function Sidebar({
       )}
 
       {/* Website & Version Stamp */}
-      <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono px-1">
-        <a 
-          href="https://bgcoating.com" 
-          target="_blank" 
-          rel="noreferrer" 
-          className="hover:text-[#F7941D] transition flex items-center gap-1"
-        >
-          <Globe className="w-3 h-3 text-slate-500" />
-          <span>bgcoating.com</span>
-        </a>
-        <span>v2.0.42</span>
-      </div>
+      {(() => {
+        const companyWebsite = brandingService.getCompanyProfile()?.website;
+        const hostname = typeof window !== 'undefined' ? window.location?.hostname : '';
+        const rawHost =
+          hostname && !['localhost', '127.0.0.1'].includes(hostname)
+            ? hostname
+            : companyWebsite || hostname || 'bgcoating.com';
+        const displayDomain = rawHost.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        const websiteHref = /^https?:\/\//i.test(rawHost) ? rawHost : `https://${displayDomain}`;
+        const rawVersion = import.meta.env.VITE_APP_VERSION || '2.0';
+        const displayVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`;
+
+        return (
+          <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono px-1">
+            <a
+              href={websiteHref}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#F7941D] transition flex items-center gap-1"
+            >
+              <Globe className="w-3 h-3 text-slate-500" />
+              <span>{displayDomain}</span>
+            </a>
+            <span>{displayVersion}</span>
+          </div>
+        );
+      })()}
     </div>
   );
 
@@ -1439,7 +1495,7 @@ export default function Sidebar({
                 </div>
                 <div className="leading-tight">
                   <span className="font-bold text-white text-sm block">BG CoatingOS™</span>
-                  <span className="text-[8px] font-mono font-bold tracking-widest text-[#F7941D] uppercase block">PLATFORM</span>
+                  <span className="text-[8px] font-mono font-bold tracking-widest text-[#F7941D] uppercase block">CORROSION SUITE</span>
                 </div>
               </div>
 

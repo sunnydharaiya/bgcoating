@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   HelpCircle, 
   Mail, 
@@ -7,17 +7,130 @@ import {
   Clock, 
   ChevronDown, 
   MessageSquare,
-  ShieldCheck,
   Send,
   Search,
   Calculator,
   ArrowUpRight,
-  Sparkles
+  Loader2
 } from 'lucide-react';
+import { getApiBaseUrl } from '../utils/api';
+import { useToast } from '../context/ToastContext';
+
+const DEFAULT_SITE_SETTINGS = {
+  support_email: 'info@bgcoating.com',
+  primary_email: 'inquiry.bggroup@gmail.com',
+  phone_number: '+91 99258 10408',
+  whatsapp_number: '919925810408',
+  office_address: 'Akash Echo Point, E103, Bhimrad, Surat — 395007',
+  working_hours: 'Mon – Sat · 9:00 – 19:00 IST',
+};
+
+const SERVICE_OPTIONS = [
+  'Technical Support & Calculator Help',
+  'Coating Specification & Consulting',
+  'QA/QC Inspection & Audits',
+  'Corrosion & Life Cycle Costing',
+  'Training & Certification',
+  'Enterprise & Account Inquiry',
+];
+
+const INITIAL_FORM = {
+  full_name: '',
+  company: '',
+  email: '',
+  phone: '',
+  service_of_interest: SERVICE_OPTIONS[0],
+  message: '',
+};
 
 export default function SupportPage({ onSelectPage }) {
+  const { addToast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCat, setSelectedCat] = useState('All');
+  const [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchSiteSettings = async () => {
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/v1/site-settings/`, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          setSiteSettings({
+            support_email: data.support_email || data.primary_email || DEFAULT_SITE_SETTINGS.support_email,
+            primary_email: data.primary_email || DEFAULT_SITE_SETTINGS.primary_email,
+            phone_number: data.phone_number || DEFAULT_SITE_SETTINGS.phone_number,
+            whatsapp_number: data.whatsapp_number || DEFAULT_SITE_SETTINGS.whatsapp_number,
+            office_address: data.office_address || DEFAULT_SITE_SETTINGS.office_address,
+            working_hours: data.working_hours || DEFAULT_SITE_SETTINGS.working_hours,
+          });
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          // Keep static defaults on network error
+        }
+      }
+    };
+    fetchSiteSettings();
+    return () => controller.abort();
+  }, []);
+
+  const handleFieldChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmitTicket = async (e) => {
+    e.preventDefault();
+    if (!formData.full_name.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.message.trim()) {
+      addToast('Missing Fields', 'Please fill in your name, email, phone number, and message.', 'error');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/contact-submissions/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: formData.full_name.trim(),
+          company: formData.company.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          service_of_interest: formData.service_of_interest,
+          message: formData.message.trim(),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const firstError =
+          data?.errors && typeof data.errors === 'object'
+            ? Object.values(data.errors).flat()[0]
+            : null;
+        throw new Error(firstError || data?.message || data?.detail || 'Unable to submit your inquiry. Please try again.');
+      }
+
+      addToast(
+        'Support Ticket Submitted',
+        data?.message || 'Thank you! Your enquiry has been received. Our technical team will reach out shortly.',
+        'success'
+      );
+      setFormData(INITIAL_FORM);
+    } catch (err) {
+      addToast('Submission Failed', err.message || 'Unable to submit your inquiry.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const categories = [
     'All',
@@ -211,9 +324,6 @@ export default function SupportPage({ onSelectPage }) {
       <div className="bg-white border border-[#D8DEE5] rounded-2xl p-5 md:p-6 shadow-[0_2px_8px_rgba(20,24,32,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="bg-[#FFF4E3] text-[#E87B1E] border border-[#F3D2A0] px-2 py-0.5 rounded-md text-[10px] font-bold uppercase font-mono tracking-wider">
-              Module 04 · Support &amp; Knowledge Hub
-            </span>
             <h1 className="text-lg md:text-xl font-extrabold text-[#1B222C] font-rajdhani tracking-wide">
               Technical Support, FAQs &amp; Consultation
             </h1>
@@ -331,65 +441,191 @@ export default function SupportPage({ onSelectPage }) {
           </div>
         </div>
 
-        {/* Right Column: Contact BG Group Details */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-5">
-          <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <span className="text-[#F7941D]">|</span> Contact BG Group
-            </h2>
-            <span className="text-[10px] text-slate-400 font-mono">Surat Office</span>
+        {/* Right Column: Contact BG Group Details & Support Ticket Form */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-white border border-[#D8DEE5] rounded-2xl p-6 shadow-[0_2px_8px_rgba(20,24,32,0.06)] space-y-5">
+            <div className="border-b border-[#E6E8EC] pb-3 flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-[#1B222C] font-rajdhani uppercase tracking-wider flex items-center gap-2">
+                <span className="text-[#E87B1E]">|</span> Contact BG Group
+              </h2>
+              <span className="text-[10px] text-[#7E8B99] font-mono">Surat Office</span>
+            </div>
+
+            <div className="space-y-3">
+              <a 
+                href={`mailto:${siteSettings.support_email}`} 
+                className="p-4 rounded-2xl border border-slate-200 hover:border-[#E87B1E] hover:bg-slate-50 transition flex items-center gap-3.5 group"
+              >
+                <div className="p-2.5 rounded-xl bg-amber-50 text-[#E87B1E] border border-amber-100 group-hover:scale-105 transition shrink-0">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 font-mono truncate">{siteSettings.support_email}</span>
+                  <span className="text-[11px] text-slate-500">Official technical &amp; commercial inquiries</span>
+                </div>
+              </a>
+
+              <a 
+                href={`tel:${siteSettings.phone_number.replace(/[^\d+]/g, '')}`} 
+                className="p-4 rounded-2xl border border-slate-200 hover:border-[#E87B1E] hover:bg-slate-50 transition flex items-center gap-3.5 group"
+              >
+                <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 group-hover:scale-105 transition shrink-0">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 font-mono truncate">{siteSettings.phone_number}</span>
+                  <span className="text-[11px] text-slate-500">Phone &amp; WhatsApp Direct Support</span>
+                </div>
+              </a>
+
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-start gap-3.5">
+                <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 shrink-0 mt-0.5">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="block text-xs font-bold text-slate-900">Office Address</span>
+                  <span className="text-[11px] text-slate-500 leading-tight block mt-0.5">
+                    {siteSettings.office_address}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center gap-3.5">
+                <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="block text-xs font-bold text-slate-900">{siteSettings.working_hours}</span>
+                  <span className="text-[11px] text-slate-500">Technical support operational hours</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            
-            <a 
-              href="mailto:info@bgcoating.com" 
-              className="p-4 rounded-2xl border border-slate-200 hover:border-[#F7941D] hover:bg-slate-50 transition flex items-center gap-3.5 group"
-            >
-              <div className="p-2.5 rounded-xl bg-amber-50 text-[#F7941D] border border-amber-100 group-hover:scale-105 transition shrink-0">
-                <Mail className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="block text-xs font-bold text-slate-900 font-mono">info@bgcoating.com</span>
-                <span className="text-[11px] text-slate-500">Official technical &amp; commercial inquiries</span>
-              </div>
-            </a>
-
-            <a 
-              href="tel:+919925810408" 
-              className="p-4 rounded-2xl border border-slate-200 hover:border-[#F7941D] hover:bg-slate-50 transition flex items-center gap-3.5 group"
-            >
-              <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 group-hover:scale-105 transition shrink-0">
-                <Phone className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="block text-xs font-bold text-slate-900 font-mono">+91 99258 10408</span>
-                <span className="text-[11px] text-slate-500">Phone &amp; WhatsApp Direct Support</span>
-              </div>
-            </a>
-
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 shrink-0 mt-0.5">
-                <MapPin className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="block text-xs font-bold text-slate-900">Surat, Gujarat, India</span>
-                <span className="text-[11px] text-slate-500 leading-tight block mt-0.5">
-                  Akash Echo Point, E103, Bhimrad, Surat — 395007
-                </span>
-              </div>
+          {/* Support Ticket / Inquiry Form */}
+          <div className="bg-white border border-[#D8DEE5] rounded-2xl p-6 shadow-[0_2px_8px_rgba(20,24,32,0.06)] space-y-4">
+            <div className="border-b border-[#E6E8EC] pb-3 flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-[#1B222C] font-rajdhani uppercase tracking-wider flex items-center gap-2">
+                <span className="text-[#E87B1E]">|</span> Submit Support Ticket
+              </h2>
+              <span className="text-[10px] text-[#7E8B99] font-mono flex items-center gap-1">
+                <MessageSquare className="w-3 h-3 text-[#E87B1E]" /> Direct
+              </span>
             </div>
 
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center gap-3.5">
-              <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                <Clock className="w-4 h-4" />
-              </div>
+            <form onSubmit={handleSubmitTicket} className="space-y-3">
               <div>
-                <span className="block text-xs font-bold text-slate-900">Mon – Sat · 9:00 – 19:00 IST</span>
-                <span className="text-[11px] text-slate-500">Technical support operational hours</span>
+                <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                  Full Name <span className="text-[#9E1B1E]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={submitting}
+                  value={formData.full_name}
+                  onChange={(e) => handleFieldChange('full_name', e.target.value)}
+                  placeholder="e.g. Rajesh Patel"
+                  className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition disabled:opacity-60"
+                />
               </div>
-            </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                    Email <span className="text-[#9E1B1E]">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    disabled={submitting}
+                    value={formData.email}
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    placeholder="name@company.com"
+                    className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                    Phone / WhatsApp <span className="text-[#9E1B1E]">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    disabled={submitting}
+                    value={formData.phone}
+                    onChange={(e) => handleFieldChange('phone', e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition disabled:opacity-60"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                  Company / Organization
+                </label>
+                <input
+                  type="text"
+                  disabled={submitting}
+                  value={formData.company}
+                  onChange={(e) => handleFieldChange('company', e.target.value)}
+                  placeholder="Optional company name"
+                  className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                  Topic / Service of Interest <span className="text-[#9E1B1E]">*</span>
+                </label>
+                <select
+                  required
+                  disabled={submitting}
+                  value={formData.service_of_interest}
+                  onChange={(e) => handleFieldChange('service_of_interest', e.target.value)}
+                  className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition disabled:opacity-60"
+                >
+                  {SERVICE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#4E5B6A] mb-1">
+                  Message / Technical Query <span className="text-[#9E1B1E]">*</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  disabled={submitting}
+                  value={formData.message}
+                  onChange={(e) => handleFieldChange('message', e.target.value)}
+                  placeholder="Describe your coating calculation, specification, or technical support request..."
+                  className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#D8DEE5] rounded-xl text-xs text-[#1B222C] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E87B1E] focus:bg-white transition resize-none disabled:opacity-60"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E87B1E] to-[#9E1B1E] text-white text-xs font-bold font-mono uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs hover:opacity-95 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Submitting Ticket...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Submit Support Ticket</span>
+                  </>
+                )}
+              </button>
+            </form>
           </div>
         </div>
 

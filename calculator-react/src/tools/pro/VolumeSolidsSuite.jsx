@@ -1,4 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import {
+  ClipboardList,
+  Scale,
+  FlaskConical,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Wrench,
+  Printer,
+  Share2,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -38,21 +54,21 @@ function vsStatus(calc, pub) {
     bd = 'rgba(46,125,50,.35)';
     c1 = '#1B5E20';
     c2 = '#2E7D32';
-    ic = '✅';
+    ic = 'pass';
   } else if (diff <= 5) {
     st = 'REVIEW';
     bg = '#FFF8E1';
     bd = 'rgba(245,127,23,.4)';
     c1 = '#8B4500';
     c2 = '#B26A00';
-    ic = '⚠️';
+    ic = 'warn';
   } else {
     st = 'FAIL';
     bg = '#FFEBEE';
     bd = 'rgba(211,47,47,.35)';
     c1 = '#B71C1C';
     c2 = '#C62828';
-    ic = '❌';
+    ic = 'fail';
   }
   return { diff, dev, status: st, bg, bd, c1, c2, ic };
 }
@@ -437,12 +453,12 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
       {mode === 'tds' && (
         <div className="sub-sec card active" id="vs-tds">
           <div className="ch">
-            <div className="ci">📋</div>
+            <div className="ci"><ClipboardList className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Method 1 — TDS Verification</div>
               <div className="cs">Cross-check the manufacturer's Product Data Sheet: VS% = DFT × Coverage ÷ 10</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('volume_solids_tds')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('volume_solids_tds')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · VS-1</div>
           </div>
           <div className="cb">
@@ -516,8 +532,8 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
             </div>
 
             <div className="btn-row">
-              <button className="btn" onClick={calcVST}>▶ Verify Volume Solids</button>
-              <button className="btn-reset" onClick={rstVST}>↺ Reset</button>
+              <button className="btn" onClick={calcVST}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Verify Volume Solids</button>
+              <button className="btn-reset" onClick={rstVST}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {vstRes && (
@@ -527,8 +543,9 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
 
                   {vstRes.status && (
                     <div style={{ background: vstRes.status.bg, border: `1.5px solid ${vstRes.status.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vstRes.status.c1 }}>
-                        {vstRes.status.ic} {vstRes.status.status} — {vstRes.status.status === 'PASS' ? 'TDS Value Verified' : vstRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review with Manufacturer' : 'Deviation > 5% — Discrepancy Flagged'}
+                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vstRes.status.c1 }} className="flex items-center justify-center gap-2">
+                        {vstRes.status.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : vstRes.status.ic === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                        <span>{vstRes.status.status} — {vstRes.status.status === 'PASS' ? 'TDS Value Verified' : vstRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review with Manufacturer' : 'Deviation > 5% — Discrepancy Flagged'}</span>
                       </div>
                       <div style={{ fontSize: '12px', color: vstRes.status.c2, marginTop: '3px' }}>
                         Calculated {formatNum(vstRes.vsC, 1)}% vs Published {formatNum(vstRes.pub, 1)}% &nbsp;·&nbsp; Difference: {formatNum(vstRes.diff, 1)}% &nbsp;·&nbsp; Deviation: {formatNum(vstRes.dev, 1)}%
@@ -569,14 +586,14 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary">
-                    <div className="input-summary-label">📝 Input Data (Provided by User)</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Input Data (Provided by User)</div>
                     <div className="dr"><span className="dk">Product Name</span><span className="dv" id="vst-rnm">{vstRes.name}</span></div>
                     <div className="dr"><span className="dk">DFT</span><span className="dv" id="vst-rdft">{vstRes.dft} µm</span></div>
                     <div className="dr"><span className="dk">Theoretical Coverage</span><span className="dv" id="vst-rcov">{vstRes.cov} m²/L</span></div>
                   </div>
 
                   <div style={{ marginTop: '12px', padding: '11px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderLeft: '3px solid var(--brand-orange)', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.7 }}>
-                    <strong style={{ color: 'var(--brand-crimson)' }}>🛠 Smart Engineering Recommendation — {vstRes.cls}:</strong><br />
+                    <strong style={{ color: 'var(--brand-crimson)' }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Smart Engineering Recommendation — {vstRes.cls}:</strong><br />
                     {vstRes.rec}
                   </div>
 
@@ -586,15 +603,15 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button 
                     className="btn-share" 
                     onClick={() => handleShare('TDS Volume Solids', `BG CoatingOS™ — Volume Solids TDS Verification\nProduct: ${vstRes.name}\nDFT: ${vstRes.dft} µm | Coverage: ${vstRes.cov} m²/L\nCalculated VS: ${formatNum(vstRes.vsC, 1)}% (${vstRes.cls})\nStatus: ${vstRes.status ? vstRes.status.status : 'N/A'}`)}
                   >
-                    📤 Share Text
+                    <Share2 className="w-4 h-4" /> Share Text
                   </button>
                   <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting VS report to Excel...', 'info')}>
-                    📊 Excel Report
+                    <FileSpreadsheet className="w-4 h-4" /> Excel Report
                   </button>
                 </div>
               </div>
@@ -607,12 +624,12 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
       {mode === 'den' && (
         <div className="sub-sec card active" id="vs-den">
           <div className="ch">
-            <div className="ci">⚖️</div>
+            <div className="ci"><Scale className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Method 2 — Density Verification</div>
               <div className="cs">Paint-manufacturing method: VS = Weight Solids × Wet Density ÷ Dry Film Density</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('volume_solids_density')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('volume_solids_density')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · VS-2</div>
           </div>
           <div className="cb">
@@ -704,8 +721,8 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
             </div>
 
             <div className="btn-row">
-              <button className="btn" onClick={calcVSD}>▶ Calculate Volume Solids</button>
-              <button className="btn-reset" onClick={rstVSD}>↺ Reset</button>
+              <button className="btn" onClick={calcVSD}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Volume Solids</button>
+              <button className="btn-reset" onClick={rstVSD}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {vsdRes && (
@@ -715,8 +732,9 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
 
                   {vsdRes.status && (
                     <div style={{ background: vsdRes.status.bg, border: `1.5px solid ${vsdRes.status.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vsdRes.status.c1 }}>
-                        {vsdRes.status.ic} {vsdRes.status.status} — {vsdRes.status.status === 'PASS' ? 'Density Method Verified' : vsdRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review Parameters' : 'Deviation > 5% — Discrepancy Flagged'}
+                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vsdRes.status.c1 }} className="flex items-center justify-center gap-2">
+                        {vsdRes.status.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : vsdRes.status.ic === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                        <span>{vsdRes.status.status} — {vsdRes.status.status === 'PASS' ? 'Density Method Verified' : vsdRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review Parameters' : 'Deviation > 5% — Discrepancy Flagged'}</span>
                       </div>
                       <div style={{ fontSize: '12px', color: vsdRes.status.c2, marginTop: '3px' }}>
                         Calculated {formatNum(vsdRes.vsC, 1)}% vs Published {formatNum(vsdRes.pub, 1)}% &nbsp;·&nbsp; Difference: {formatNum(vsdRes.diff, 1)}% &nbsp;·&nbsp; Deviation: {formatNum(vsdRes.dev, 1)}%
@@ -757,7 +775,7 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary">
-                    <div className="input-summary-label">📝 Input Data (Provided by User)</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Input Data (Provided by User)</div>
                     <div className="dr"><span className="dk">Product Name</span><span className="dv" id="vsd-rnm">{vsdRes.name}</span></div>
                     <div className="dr"><span className="dk">Weight Solids</span><span className="dv" id="vsd-rws">{vsdRes.ws}%</span></div>
                     <div className="dr"><span className="dk">Wet Density</span><span className="dv" id="vsd-rwd">{vsdRes.wd} kg/L</span></div>
@@ -765,21 +783,21 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div style={{ marginTop: '12px', padding: '11px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderLeft: '3px solid var(--brand-orange)', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.7 }}>
-                    <strong style={{ color: 'var(--brand-crimson)' }}>🛠 Smart Engineering Recommendation — {vsdRes.cls}:</strong><br />
+                    <strong style={{ color: 'var(--brand-crimson)' }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Smart Engineering Recommendation — {vsdRes.cls}:</strong><br />
                     {vsdRes.rec}
                   </div>
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button 
                     className="btn-share" 
                     onClick={() => handleShare('Density Volume Solids', `BG CoatingOS™ — Volume Solids Density Verification\nProduct: ${vsdRes.name}\nWS: ${vsdRes.ws}% | Wet Density: ${vsdRes.wd} kg/L | Dry Density: ${vsdRes.dd} kg/L\nCalculated VS: ${formatNum(vsdRes.vsC, 1)}% (${vsdRes.cls})`)}
                   >
-                    📤 Share Text
+                    <Share2 className="w-4 h-4" /> Share Text
                   </button>
                   <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting VS report to Excel...', 'info')}>
-                    📊 Excel Report
+                    <FileSpreadsheet className="w-4 h-4" /> Excel Report
                   </button>
                 </div>
               </div>
@@ -792,12 +810,12 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
       {mode === 'lab' && (
         <div className="sub-sec card active" id="vs-lab">
           <div className="ch">
-            <div className="ci">🧫</div>
+            <div className="ci"><FlaskConical className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">Method 3 — Laboratory Verification</div>
               <div className="cs">ASTM D2697 / ISO 3233 — most accurate: gravimetric weights + measured dry film volume</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('volume_solids_lab')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('volume_solids_lab')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · VS-3</div>
           </div>
           <div className="cb">
@@ -925,8 +943,8 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
             </div>
 
             <div className="btn-row">
-              <button className="btn" onClick={calcVSL}>▶ Calculate Volume Solids (Lab)</button>
-              <button className="btn-reset" onClick={rstVSL}>↺ Reset</button>
+              <button className="btn" onClick={calcVSL}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Volume Solids (Lab)</button>
+              <button className="btn-reset" onClick={rstVSL}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {vslRes && (
@@ -936,8 +954,9 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
 
                   {vslRes.status && (
                     <div style={{ background: vslRes.status.bg, border: `1.5px solid ${vslRes.status.bd}`, borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vslRes.status.c1 }}>
-                        {vslRes.status.ic} {vslRes.status.status} — {vslRes.status.status === 'PASS' ? 'Laboratory VS Verified' : vslRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review with Lab' : 'Deviation > 5% — Discrepancy Flagged'}
+                      <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '19px', fontWeight: 700, color: vslRes.status.c1 }} className="flex items-center justify-center gap-2">
+                        {vslRes.status.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : vslRes.status.ic === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                        <span>{vslRes.status.status} — {vslRes.status.status === 'PASS' ? 'Laboratory VS Verified' : vslRes.status.status === 'REVIEW' ? 'Deviation 2–5% — Review with Lab' : 'Deviation > 5% — Discrepancy Flagged'}</span>
                       </div>
                       <div style={{ fontSize: '12px', color: vslRes.status.c2, marginTop: '3px' }}>
                         Calculated {formatNum(vslRes.vsC, 1)}% vs Published {formatNum(vslRes.pub, 1)}% &nbsp;·&nbsp; Difference: {formatNum(vslRes.diff, 1)}% &nbsp;·&nbsp; Deviation: {formatNum(vslRes.dev, 1)}%
@@ -978,7 +997,7 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary">
-                    <div className="input-summary-label">📝 Input Data (Provided by User)</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Input Data (Provided by User)</div>
                     <div className="dr"><span className="dk">Product / Lab Ref</span><span className="dv" id="vsl-rnm">{vslRes.name}</span></div>
                     <div className="dr"><span className="dk">Empty Dish</span><span className="dv" id="vsl-rwe">{formatNum(vslRes.we, 3)} g</span></div>
                     <div className="dr"><span className="dk">Dish + Wet Paint</span><span className="dv" id="vsl-rww">{formatNum(vslRes.ww, 3)} g</span></div>
@@ -991,21 +1010,21 @@ export default function VolumeSolidsSuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div style={{ marginTop: '12px', padding: '11px 14px', background: '#FDF1E4', border: '1px solid var(--bdr2)', borderLeft: '3px solid var(--brand-orange)', borderRadius: 'var(--r)', fontSize: '12px', color: 'var(--txt2)', lineHeight: 1.7 }}>
-                    <strong style={{ color: 'var(--brand-crimson)' }}>🛠 Smart Engineering Recommendation — {vslRes.cls}:</strong><br />
+                    <strong style={{ color: 'var(--brand-crimson)' }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Smart Engineering Recommendation — {vslRes.cls}:</strong><br />
                     {vslRes.rec}
                   </div>
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button 
                     className="btn-share" 
                     onClick={() => handleShare('Lab Volume Solids', `BG CoatingOS™ — Volume Solids ASTM D2697 / ISO 3233 Laboratory Verification\nProduct: ${vslRes.name}\nCalculated Lab VS: ${formatNum(vslRes.vsC, 1)}% (${vslRes.cls})\nNV%: ${formatNum(vslRes.nv, 1)}% | Dry Density: ${formatNum(vslRes.dryDen, 3)} kg/L`)}
                   >
-                    📤 Share Text
+                    <Share2 className="w-4 h-4" /> Share Text
                   </button>
                   <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting VS report to Excel...', 'info')}>
-                    📊 Excel Report
+                    <FileSpreadsheet className="w-4 h-4" /> Excel Report
                   </button>
                 </div>
               </div>

@@ -13,6 +13,7 @@ import {
   Info
 } from 'lucide-react';
 import { TSA_PHOTO_PRESETS } from '../../data/tsaDatabase';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function TsaPhotoReport({
   formData,
@@ -69,13 +70,14 @@ export default function TsaPhotoReport({
     }
   };
 
-  const handleImageUpload = (id, file) => {
+  const handleImageUpload = async (id, file) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      handleUpdateCard(id, 'b64', e.target.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const uploaded = await uploadMediaFile(file, 'qualification');
+      handleUpdateCard(id, 'b64', uploaded.absolute_url || uploaded.url);
+    } catch (err) {
+      console.error('Photo upload failed:', err);
+    }
   };
 
   return (

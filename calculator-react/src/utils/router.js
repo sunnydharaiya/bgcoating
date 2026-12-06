@@ -514,6 +514,20 @@ export const INSPECTION_URL_MAP = {
   'watermark': '/inspection-reporting/watermark',
 };
 
+export const CONTRACTOR_URL_MAP = {
+  'hub': '/contractor-management',
+  'master-data': '/contractor-management/master-data',
+  'master': '/contractor-management/master-data',
+  'projects': '/contractor-management/projects',
+  'employees': '/contractor-management/employees',
+  'stock': '/contractor-management/stock',
+  'daily-progress': '/contractor-management/daily-progress',
+  'analytics': '/contractor-management/analytics',
+  'executive-dashboard': '/contractor-management/executive-dashboard',
+  'daily-dashboard': '/contractor-management/daily-dashboard',
+  'stock-dashboard': '/contractor-management/stock-dashboard',
+};
+
 export const PAGE_URL_MAP = {
   'dashboard': '/dashboard',
   'coating-calculator': '/coating-calculator',
@@ -718,6 +732,14 @@ export function parseCurrentUrl() {
   if (path === '/contractor-management') {
     return { page: 'contractor-management', subTool: 'hub' };
   }
+  if (path.startsWith('/contractor-management/')) {
+    const matchedEntry = Object.entries(CONTRACTOR_URL_MAP).find(([, url]) => url === path);
+    if (matchedEntry) {
+      return { page: 'contractor-management', subTool: matchedEntry[0] };
+    }
+    const slug = path.replace('/contractor-management/', '').replace(/\/$/, '');
+    return { page: 'contractor-management', subTool: slug || 'hub' };
+  }
   if (path === '/knowledge') {
     return { page: 'knowledge', subTool: 'hub' };
   }
@@ -841,6 +863,13 @@ export function getUrlFor(page, subTool = 'hub') {
       return INSPECTION_URL_MAP[subTool];
     }
     return '/inspection-reporting';
+  }
+
+  if (page === 'contractor-management' || page === 'contractor') {
+    if (subTool && subTool !== 'hub' && CONTRACTOR_URL_MAP[subTool]) {
+      return CONTRACTOR_URL_MAP[subTool];
+    }
+    return '/contractor-management';
   }
 
   return PAGE_URL_MAP[page] || `/${page}`;

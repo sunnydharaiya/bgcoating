@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Building2, Upload, RotateCcw, Check, Sparkles, Image as ImageIcon } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function ManpowerCompanyModal({
   isOpen,
@@ -19,14 +20,14 @@ export default function ManpowerCompanyModal({
     logo: company.logo || ''
   });
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setForm(prev => ({ ...prev, logo: reader.result }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const uploaded = await uploadMediaFile(file, 'branding');
+      setForm(prev => ({ ...prev, logo: uploaded.absolute_url || uploaded.url }));
+    } catch (err) {
+      console.error('Logo upload failed:', err);
     }
   };
 

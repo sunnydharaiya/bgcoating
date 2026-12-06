@@ -1,6 +1,7 @@
 // src/tools/painter/PainterCompanyModal.jsx
 import React, { useRef } from 'react';
 import { X, Building2, Upload, Trash2, Check, Sparkles } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function PainterCompanyModal({
   isOpen,
@@ -12,15 +13,15 @@ export default function PainterCompanyModal({
 
   const fileInputRef = useRef(null);
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      onChange('logo', event.target.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const res = await uploadMediaFile(file, 'branding');
+      onChange('logo', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
+    }
   };
 
   return (

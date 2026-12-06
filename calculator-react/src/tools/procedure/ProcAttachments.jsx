@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, Info, Plus } from 'lucide-react';
 
 export default function ProcAttachments({ state, onChange, onNext, onPrev, onReset }) {
   const handleAnnexureToggle = (idx) => {
@@ -26,7 +27,7 @@ export default function ProcAttachments({ state, onChange, onNext, onPrev, onRes
 
       {/* Notice Card */}
       <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 flex items-start gap-3">
-        <span className="text-base">ℹ️</span>
+        <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <div>
           <strong>Document Generation Note:</strong>
           <p className="mt-0.5 text-amber-700">
@@ -75,13 +76,23 @@ export default function ProcAttachments({ state, onChange, onNext, onPrev, onRes
                   <button
                     type="button"
                     onClick={() => handleAnnexureToggle(idx)}
-                    className={`text-xs font-bold px-3 py-1 rounded transition ${
+                    className={`text-xs font-bold px-3 py-1 rounded transition inline-flex items-center gap-1 ${
                       annx.attached
                         ? 'bg-green-700 text-white'
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                   >
-                    {annx.attached ? '✓ Included' : '+ Include in PDF'}
+                    {annx.attached ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Included</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Include in PDF</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>

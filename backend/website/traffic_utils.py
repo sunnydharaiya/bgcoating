@@ -37,8 +37,10 @@ LEGACY_SHORTHAND_MODULES = (
     ('blaster', 'blaster-qualification'),
     ('painter-qualification', 'painter-qualification'),
     ('painter', 'painter-qualification'),
+    ('tsa-qualification', 'tsa-qualification'),
     ('inspection-reporting', 'inspection-reporting'),
     ('qa-qc-inspection', 'inspection-reporting'),
+    ('contractor-management', 'contractor-management'),
 )
 
 # Public website and system prefixes that take precedence over legacy shorthand substrings.

@@ -1,6 +1,7 @@
 // src/tools/inspection/InspectionReportView.jsx
 import React from 'react';
 import { formatNum } from '../../utils/calculations';
+import { brandingService } from '../../services/brandingService';
 
 export default function InspectionReportView({
   state,
@@ -263,7 +264,12 @@ export default function InspectionReportView({
           <div>
             <span className="text-slate-400 font-mono uppercase block text-[9px]">Applicator QC Inspector</span>
             <div className="mt-4 font-bold text-slate-900 font-mono border-b border-slate-400 pb-1">
-              {s1.signApplicator?.name || 'Prakash Ramavat'} (NACE Level 3 #42981)
+              {(() => {
+                const creds = brandingService.getInspectorCredentials();
+                const name = s1.signApplicator?.name || creds?.name || 'QA/QC Inspector';
+                const certNo = s1.signApplicator?.certNo || creds?.certNo;
+                return certNo ? `${name} (${certNo})` : name;
+              })()}
             </div>
             <span className="text-[9px] text-slate-400">Signature &amp; Date</span>
           </div>

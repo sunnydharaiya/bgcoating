@@ -1,4 +1,19 @@
 import React, { useState, useEffect } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Copy,
+  FileEdit,
+  FolderOpen,
+  Layers,
+  Palette,
+  Pencil,
+  Ruler,
+  Sparkles,
+  Zap
+} from 'lucide-react';
 import { PROC_PRESETS } from '../../data/procedureDatabase';
 import { procedureService } from '../../services/procedureService';
 
@@ -26,29 +41,55 @@ export default function ProcedureHub({
   }, []);
 
   // Stats calculation
-  const totalCount = savedRecords.length > 0 ? savedRecords.length : 1;
+  const totalCount = savedRecords.length;
   const draftCount = savedRecords.filter(r => r.status === 'Draft').length;
-  const approvedCount = savedRecords.filter(r => r.status === 'Approved').length > 0 
-    ? savedRecords.filter(r => r.status === 'Approved').length 
-    : 1;
+  const approvedCount = savedRecords.filter(r => r.status === 'Approved').length;
   const pendingCount = totalCount - approvedCount;
 
-  // Most used standards calculation
-  const sampleStandards = [
-    { name: 'ISO 12944-5 (Corrosion Protection Paint Systems)', count: 1 },
-    { name: 'ISO 8501-1 (Visual Assessment of Rust Grades & Prep)', count: 1 },
-    { name: 'SSPC-PA 2 (Measurement of Dry Coating Thickness)', count: 1 },
-    { name: 'ISO 8502-9 (Field Conductometric Salt Extraction)', count: 1 },
-    { name: 'ASTM D4541 (Pull-off Adhesion Strength of Coatings)', count: 1 }
-  ];
+  // Most used standards calculation (derived from savedRecords)
+  const standardCounts = {};
+  savedRecords.forEach((r) => {
+    const stds = r.data?.selectedStandards || r.selectedStandards || [];
+    if (Array.isArray(stds)) {
+      stds.forEach((std) => {
+        const key = typeof std === 'string' ? std : (std?.code || std?.name);
+        if (key) {
+          standardCounts[key] = (standardCounts[key] || 0) + 1;
+        }
+      });
+    }
+  });
+  const topStandards = Object.entries(standardCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
 
-  // Most used coating systems calculation
-  const sampleCoatings = [
-    { name: 'Inorganic Zinc Silicate Primer', count: 1 },
-    { name: 'Epoxy Zinc Phosphate Primer', count: 1 },
-    { name: 'Epoxy High Build MIO Intermediate', count: 1 },
-    { name: 'Polyurethane (Aliphatic PU Topcoat)', count: 1 }
-  ];
+  // Most used coating systems calculation (derived from savedRecords)
+  const coatingCounts = {};
+  savedRecords.forEach((r) => {
+    const systems = r.coatingSystems || r.data?.coatingSystems || [];
+    if (Array.isArray(systems)) {
+      systems.forEach((sys) => {
+        if (Array.isArray(sys?.coats) && sys.coats.length > 0) {
+          sys.coats.forEach((coat) => {
+            const name = coat?.genericType || coat?.productName || coat?.name;
+            if (name) {
+              coatingCounts[name] = (coatingCounts[name] || 0) + 1;
+            }
+          });
+        } else {
+          const name = sys?.serviceDesc || sys?.name || sys?.systemId;
+          if (name) {
+            coatingCounts[name] = (coatingCounts[name] || 0) + 1;
+          }
+        }
+      });
+    }
+  });
+  const topCoatings = Object.entries(coatingCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
 
   const handleStartNew = () => {
     if (onNewGeneration) {
@@ -100,7 +141,7 @@ export default function ProcedureHub({
               <span>Coating Specification Preparation System</span>
             </h1>
             <p className="proc-hh-sub">
-              A premium industrial engineering platform by BG Group of Paint and Coating Consultant — prepare EPC-grade painting procedures with guided data entry, controlled revisions, validation workflow and professional PDF generation.
+              Prepare EPC-grade painting procedures with guided entry, revision control, validation workflow, and PDF dossier export.
             </p>
 
             <div>
@@ -109,7 +150,7 @@ export default function ProcedureHub({
                 onClick={handleStartNew}
                 className="proc-hh-cta cursor-pointer"
               >
-                <span>✦</span>
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>NEW PROCEDURE GENERATION</span>
               </button>
               <div className="proc-hh-cta-hint">
@@ -134,7 +175,9 @@ export default function ProcedureHub({
             onClick={handleOpenRegister}
             className="proc-stat-card proc-sc-total"
           >
-            <div className="proc-sc-ico">📊</div>
+            <div className="proc-sc-ico text-[#8B0E16]">
+              <BarChart3 className="w-5 h-5" />
+            </div>
             <div className="proc-sc-num">{totalCount}</div>
             <div className="proc-sc-lbl">Total Procedures</div>
             <div className="proc-sc-sub">All saved records</div>
@@ -146,7 +189,9 @@ export default function ProcedureHub({
             onClick={handleOpenRegister}
             className="proc-stat-card proc-sc-draft"
           >
-            <div className="proc-sc-ico">📝</div>
+            <div className="proc-sc-ico text-[#D96B1C]">
+              <FileEdit className="w-5 h-5" />
+            </div>
             <div className="proc-sc-num">{draftCount}</div>
             <div className="proc-sc-lbl">Draft Procedures</div>
             <div className="proc-sc-sub">In preparation</div>
@@ -158,7 +203,9 @@ export default function ProcedureHub({
             onClick={handleOpenRegister}
             className="proc-stat-card proc-sc-approved"
           >
-            <div className="proc-sc-ico">✅</div>
+            <div className="proc-sc-ico text-[#1f7a4d]">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
             <div className="proc-sc-num">{approvedCount}</div>
             <div className="proc-sc-lbl">Approved</div>
             <div className="proc-sc-sub">Validated &amp; signed off</div>
@@ -170,7 +217,9 @@ export default function ProcedureHub({
             onClick={handleOpenRegister}
             className="proc-stat-card proc-sc-pending"
           >
-            <div className="proc-sc-ico">⏳</div>
+            <div className="proc-sc-ico text-[#D96B1C]">
+              <Clock className="w-5 h-5" />
+            </div>
             <div className="proc-sc-num">{pendingCount}</div>
             <div className="proc-sc-lbl">Revision Pending</div>
             <div className="proc-sc-sub">Awaiting approval</div>
@@ -244,7 +293,9 @@ export default function ProcedureHub({
             onClick={handleStartNew}
             className="proc-qa-card"
           >
-            <div className="proc-qa-ico proc-qa-org">✦</div>
+            <div className="proc-qa-ico proc-qa-org">
+              <Sparkles className="w-5 h-5" />
+            </div>
             <div>
               <div className="proc-qa-t">New Generation</div>
               <div className="proc-qa-s">Start a fresh Rev-0 procedure</div>
@@ -256,7 +307,9 @@ export default function ProcedureHub({
             onClick={handleCopy}
             className="proc-qa-card"
           >
-            <div className="proc-qa-ico proc-qa-red">📑</div>
+            <div className="proc-qa-ico proc-qa-red">
+              <Copy className="w-5 h-5" />
+            </div>
             <div>
               <div className="proc-qa-t">Copy Procedure</div>
               <div className="proc-qa-s">Clone an existing record</div>
@@ -268,7 +321,9 @@ export default function ProcedureHub({
             onClick={handleOpenRegister}
             className="proc-qa-card"
           >
-            <div className="proc-qa-ico proc-qa-gold">📂</div>
+            <div className="proc-qa-ico proc-qa-gold">
+              <FolderOpen className="w-5 h-5" />
+            </div>
             <div>
               <div className="proc-qa-t">Procedure Register</div>
               <div className="proc-qa-s">Manage saved procedures</div>
@@ -280,7 +335,9 @@ export default function ProcedureHub({
             onClick={handleContinueEditing}
             className="proc-qa-card"
           >
-            <div className="proc-qa-ico proc-qa-grey">✎</div>
+            <div className="proc-qa-ico proc-qa-grey">
+              <Pencil className="w-5 h-5" />
+            </div>
             <div>
               <div className="proc-qa-t">Continue Editing</div>
               <div className="proc-qa-s">Return to current workspace</div>
@@ -301,7 +358,7 @@ export default function ProcedureHub({
           {/* Insight 1: Recently Modified */}
           <div className="proc-insight-card">
             <div className="proc-ic-head">
-              <span>🕒</span>
+              <Clock className="w-4 h-4 shrink-0" />
               <span>Recently Modified</span>
             </div>
             <div className="proc-ic-body">
@@ -334,38 +391,50 @@ export default function ProcedureHub({
           {/* Insight 2: Most Used Standards */}
           <div className="proc-insight-card">
             <div className="proc-ic-head">
-              <span>📐</span>
+              <Ruler className="w-4 h-4 shrink-0" />
               <span>Most Used Standards</span>
             </div>
             <div className="proc-ic-body">
-              {sampleStandards.map((std, i) => (
-                <div key={i} className="proc-ic-row">
-                  <span className="ic-main" title={std.name}>{std.name}</span>
-                  <span className="ic-val">
-                    <span className="proc-ic-bar inline-block w-10 mr-1.5 align-middle"></span>
-                    {std.count}×
-                  </span>
+              {topStandards.length > 0 ? (
+                topStandards.map((std, i) => (
+                  <div key={i} className="proc-ic-row">
+                    <span className="ic-main" title={std.name}>{std.name}</span>
+                    <span className="ic-val">
+                      <BookOpen className="w-3.5 h-3.5 inline-block mr-1.5 align-middle text-gray-400" />
+                      {std.count}×
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-xs text-gray-400 py-4 text-center">
+                  No saved procedures yet. Standards usage will appear here once procedures are saved.
                 </div>
-              ))}
+              )}
             </div>
           </div>
 
           {/* Insight 3: Most Used Coating Systems */}
           <div className="proc-insight-card">
             <div className="proc-ic-head">
-              <span>🎨</span>
+              <Palette className="w-4 h-4 shrink-0" />
               <span>Most Used Coating Systems</span>
             </div>
             <div className="proc-ic-body">
-              {sampleCoatings.map((c, i) => (
-                <div key={i} className="proc-ic-row">
-                  <span className="ic-main" title={c.name}>{c.name}</span>
-                  <span className="ic-val">
-                    <span className="proc-ic-bar inline-block w-10 mr-1.5 align-middle"></span>
-                    {c.count}×
-                  </span>
+              {topCoatings.length > 0 ? (
+                topCoatings.map((c, i) => (
+                  <div key={i} className="proc-ic-row">
+                    <span className="ic-main" title={c.name}>{c.name}</span>
+                    <span className="ic-val">
+                      <Layers className="w-3.5 h-3.5 inline-block mr-1.5 align-middle text-gray-400" />
+                      {c.count}×
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-xs text-gray-400 py-4 text-center">
+                  No saved procedures yet. Coating system usage will appear here once procedures are saved.
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>
@@ -376,7 +445,7 @@ export default function ProcedureHub({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-gray-800 flex items-center gap-2 font-rajdhani text-base">
-              <span className="text-amber-500 text-base">⚡</span> 1-Click Industry Standard Procedure Presets
+              <Zap className="w-4 h-4 text-amber-500 shrink-0" /> 1-Click Industry Standard Procedure Presets
             </h3>
             <p className="text-xs text-gray-500">Instantly populate complete procedure parameters, standards, coating systems, and inspection criteria.</p>
           </div>

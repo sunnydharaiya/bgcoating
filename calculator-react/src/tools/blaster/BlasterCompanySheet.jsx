@@ -1,4 +1,6 @@
 import React from 'react';
+import { Building2, X, Save, Check } from 'lucide-react';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export default function BlasterCompanySheet({
   company,
@@ -7,14 +9,14 @@ export default function BlasterCompanySheet({
   onSaveDraft,
   onValidate
 }) {
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange('logo', reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file, 'branding');
+      onChange('logo', res.absolute_url || res.url);
+    } catch (err) {
+      console.error('Logo upload failed:', err);
     }
   };
 
@@ -33,18 +35,9 @@ export default function BlasterCompanySheet({
         </div>
       </div>
 
-      <div className="pro-note" id="company-pro-note">
-        <div className="pro-note-ic">🔒</div>
-        <div className="pro-note-t">
-          <b>PRO Feature.</b> In the Free version company details are view-only and the printed report carries BG Group branding.
-          In the <b>Pro version</b> your company name &amp; logo replace BG branding during <b>Preview &amp; Print generation only</b> —
-          everywhere inside the application, BG Group branding remains as it is.
-        </div>
-      </div>
-
       <div id="company-branding-host">
         <div className="xl-sec-h" id="sec-company-0">
-          <span className="ic">🏢</span>Company Branding
+          <span className="ic inline-flex items-center"><Building2 className="w-4 h-4" /></span>Company Branding
           <span className="num">REFLECTED IN PRINT HEADER</span>
         </div>
         <div className="op-photo-w">
@@ -65,12 +58,12 @@ export default function BlasterCompanySheet({
                   onClick={handleRemoveLogo}
                   title="Remove logo"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <div className="ph-ic">🏢</div>
+                <div className="ph-ic flex items-center justify-center"><Building2 className="w-5 h-5" /></div>
                 <div className="ph-l">Upload Logo</div>
                 <div className="ph-s">Square PNG / JPG</div>
               </>
@@ -84,7 +77,7 @@ export default function BlasterCompanySheet({
             onChange={handleLogoUpload}
           />
           <div className="op-photo-info">
-            <div className="op-photo-info-h">🏢 Brand Identity (Print Header)</div>
+            <div className="op-photo-info-h"><Building2 className="w-4 h-4" /> Brand Identity (Print Header)</div>
             <div className="xl-info xl-info-2" style={{ marginBottom: 0 }}>
               <div className="xl-cell">
                 <div className="xl-cell-l">Company Name</div>
@@ -152,8 +145,8 @@ export default function BlasterCompanySheet({
       </div>
 
       <div className="btn-row btn-row-std">
-        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}>💾 Save as Draft</button>
-        <button type="button" className="btn btn-validate-std" onClick={onValidate}>✓ Validate &amp; Approve</button>
+        <button type="button" className="btn btn-draft-std" onClick={onSaveDraft}><Save className="w-4 h-4" /> Save as Draft</button>
+        <button type="button" className="btn btn-validate-std" onClick={onValidate}><Check className="w-4 h-4" /> Validate &amp; Approve</button>
         <button type="button" className="btn btn-save" onClick={() => onNavigate('watermark')}>Next: Watermark Removal →</button>
       </div>
     </div>

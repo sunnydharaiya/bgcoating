@@ -14,8 +14,11 @@ import {
   Save,
   Sparkles
 } from 'lucide-react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
+import { brandingService } from '../../services/brandingService';
 
 export default function ManpowerRegister({
+  state,
   reports = [],
   onLoadReport,
   onPrintReport,
@@ -107,8 +110,10 @@ export default function ManpowerRegister({
     document.body.removeChild(link);
   };
 
-  const formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-  const formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+  const company = brandingService.getCompanyProfile();
+  const formatCur = (v, loc = currObj.loc) => Number(v || 0).toLocaleString(loc, { maximumFractionDigits: 0 });
+  const formatNum = (v, d = 0, loc = currObj.loc) => Number(v || 0).toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
 
   return (
     <div className="space-y-4">
@@ -158,7 +163,7 @@ export default function ManpowerRegister({
               APPROVED {approvedCount}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#0284C7] text-white border border-blue-600">
-              COMBINED VALUE ₹{formatCur(combinedValue)}
+              COMBINED VALUE {currObj.sym}{formatCur(combinedValue)}
             </span>
             {openA ? (
               <ChevronUp className="w-4 h-4 text-orange-800 ml-1" />
@@ -367,7 +372,9 @@ export default function ManpowerRegister({
                       </td>
                     </tr>
                   ) : (
-                    filteredReports.map((rec, idx) => (
+                    filteredReports.map((rec, idx) => {
+                      const recCurr = CURRENCY_CONFIG[rec.currency || state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+                      return (
                       <tr key={rec.id || idx} className="hover:bg-orange-50/50">
                         <td className="py-2 px-2 text-center font-mono font-bold text-slate-500">
                           {idx + 1}
@@ -382,13 +389,13 @@ export default function ManpowerRegister({
                           {rec.cust}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-bold text-[#0066CC]">
-                          {formatNum(rec.area, 0)}
+                          {formatNum(rec.area, 0, recCurr.loc)}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-black text-[#C23A1B]">
-                          ₹{formatCur(rec.grand)}
+                          {recCurr.sym}{formatCur(rec.grand, recCurr.loc)}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-semibold text-slate-700">
-                          ₹{formatCur(rec.pm2)}
+                          {recCurr.sym}{formatCur(rec.pm2, recCurr.loc)}
                         </td>
                         <td className="py-2 px-2 text-center">
                           <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
@@ -455,7 +462,8 @@ export default function ManpowerRegister({
                           </button>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -469,23 +477,19 @@ export default function ManpowerRegister({
       <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
+            <img src={company?.logo || '/logo-2.png'} alt={company?.name || 'Company Logo'} className="w-full h-full object-contain" />
           </div>
           <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
+            {company?.name || 'BG GROUP of Paint and Coating Consultant'}
           </span>
         </div>
         <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
+          {company?.division || 'Industrial Cost Estimation · Surface Protection · Coating Engineering'}
         </div>
         <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
+          <span>{[company?.address, company?.phone, company?.email, company?.website].filter(Boolean).join(' | ')}</span>
+          <span>·</span>
+          <span>&copy; {new Date().getFullYear()}</span>
         </div>
       </div>
 

@@ -9,6 +9,8 @@ import {
   Sparkles,
   Download
 } from 'lucide-react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
+import { brandingService } from '../../services/brandingService';
 
 // 8-Point Blasting Starburst icon matching 1.png and 7.png
 function BlastBurstIcon({ className }) {
@@ -68,6 +70,9 @@ export default function ManpowerDashboard({
   const activeData = selectedReport || state || {};
   const activeMetrics = selectedReport?.metrics || metrics || {};
 
+  const currObj = CURRENCY_CONFIG[activeData?.currency || state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+  const company = brandingService.getCompanyProfile();
+
   const {
     grandTotal = 0,
     costPerM2 = 0,
@@ -80,11 +85,11 @@ export default function ManpowerDashboard({
     tonnage = 0,
     totalAbrCost = 0,
     totalDieselCost = 0,
-    currencyObj = { sym: '₹', loc: 'en-IN' },
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    currencyObj = currObj,
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = activeMetrics;
 
-  const estNo = activeData.estNo || 'EST-2026-001';
+  const estNo = activeData.estNo || `EST-${new Date().getFullYear()}-001`;
   const projName = activeData.projName || activeData.name || '—';
   const customer = activeData.customer || '—';
   const status = selectedReport ? (selectedReport.status || 'Saved') : 'Live';
@@ -720,23 +725,19 @@ export default function ManpowerDashboard({
       <footer className="mt-8 rounded-xl bg-[#200A05] border border-[#4A1A0B] p-5 text-center text-white shadow-md">
         <div className="flex items-center justify-center gap-2.5 mb-2">
           <div className="w-7 h-7 rounded-lg bg-white p-1 flex items-center justify-center shadow-xs">
-            <img src="/logo-2.png" alt="BG Group" className="w-full h-full object-contain" />
+            <img src={company?.logo || '/logo-2.png'} alt={company?.name || 'Company Logo'} className="w-full h-full object-contain" />
           </div>
-          <span className="font-extrabold text-sm sm:text-base tracking-wide text-white">
-            <span className="text-[#E8700A]">BG GROUP</span> of Paint and Coating Consultant
+          <span className="font-extrabold text-sm sm:text-base tracking-wide text-[#E8700A]">
+            {company?.name || 'BG GROUP of Paint and Coating Consultant'}
           </span>
         </div>
         <p className="text-[10px] text-amber-200/80 uppercase font-mono tracking-wider mb-2">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
+          {company?.division || 'Industrial Cost Estimation · Surface Protection · Coating Engineering'}
         </p>
         <div className="text-[10px] text-slate-400 space-x-2 font-mono">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat — 395007, Gujarat, India</span>
-          <span>|</span>
-          <span className="text-amber-400 font-bold">+91 99258 10408</span>
-          <span>|</span>
-          <a href="mailto:support@bgcoating.com" className="text-amber-400 hover:underline">support@bgcoating.com</a>
-          <span>|</span>
-          <a href="https://bgcoating.com" target="_blank" rel="noreferrer" className="text-amber-400 hover:underline">www.bgcoating.com</a>
+          <span>{[company?.address, company?.phone, company?.email, company?.website].filter(Boolean).join(' | ')}</span>
+          <span>·</span>
+          <span>&copy; {new Date().getFullYear()}</span>
         </div>
       </footer>
 

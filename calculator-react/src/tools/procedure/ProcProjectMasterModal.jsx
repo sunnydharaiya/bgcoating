@@ -1,40 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Check, Trash2, FolderKanban } from 'lucide-react';
+import { X, Plus, Check, Trash2, FolderKanban, MapPin } from 'lucide-react';
+import { projectService } from '../../services/projectService';
 
 const PROJECT_MASTER_KEY = 'bg_os_procedure_project_master';
 
-const DEFAULT_PROJECTS = [
-  {
-    id: 'pm-1',
-    projectName: 'Hydrocarbon Refinery Expansion Phase-II',
-    clientName: 'National Petroleum Corp.',
-    projectNum: 'NPC-REF-2026-08',
-    docNo: 'BG-PROC-PIP-001',
-    tag: 'Process Piping & Spools',
-    location: 'Dahej Petrochemical Complex, Gujarat',
-    createdAt: '2026-08-15'
-  },
-  {
-    id: 'pm-2',
-    projectName: 'Offshore Wellhead Topside Module Structural Coating',
-    clientName: 'Global Energy Exploration Ltd.',
-    projectNum: 'GEE-OFF-7701',
-    docNo: 'BG-PROC-OFF-002',
-    tag: 'Structural Steel & Splash Zone',
-    location: 'Mumbai High Offshore Basin',
-    createdAt: '2026-09-02'
-  }
-];
+function mapApiProject(p) {
+  return {
+    id: p.id,
+    projectName: p.projectName || p.name || p.title || '',
+    clientName: p.clientName || p.client_name || '',
+    projectNum: p.projectNum || p.project_number || '',
+    docNo: p.docNo || p.doc_no || '',
+    tag: p.tag || p.equipment_tag || '',
+    location: p.location || p.facility_location || '',
+    createdAt: p.createdAt || (p.created_at ? p.created_at.slice(0, 10) : ''),
+  };
+}
 
 export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProject }) {
   const [projects, setProjects] = useState(() => {
     try {
       const saved = localStorage.getItem(PROJECT_MASTER_KEY);
-      return saved ? JSON.parse(saved) : DEFAULT_PROJECTS;
+      return saved ? JSON.parse(saved) : [];
     } catch (e) {
-      return DEFAULT_PROJECTS;
+      return [];
     }
   });
+  const [loading, setLoading] = useState(false);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [form, setForm] = useState({
@@ -45,6 +37,32 @@ export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProjec
     tag: '',
     location: ''
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    setLoading(true);
+    projectService.getProjects()
+      .then((apiProjects) => {
+        if (!isMounted) return;
+        const mapped = (Array.isArray(apiProjects) ? apiProjects : []).map(mapApiProject);
+        let localOnly = [];
+        try {
+          const saved = localStorage.getItem(PROJECT_MASTER_KEY);
+          const parsed = saved ? JSON.parse(saved) : [];
+          if (Array.isArray(parsed)) {
+            const apiIds = new Set(mapped.map(p => String(p.id)));
+            localOnly = parsed.filter(p => String(p.id).startsWith('pm-') && !apiIds.has(String(p.id)));
+          }
+        } catch (e) {}
+        setProjects([...localOnly, ...mapped]);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => { isMounted = false; };
+  }, [isOpen]);
 
   useEffect(() => {
     try {
@@ -97,7 +115,7 @@ export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProjec
         <div className="px-6 py-4 bg-gradient-to-r from-[#2B303A] to-[#1E2530] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg border border-amber-500/30">
-              🗂
+              <FolderKanban className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-base tracking-wide flex items-center gap-2">
@@ -129,8 +147,8 @@ export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProjec
             onClick={() => setShowCreateForm(prev => !prev)}
             className="px-3 py-1.5 bg-[#8B0E16] hover:bg-[#6E0C12] text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{showCreateForm ? 'Cancel Creation' : '➕ Create New Project'}</span>
+            {showCreateForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            <span>{showCreateForm ? 'Cancel Creation' : 'Create New Project'}</span>
           </button>
         </div>
 
@@ -223,7 +241,13 @@ export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProjec
 
         {/* Project List */}
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
-          {projects.map((proj) => (
+          {loading && projects.length === 0 ? (
+            <div className="text-center py-8 text-xs text-gray-500">Loading projects...</div>
+          ) : projects.length === 0 ? (
+            <div className="text-center py-8 text-xs text-gray-500">
+              No projects found. Click &ldquo;Create New Project&rdquo; to register one.
+            </div>
+          ) : projects.map((proj) => (
             <div
               key={proj.id}
               onClick={() => handleSelect(proj)}
@@ -252,8 +276,9 @@ export default function ProcProjectMasterModal({ isOpen, onClose, onSelectProjec
                   )}
                 </div>
                 {proj.location && (
-                  <div className="text-[11px] text-gray-400">
-                    📍 {proj.location}
+                  <div className="text-[11px] text-gray-400 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{proj.location}</span>
                   </div>
                 )}
               </div>

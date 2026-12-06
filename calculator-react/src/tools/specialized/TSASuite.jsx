@@ -1,4 +1,24 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Layers,
+  Package,
+  Crosshair,
+  Search,
+  Timer,
+  Coins,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  Trophy,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum, formatCur } from '../../utils/calculations';
@@ -89,7 +109,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
   const tseDVal = parseFloat(tseD) || 0;
   const tseEff = tseWVal > 0 ? (tseDVal / tseWVal) * 100 : 0;
   const tseLoss = Math.max(0, tseWVal - tseDVal);
-  const tseRating = tseEff > 70 ? ['Excellent', 'ok', '🏆'] : tseEff >= 60 ? ['Good', 'ok', '✅'] : tseEff >= 50 ? ['Average', 'warn', '⚠️'] : ['Poor', 'fail', '❌'];
+  const tseRating = tseEff > 70 ? ['Excellent', 'ok', 'trophy'] : tseEff >= 60 ? ['Good', 'ok', 'pass'] : tseEff >= 50 ? ['Average', 'warn', 'warn'] : ['Poor', 'fail', 'fail'];
 
   // ----------------------------------------------------
   // TSA-4: Thickness
@@ -419,37 +439,37 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
           className={`snb ${currentTab === 'wire' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('wire', 'tsa_wire_consumption')}
         >
-          🧵 TSA-1: Wire Consumption
+          <Layers className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-1: Wire Consumption
         </button>
         <button
           className={`snb ${currentTab === 'cov' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('cov', 'tsa_area_coverage')}
         >
-          📦 TSA-2: Area Coverage
+          <Package className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-2: Area Coverage
         </button>
         <button
           className={`snb ${currentTab === 'eff' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('eff', 'tsa_deposition')}
         >
-          🎯 TSA-3: Deposition Efficiency
+          <Crosshair className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-3: Deposition Efficiency
         </button>
         <button
           className={`snb ${currentTab === 'thk' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('thk', 'tsa_thickness')}
         >
-          🔎 TSA-4: Thickness
+          <Search className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-4: Thickness
         </button>
         <button
           className={`snb ${currentTab === 'prod' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('prod', 'tsa_productivity')}
         >
-          ⏱️ TSA-5: Productivity
+          <Timer className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-5: Productivity
         </button>
         <button
           className={`snb ${currentTab === 'cost' ? 'active' : ''}`}
           onClick={() => handleTabSwitch('cost', 'tsa_cost')}
         >
-          💰 TSA-6: Cost Estimation
+          <Coins className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" /> TSA-6: Cost Estimation
         </button>
       </div>
 
@@ -457,12 +477,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'wire' && (
         <div className="sub-sec card active" id="tsa-wire">
           <div className="ch">
-            <div className="ci">🧵</div>
+            <div className="ci"><Layers className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Wire Consumption Calculator</div>
               <div className="cs">Aluminium wire required for specified thickness — ISO 2063 · SSPC-CS 23.00 · AWS C2.18</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-wire')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-wire')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-1</div>
           </div>
           <div className="cb">
@@ -569,11 +589,11 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTsw}>
-                ▶ Calculate Wire Consumption
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Wire Consumption
               </button>
               <button className="btn-reset" onClick={() => {
                 setTswProj(''); setTswArea(''); setTswT(''); setTswD('2.3'); setTswDen('2.70'); setTswDe('65'); setTswLoss('0'); setHasTswCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTswCalculated && tswAVal > 0 && tswTVal > 0 && (
@@ -583,7 +603,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      🧵 Wire Required ≈ {formatNum(tswActual, 1)} kg for {formatNum(tswAVal, 0)} m² @ {tswTVal} µm
+                      <Layers className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Wire Required ≈ {formatNum(tswActual, 1)} kg for {formatNum(tswAVal, 0)} m² @ {tswTVal} µm
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Theoretical {formatNum(tswTheo, 1)} kg ÷ {tswDeVal}% DE · Procurement {formatNum(tswProc, 1)} kg{tswLossVal > 0 ? ` (incl. ${tswLossVal}% loss)` : ''} · ≈ {formatNum(tswLenM / 1000, 1)} km of {tswWd} mm wire
@@ -623,7 +643,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Project</span><span className="dv">{tswProj || '—'}</span></div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(tswAVal, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Specified Thickness</span><span className="dv">{tswTVal} µm</span></div>
@@ -643,13 +663,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`TSA Wire Required: ${formatNum(tswActual, 1)} kg for ${tswAVal} m² @ ${tswTVal} µm.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -661,12 +681,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'cov' && (
         <div className="sub-sec card active" id="tsa-cov">
           <div className="ch">
-            <div className="ci">📦</div>
+            <div className="ci"><Package className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Area Coverage Calculator</div>
               <div className="cs">Maximum area achievable from available wire stock</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-cov')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-cov')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-2</div>
           </div>
           <div className="cb">
@@ -746,11 +766,11 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTsc}>
-                ▶ Calculate Coverage
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Coverage
               </button>
               <button className="btn-reset" onClick={() => {
                 setTscW(''); setTscT(''); setTscDe('65'); setTscDen('2.70'); setTscReq(''); setHasTscCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTscCalculated && tscWVal > 0 && tscTVal > 0 && (
@@ -767,7 +787,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                     marginBottom: '10px'
                   }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: (tscReqVal > 0 && tscRem < 0) ? '#B71C1C' : '#1B5E20' }}>
-                      📦 Coverage ≈ {formatNum(tscCov, 0)} m² from {formatNum(tscWVal, 0)} kg wire @ {tscTVal} µm
+                      <Package className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Coverage ≈ {formatNum(tscCov, 0)} m² from {formatNum(tscWVal, 0)} kg wire @ {tscTVal} µm
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: (tscReqVal > 0 && tscRem < 0) ? '#C62828' : '#2E7D32', marginTop: '3px' }}>
                       {formatNum(tscPerM2, 3)} kg/m² at {tscDeVal}% DE
@@ -798,7 +818,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Available Wire</span><span className="dv">{formatNum(tscWVal, 1)} kg</span></div>
                     <div className="dr"><span className="dk">TSA Thickness</span><span className="dv">{tscTVal} µm</span></div>
                     <div className="dr"><span className="dk">Deposition Efficiency</span><span className="dv">{tscDeVal}%</span></div>
@@ -812,13 +832,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`TSA Coverage: ${formatNum(tscCov, 0)} m² from ${tscWVal} kg wire @ ${tscTVal} µm.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -830,12 +850,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'eff' && (
         <div className="sub-sec card active" id="tsa-eff">
           <div className="ch">
-            <div className="ci">🎯</div>
+            <div className="ci"><Crosshair className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Deposition Efficiency Calculator</div>
               <div className="cs">Key TSA performance indicator — deposited ÷ consumed × 100</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-eff')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-eff')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-3</div>
           </div>
           <div className="cb">
@@ -874,9 +894,9 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTse}>
-                ▶ Calculate Efficiency
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Efficiency
               </button>
-              <button className="btn-reset" onClick={() => { setTseW(''); setTseD(''); setHasTseCalculated(false); }}>↺ Reset</button>
+              <button className="btn-reset" onClick={() => { setTseW(''); setTseD(''); setHasTseCalculated(false); }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTseCalculated && tseWVal > 0 && tseDVal > 0 && (
@@ -897,8 +917,9 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                       fontSize: '19px',
                       fontWeight: 700,
                       color: tseRating[1] === 'warn' ? '#8B4500' : tseRating[1] === 'fail' ? '#B71C1C' : '#1B5E20'
-                    }}>
-                      {tseRating[2]} Deposition Efficiency {formatNum(tseEff, 1)}% — {tseRating[0]}
+                    }} className="flex items-center justify-center gap-2">
+                      {tseRating[2] === 'trophy' ? <Trophy className="w-5 h-5 shrink-0" /> : tseRating[2] === 'pass' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : tseRating[2] === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                      <span>Deposition Efficiency {formatNum(tseEff, 1)}% — {tseRating[0]}</span>
                     </div>
                     <div style={{
                       fontSize: '12.5px',
@@ -933,7 +954,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Wire Consumed</span><span className="dv">{formatNum(tseWVal, 1)} kg</span></div>
                     <div className="dr"><span className="dk">Coating Deposited</span><span className="dv">{formatNum(tseDVal, 1)} kg</span></div>
                     <div className="dr"><span className="dk">Deposition Efficiency</span><span className="dv">{formatNum(tseEff, 1)}%</span></div>
@@ -947,13 +968,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`TSA Deposition Efficiency: ${formatNum(tseEff, 1)}% (${tseRating[0]}).`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -965,12 +986,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'thk' && (
         <div className="sub-sec card active" id="tsa-thk">
           <div className="ch">
-            <div className="ci">🔎</div>
+            <div className="ci"><Search className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Thickness Calculator</div>
               <div className="cs">Achieved thickness from deposited weight — production control &amp; QA verification</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-thk')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-thk')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-4</div>
           </div>
           <div className="cb">
@@ -1036,9 +1057,9 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTst}>
-                ▶ Calculate Thickness
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Thickness
               </button>
-              <button className="btn-reset" onClick={() => { setTstA(''); setTstW(''); setTstDen('2.70'); setTstSpec(''); setHasTstCalculated(false); }}>↺ Reset</button>
+              <button className="btn-reset" onClick={() => { setTstA(''); setTstW(''); setTstDen('2.70'); setTstSpec(''); setHasTstCalculated(false); }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTstCalculated && tstAVal > 0 && tstWVal > 0 && (
@@ -1060,7 +1081,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                       fontWeight: 700,
                       color: tstOk === null ? '#1B5E20' : (tstOk ? '#1B5E20' : '#B71C1C')
                     }}>
-                      {tstOk === null ? '🔎' : (tstOk ? '✅' : '❌')} Achieved Thickness ≈ {formatNum(tstThk, 0)} µm{tstOk === null ? '' : (tstOk ? ' — PASS' : ' — FAIL (below specified)')}
+                      {tstOk === null ? <Search className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : (tstOk ? <CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : <XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />)} Achieved Thickness ≈ {formatNum(tstThk, 0)} µm{tstOk === null ? '' : (tstOk ? ' — PASS' : ' — FAIL (below specified)')}
                     </div>
                     <div style={{
                       fontSize: '12.5px',
@@ -1086,7 +1107,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(tstAVal, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Deposited Weight</span><span className="dv">{formatNum(tstWVal, 2)} kg</span></div>
                     <div className="dr"><span className="dk">Density</span><span className="dv">{tstDenVal} g/cm³</span></div>
@@ -1098,13 +1119,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Achieved TSA Thickness: ${formatNum(tstThk, 0)} µm.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1116,12 +1137,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'prod' && (
         <div className="sub-sec card active" id="tsa-prod">
           <div className="ch">
-            <div className="ci">⏱️</div>
+            <div className="ci"><Timer className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Productivity Calculator</div>
               <div className="cs">Production efficiency — m²/hr · kg/hr · per operator · daily output</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-prod')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-prod')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-5</div>
           </div>
           <div className="cb">
@@ -1201,9 +1222,9 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTsp}>
-                ▶ Calculate Productivity
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Productivity
               </button>
-              <button className="btn-reset" onClick={() => { setTspA(''); setTspH(''); setTspN('1'); setTspW(''); setTspSh('8'); setHasTspCalculated(false); }}>↺ Reset</button>
+              <button className="btn-reset" onClick={() => { setTspA(''); setTspH(''); setTspN('1'); setTspW(''); setTspSh('8'); setHasTspCalculated(false); }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTspCalculated && tspAVal > 0 && tspHVal > 0 && (
@@ -1213,7 +1234,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      ⏱️ Productivity {formatNum(tspProd, 1)} m²/hr — {formatNum(tspDaily, 0)} m² per {tspShVal}-hr day
+                      <Timer className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Productivity {formatNum(tspProd, 1)} m²/hr — {formatNum(tspDaily, 0)} m² per {tspShVal}-hr day
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       {tspNVal} operator(s) · {formatNum(tspOp, 2)} m²/operator/hr{tspWr !== null ? ` · wire rate ${formatNum(tspWr, 1)} kg/hr` : ''}
@@ -1242,7 +1263,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Area Completed</span><span className="dv">{formatNum(tspAVal, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Working Hours</span><span className="dv">{tspHVal} hrs</span></div>
                     <div className="dr"><span className="dk">Operators</span><span className="dv">{tspNVal}</span></div>
@@ -1255,13 +1276,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`TSA Productivity: ${formatNum(tspProd, 1)} m²/hr.`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}
@@ -1273,12 +1294,12 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
       {currentTab === 'cost' && (
         <div className="sub-sec card active" id="tsa-cost">
           <div className="ch">
-            <div className="ci">💰</div>
+            <div className="ci"><Coins className="w-5 h-5 text-white" /></div>
             <div>
               <div className="ct">TSA Cost Calculator</div>
               <div className="cs">Total TSA application cost &amp; ₹/m² — budgeting and estimation</div>
             </div>
-            <button className="gd-btn" onClick={() => openGuideline('tsa-cost')}>📖 Guideline</button>
+            <button className="gd-btn" onClick={() => openGuideline('tsa-cost')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
             <div className="ctag">PRO · TSA-6</div>
           </div>
           <div className="cb">
@@ -1401,11 +1422,11 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
             <div className="btn-row">
               <button className="btn" onClick={handleCalcTsk}>
-                ▶ Calculate TSA Cost
+                <Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate TSA Cost
               </button>
               <button className="btn-reset" onClick={() => {
                 setTskA(''); setTskW(''); setTskWc(''); setTskL('0'); setTskE('0'); setTskC('0'); setTskS('0'); setTskOh('0'); setHasTskCalculated(false);
-              }}>↺ Reset</button>
+              }}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
             </div>
 
             {hasTskCalculated && tskAVal > 0 && tskWVal > 0 && tskWcVal > 0 && (
@@ -1415,7 +1436,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
 
                   <div style={{ background: '#E8F5E9', border: '1.5px solid rgba(46,125,50,.35)', borderRadius: 'var(--r)', padding: '13px 16px', textAlign: 'center', marginBottom: '10px' }}>
                     <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '19px', fontWeight: 700, color: '#1B5E20' }}>
-                      💰 Total TSA Cost {formatCur(tskTot)} — {formatCur(tskPerM2)} / m²
+                      <Coins className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Total TSA Cost {formatCur(tskTot)} — {formatCur(tskPerM2)} / m²
                     </div>
                     <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#2E7D32', marginTop: '3px' }}>
                       Material {formatCur(tskMat)} ({formatNum((tskMat / tskTot) * 100, 0)}%) · Labour {formatCur(tskLVal)} · Equipment {formatCur(tskEVal)} · Consumables {formatCur(tskCVal)} · Sealer {formatCur(tskSVal)}{tskOhVal > 0 ? ` · OH ${tskOhVal}% = ${formatCur(tskOhAmt)}` : ''}
@@ -1461,7 +1482,7 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                   </div>
 
                   <div className="input-summary" style={{ marginTop: '14px' }}>
-                    <div className="input-summary-label">📝 Summary</div>
+                    <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Summary</div>
                     <div className="dr"><span className="dk">Surface Area</span><span className="dv">{formatNum(tskAVal, 1)} m²</span></div>
                     <div className="dr"><span className="dk">Wire</span><span className="dv">{formatNum(tskWVal, 1)} kg × {formatCur(tskWcVal)}/kg = {formatCur(tskMat)}</span></div>
                     <div className="dr"><span className="dk">Labour</span><span className="dv">{formatCur(tskLVal)}</span></div>
@@ -1476,13 +1497,13 @@ export default function TSASuite({ activeSubTool, onSubToolChange }) {
                 </div>
 
                 <div className="action-bar">
-                  <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+                  <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
                   <button className="btn-share" onClick={() => {
                     navigator.clipboard?.writeText(`Total TSA Cost: ${formatCur(tskTot)} (${formatCur(tskPerM2)}/m²).`);
                     addToast('Copied', 'Summary copied.', 'success');
-                  }}>📤 Share Text</button>
-                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}>⬇ Export Excel (CSV)</button>
-                  <button className="btn-print xls-btn">📊 Excel Report</button>
+                  }}><Share2 className="w-4 h-4" /> Share Text</button>
+                  <button className="btn-print" onClick={() => addToast('Export', 'CSV Exported.', 'success')}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+                  <button className="btn-print xls-btn"><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
                 </div>
               </div>
             )}

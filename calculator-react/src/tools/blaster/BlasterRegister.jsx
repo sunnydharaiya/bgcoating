@@ -1,4 +1,23 @@
 import React, { useState } from 'react';
+import {
+  BarChart3,
+  FileText,
+  Check,
+  PlusCircle,
+  MinusCircle,
+  FolderOpen,
+  Save,
+  Lightbulb,
+  Rocket,
+  Download,
+  Search,
+  Eye,
+  Pencil,
+  Copy,
+  Trash2,
+  Pin,
+  Upload
+} from 'lucide-react';
 
 export default function BlasterRegister({
   reports = [],
@@ -173,23 +192,23 @@ export default function BlasterRegister({
       {/* KPI BAR */}
       <div className="rep-kpi-bar">
         <div className="rep-kpi">
-          <div className="rep-kpi-l"><span className="ic">📊</span>Total</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><BarChart3 className="w-4 h-4" /></span>Total</div>
           <div className="rep-kpi-v" id="rk-total">{totalCount}</div>
         </div>
         <div className="rep-kpi drafts">
-          <div className="rep-kpi-l"><span className="ic">📝</span>Drafts</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><FileText className="w-4 h-4" /></span>Drafts</div>
           <div className="rep-kpi-v" id="rk-drafts">{draftCount}</div>
         </div>
         <div className="rep-kpi approved">
-          <div className="rep-kpi-l"><span className="ic">✓</span>Approved</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><Check className="w-4 h-4" /></span>Approved</div>
           <div className="rep-kpi-v" id="rk-approved">{approvedCount}</div>
         </div>
         <div className="rep-kpi ok">
-          <div className="rep-kpi-l"><span className="ic">⊕</span>Pass</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><PlusCircle className="w-4 h-4" /></span>Pass</div>
           <div className="rep-kpi-v" id="rk-pass">{passCount}</div>
         </div>
         <div className="rep-kpi err">
-          <div className="rep-kpi-l"><span className="ic">⊖</span>Fail</div>
+          <div className="rep-kpi-l"><span className="ic inline-flex items-center"><MinusCircle className="w-4 h-4" /></span>Fail</div>
           <div className="rep-kpi-v" id="rk-fail">{failCount}</div>
         </div>
       </div>
@@ -197,7 +216,7 @@ export default function BlasterRegister({
       {/* ACTION BAR */}
       <div className="rep-action-bar">
         <div className="rep-action-bar-l">
-          <div className="rep-action-bar-l-t">📁 Report Management Dashboard</div>
+          <div className="rep-action-bar-l-t flex items-center gap-1.5"><FolderOpen className="w-4 h-4" /> Report Management Dashboard</div>
           <div className="rep-action-bar-l-s">Search, filter, sort, review, retrieve and export your saved Operator Qualification Reports. Start a new report with NEW GENERATION.</div>
         </div>
         <div className="rep-action-btn-grp">
@@ -209,7 +228,7 @@ export default function BlasterRegister({
               onClick={onSaveActiveReport}
               title="Save current active working draft as record in register"
             >
-              💾 SAVE ACTIVE REPORT
+              <Save className="w-4 h-4" /> SAVE ACTIVE REPORT
             </button>
           )}
           {onLoadSampleRecord && (
@@ -220,7 +239,7 @@ export default function BlasterRegister({
               onClick={onLoadSampleRecord}
               title="Load standard QatarEnergy / CTJV qualification dossier sample"
             >
-              💡 SAMPLE DOSSIER
+              <Lightbulb className="w-4 h-4" /> SAMPLE DOSSIER
             </button>
           )}
           <button
@@ -229,7 +248,7 @@ export default function BlasterRegister({
             onClick={onNewReport}
             title="Start a brand new Qualification Report"
           >
-            🚀 NEW GENERATION
+            <Rocket className="w-5 h-5" /> NEW GENERATION
           </button>
           <button
             type="button"
@@ -237,7 +256,7 @@ export default function BlasterRegister({
             onClick={exportCSV}
             title="Download the Report Register as CSV/Excel"
           >
-            ⬇ EXPORT REGISTER (EXCEL)
+            <Download className="w-4 h-4" /> EXPORT REGISTER (EXCEL)
           </button>
         </div>
       </div>
@@ -245,7 +264,7 @@ export default function BlasterRegister({
       {/* FILTER BAR */}
       <div className="rep-filter-bar">
         <div className="rep-search">
-          <span className="rep-search-ic">🔍</span>
+          <span className="rep-search-ic inline-flex items-center"><Search className="w-4 h-4" /></span>
           <input
             type="text"
             id="rep-search-input"
@@ -353,7 +372,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.repNo}
                   onChange={(e) => handleColFilterChange('repNo', e.target.value)}
                 />
@@ -362,7 +381,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.name}
                   onChange={(e) => handleColFilterChange('name', e.target.value)}
                 />
@@ -371,7 +390,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.proj}
                   onChange={(e) => handleColFilterChange('proj', e.target.value)}
                 />
@@ -380,7 +399,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.client}
                   onChange={(e) => handleColFilterChange('client', e.target.value)}
                 />
@@ -389,7 +408,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.category}
                   onChange={(e) => handleColFilterChange('category', e.target.value)}
                 />
@@ -398,7 +417,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.verdict}
                   onChange={(e) => handleColFilterChange('verdict', e.target.value)}
                 />
@@ -407,7 +426,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.status}
                   onChange={(e) => handleColFilterChange('status', e.target.value)}
                 />
@@ -416,7 +435,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.preparedBy}
                   onChange={(e) => handleColFilterChange('preparedBy', e.target.value)}
                 />
@@ -425,7 +444,7 @@ export default function BlasterRegister({
                 <input
                   type="text"
                   className="rep-col-filter"
-                  placeholder="🔍"
+                  placeholder="Filter"
                   value={colFilters.savedAt}
                   onChange={(e) => handleColFilterChange('savedAt', e.target.value)}
                 />
@@ -449,7 +468,7 @@ export default function BlasterRegister({
                           style={{ background: '#B83216', color: '#fff', fontSize: '11px', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer' }}
                           onClick={onLoadSampleRecord}
                         >
-                          💡 Load Sample Qualification Dossier
+                          <Lightbulb className="w-4 h-4" /> Load Sample Qualification Dossier
                         </button>
                       )}
                       <button
@@ -458,7 +477,7 @@ export default function BlasterRegister({
                         style={{ fontSize: '11px', padding: '6px 12px', cursor: 'pointer' }}
                         onClick={onNewReport}
                       >
-                        🚀 Start New Qualification Report
+                        <Rocket className="w-4 h-4" /> Start New Qualification Report
                       </button>
                     </div>
                   </div>
@@ -521,7 +540,7 @@ export default function BlasterRegister({
                           else onLoadReport(r);
                         }}
                       >
-                        👁
+                        <Eye className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -535,7 +554,7 @@ export default function BlasterRegister({
                           else onLoadReport(r);
                         }}
                       >
-                        📄
+                        <FileText className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -545,7 +564,7 @@ export default function BlasterRegister({
                         title="Edit Report"
                         onClick={() => onLoadReport(r)}
                       >
-                        ✎
+                        <Pencil className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -555,7 +574,7 @@ export default function BlasterRegister({
                         title="Copy Report"
                         onClick={() => onDuplicateReport(r)}
                       >
-                        📋
+                        <Copy className="w-4 h-4" />
                       </button>
                     </td>
                     <td className="center">
@@ -565,7 +584,7 @@ export default function BlasterRegister({
                         title="Delete Report"
                         onClick={() => onDeleteReport(r.id)}
                       >
-                        🗑
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -577,15 +596,15 @@ export default function BlasterRegister({
       </div>
 
       <div className="remark-box" style={{ marginTop: '12px', borderLeftColor: '#1565C0' }}>
-        <div className="remark-l" style={{ color: '#1565C0' }}>📌 How the Register Works</div>
+        <div className="remark-l flex items-center gap-1.5" style={{ color: '#1565C0' }}><Pin className="w-4 h-4" /> How the Register Works</div>
         <div style={{ fontSize: '11.5px', color: 'var(--txt2)', lineHeight: 1.55 }}>
-          Use <b>Save as Draft</b> to keep work-in-progress reports. Use <b>Validate &amp; Approve</b> once the report is complete and all signatures &amp; checks pass. Saved reports appear above. Click <b>✎</b> to load a record back into the form, <b>👁</b> to view its print layout, <b>📄</b> to print directly, <b>📋</b> to duplicate, or <b>🗑</b> to delete. Records are kept in your browser.
+          Use <b>Save as Draft</b> to keep work-in-progress reports. Use <b>Validate &amp; Approve</b> once the report is complete and all signatures &amp; checks pass. Saved reports appear above. Click <b><Pencil className="w-4 h-4 inline align-text-bottom" /></b> to load a record back into the form, <b><Eye className="w-4 h-4 inline align-text-bottom" /></b> to view its print layout, <b><FileText className="w-4 h-4 inline align-text-bottom" /></b> to print directly, <b><Copy className="w-4 h-4 inline align-text-bottom" /></b> to duplicate, or <b><Trash2 className="w-4 h-4 inline align-text-bottom" /></b> to delete. Records are kept in your browser.
         </div>
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn btn-add" onClick={exportCSV}>📤 Export Register (CSV)</button>
-        <button type="button" className="btn btn-reset" onClick={handleClearAll}>🗑 Clear All Records</button>
+        <button type="button" className="btn btn-add" onClick={exportCSV}><Upload className="w-4 h-4" /> Export Register (CSV)</button>
+        <button type="button" className="btn btn-reset" onClick={handleClearAll}><Trash2 className="w-4 h-4" /> Clear All Records</button>
       </div>
     </div>
   );

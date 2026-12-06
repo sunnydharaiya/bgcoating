@@ -10,7 +10,7 @@ import {
   RotateCcw,
   BookOpen
 } from 'lucide-react';
-import { QREF_PAINTS } from '../../data/manpowerDatabase';
+import { QREF_PAINTS, CURRENCY_CONFIG } from '../../data/manpowerDatabase';
 
 export default function ManpowerRawMaterial({
   state,
@@ -21,14 +21,16 @@ export default function ManpowerRawMaterial({
   onValidate,
   onReset
 }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+
   const {
     rawCalculatedRows = [],
     rawTotal = 0,
     rawPM2 = 0,
     rawCoats = 0,
     area = 0,
-    formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    formatCur = (v) => Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 }),
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = (metrics || {});
 
   const [openA, setOpenA] = useState(true);
@@ -105,7 +107,7 @@ export default function ManpowerRawMaterial({
           Per-Coat Paint &amp; Thinner Raw Material Cost
         </h2>
         <p className="text-xs text-rose-100/90 mt-1">
-          For each coat: enter Paint Name, DFT, Volume Solids%, Thinner%, Loss%, Paint &amp; Thinner Price. System calculates Theoretical Coverage (TC), Practical Spread (PS), Paint Qty, Thinner Qty and total cost per coat. Default 4 coats — add/remove as required.
+          Enter coat DFT, volume solids, thinner, loss, and unit prices to calculate theoretical coverage, practical spread, quantities, and per-coat cost.
         </p>
       </div>
 
@@ -125,7 +127,7 @@ export default function ManpowerRawMaterial({
                 Coat-by-Coat Paint Cost Calculator
               </div>
               <div className="text-[11px] text-[#7A5B46]">
-                BG Group Formulas: TC = VS×10÷DFT | PS = TC-(TC×Loss÷100)
+                Standard Formulas: TC = VS×10÷DFT | PS = TC-(TC×Loss÷100)
               </div>
             </div>
           </div>
@@ -135,10 +137,10 @@ export default function ManpowerRawMaterial({
               COATS
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(rawTotal)}
+              SECTION COST {currObj.sym}{formatCur(rawTotal)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(rawPM2)}
+              PER SQ.M. COST {currObj.sym}{formatCur(rawPM2)}
             </span>
             {openA ? (
               <ChevronUp className="w-4 h-4 text-orange-800" />
@@ -254,10 +256,10 @@ export default function ManpowerRawMaterial({
                           {hasData ? formatNum(calc.thinnerQty, 1) : '—'}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-bold text-slate-900">
-                          ₹{formatCur(calc.coatCost || 0)}
+                          {currObj.sym}{formatCur(calc.coatCost || 0)}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-semibold text-slate-700">
-                          ₹{formatCur(calc.costPerM2 || 0)}
+                          {currObj.sym}{formatCur(calc.costPerM2 || 0)}
                         </td>
                         <td className="py-2 px-1 text-center">
                           <button
@@ -279,10 +281,10 @@ export default function ManpowerRawMaterial({
                       RAW MATERIAL TOTAL:
                     </td>
                     <td className="py-2.5 px-2 text-right font-mono font-black text-emerald-700 text-sm">
-                      ₹{formatCur(rawTotal)}
+                      {currObj.sym}{formatCur(rawTotal)}
                     </td>
                     <td className="py-2.5 px-2 text-right font-mono font-bold text-emerald-700">
-                      ₹{formatCur(rawPM2)}
+                      {currObj.sym}{formatCur(rawPM2)}
                     </td>
                     <td></td>
                   </tr>
@@ -412,30 +414,6 @@ export default function ManpowerRawMaterial({
         >
           <span>NEXT : FRONT PAGE SUMMARY →</span>
         </button>
-      </div>
-
-      {/* BRANDED FOOTER */}
-      <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
-          </span>
-        </div>
-        <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
-        </div>
-        <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
-        </div>
       </div>
 
     </div>

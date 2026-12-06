@@ -501,6 +501,36 @@ def calculator_inspection_reporting(request):
     return render(request, 'pages/calculator/inspection_reporting.html', context)
 
 
+def calculator_tsa_qualification(request):
+    context = _get_page_seo(
+        request,
+        'calculator',
+        'TSA Operator Qualification | BG CoatingOS™',
+        'Twin-Wire Arc Thermal Spray Aluminium (TSA) Operator Qualification Dossier, Testing & Certification Engine.',
+    )
+    return render(request, 'pages/calculator/tsa_qualification.html', context)
+
+
+def calculator_contractor_management(request):
+    context = _get_page_seo(
+        request,
+        'calculator',
+        'Contractor Management Command Center | BG CoatingOS™',
+        'Live Coating Contractor Operations — Projects, Sites, Workforce, Consumables, Stock & Daily Progress Reports.',
+    )
+    return render(request, 'pages/calculator/contractor_management.html', context)
+
+
+def calculator_academy_lms(request):
+    context = _get_page_seo(
+        request,
+        'calculator',
+        'Industrial Coating & Corrosion LMS Academy | BG CoatingOS™',
+        'Professional qualification curricula, interactive exam simulations, NACE/AMPP inspector prep, and digital certification.',
+    )
+    return render(request, 'pages/calculator/dashboard.html', context)
+
+
 def calculator_knowledge(request):
     context = _get_page_seo(
         request,

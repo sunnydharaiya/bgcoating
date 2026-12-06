@@ -18,6 +18,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { brandingService } from '../../services/brandingService';
 
 export const INSPECTION_STORAGE_KEY = 'bg_os_inspection_reports_register';
 
@@ -69,7 +70,7 @@ export default function InspectionReportRegister({
       projectNo: currentState.projectNo || currentState.stages?.s1?.projectNo || 'PRJ-2026',
       projectName,
       customer,
-      inspector: currentState.stages?.s1?.signApplicator?.name || 'Prakash Ramavat',
+      inspector: currentState.stages?.s1?.signApplicator?.name || brandingService.getInspectorCredentials()?.name || 'QA/QC Inspector',
       status: 'Approved',
       savedAt: new Date().toISOString(),
       data: JSON.parse(JSON.stringify(currentState))

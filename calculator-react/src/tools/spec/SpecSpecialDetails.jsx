@@ -8,7 +8,8 @@ import {
   Flame, 
   Layers, 
   Wrench, 
-  Shield 
+  Shield,
+  Zap
 } from 'lucide-react';
 import { 
   INSULATION_TYPES, 
@@ -76,7 +77,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
             className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 Guideline</span>
+            <span>Guideline</span>
           </button>
         </div>
       </div>
@@ -87,7 +88,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
         {/* 1. Insulation Details Card */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
-            <span className="text-base">🧥</span>
+            <Shield className="w-4 h-4 text-[#D97706] shrink-0" />
             <h3 className="text-xs font-bold text-[#D97706] uppercase tracking-wider font-mono">
               1. Thermal Insulation Specification
             </h3>
@@ -135,7 +136,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
         {/* 2. Fireproofing Details Card */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
-            <span className="text-base">🔥</span>
+            <Flame className="w-4 h-4 text-rose-600 shrink-0" />
             <h3 className="text-xs font-bold text-rose-700 uppercase tracking-wider font-mono">
               2. Passive Fire Protection (PFP) Details
             </h3>
@@ -183,7 +184,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
         {/* 3. TSA / FRE / FRP Details Card */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
-            <span className="text-base">⚡</span>
+            <Zap className="w-4 h-4 text-indigo-600 shrink-0" />
             <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider font-mono">
               3. TSA / FRP / FRE Special Coating Details
             </h3>
@@ -231,7 +232,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
         {/* 4. Galvanizing Details Card */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
-            <span className="text-base">🔩</span>
+            <Wrench className="w-4 h-4 text-slate-600 shrink-0" />
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider font-mono">
               4. Galvanizing (HDG) Details
             </h3>
@@ -279,7 +280,7 @@ export default function SpecSpecialDetails({ specialData, setSpecialData, onNext
         {/* 5. Pickling & Passivation Details Card */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
-            <span className="text-base">🧪</span>
+            <FlaskConical className="w-4 h-4 text-emerald-600 shrink-0" />
             <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider font-mono">
               5. Chemical Pickling &amp; Passivation Details
             </h3>

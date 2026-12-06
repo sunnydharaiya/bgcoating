@@ -1,4 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Zap,
+  BookOpen,
+  Play,
+  RotateCcw,
+  AlertTriangle,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -146,12 +158,12 @@ export default function HolidayVoltageTool() {
   return (
     <div className="sub-sec card active" id="qa-hol">
       <div className="ch">
-        <div className="ci">⚡</div>
+        <div className="ci"><Zap className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Holiday Detection Voltage Calculator</div>
           <div className="cs">High-voltage spark test — ASTM G62 formula &amp; NACE/AMPP SP0188 lookup</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('qa-hol')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('qa-hol')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · QA-3</div>
       </div>
 
@@ -219,8 +231,8 @@ export default function HolidayVoltageTool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Test Voltage</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Test Voltage</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {hasCalculated && dftVal > 0 && (
@@ -243,7 +255,7 @@ export default function HolidayVoltageTool() {
                   fontWeight: 700,
                   color: '#1B5E20'
                 }}>
-                  ⚡ Recommended Test Voltage ≈ {formatNum(kvSel, 1)} kV ({formatNum(kvSel * 1000, 0)} V)
+                  <Zap className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Recommended Test Voltage ≈ {formatNum(kvSel, 1)} kV ({formatNum(kvSel * 1000, 0)} V)
                 </div>
                 <div style={{
                   fontSize: '12.5px',
@@ -302,13 +314,13 @@ export default function HolidayVoltageTool() {
               {/* Optional Thin Film Notice */}
               {lowV && (
                 <div style={{ marginTop: '12px', padding: '10px 14px', background: '#FFF9EE', border: '1px solid #FFE082', borderRadius: 'var(--r)', fontSize: '12px', color: '#5D4037' }}>
-                  ⚠️ <strong>Thin film detected (≤ 500 µm):</strong> High voltage spark testing may burn through thin coatings. Per ASTM D5162 Type I and NACE SP0188, low-voltage wet sponge testing (67.5 V or 9–90 V) is typically recommended instead of high-voltage spark testing.
+                  <AlertTriangle className="w-4 h-4 inline mr-1.5 -mt-0.5 text-amber-600" /> <strong>Thin film detected (≤ 500 µm):</strong> High voltage spark testing may burn through thin coatings. Per ASTM D5162 Type I and NACE SP0188, low-voltage wet sponge testing (67.5 V or 9–90 V) is typically recommended instead of high-voltage spark testing.
                 </div>
               )}
 
               {/* Test Parameters Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Test Parameters Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Test Parameters Summary</div>
                 <div className="dr"><span className="dk">Project</span><span className="dv">{proj || '—'}</span></div>
                 <div className="dr"><span className="dk">Coating Type</span><span className="dv">{coatingType}</span></div>
                 <div className="dr"><span className="dk">Specified DFT</span><span className="dv">{dftVal} µm ({formatNum(mils, 1)} mil)</span></div>
@@ -326,14 +338,14 @@ export default function HolidayVoltageTool() {
 
             {/* Action Bar */}
             <div className="action-bar">
-              <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+              <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
               <button className="btn-share" onClick={() => {
                 const text = `Holiday Voltage: ${formatNum(kvSel, 1)} kV for ${dftVal}µm ${coatingType} (${method})`;
                 navigator.clipboard?.writeText(text);
                 addToast('Copied', 'Summary copied to clipboard.', 'success');
-              }}>📤 Share Text</button>
-              <button className="btn-print" onClick={handleExportCSV}>⬇ Export Excel (CSV)</button>
-              <button className="btn-print xls-btn" onClick={handleExportCSV}>📊 Excel Report</button>
+              }}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handleExportCSV}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+              <button className="btn-print xls-btn" onClick={handleExportCSV}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
             </div>
           </div>
         )}

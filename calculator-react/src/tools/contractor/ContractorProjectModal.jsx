@@ -8,12 +8,12 @@ export default function ContractorProjectModal({
   sites = [],
   onSave
 }) {
-  const [code, setCode] = useState('DM-CC-S2');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [client, setClient] = useState('');
-  const [siteId, setSiteId] = useState(sites[0]?.id || '');
+  const [siteId, setSiteId] = useState(sites?.[0]?.id || '');
   const [totalArea, setTotalArea] = useState(10000);
-  const [targetEndDate, setTargetEndDate] = useState('2026-12-31');
+  const [targetEndDate, setTargetEndDate] = useState('');
 
   if (!isOpen) return null;
 
@@ -26,7 +26,7 @@ export default function ContractorProjectModal({
       code: code.trim(),
       name: name.trim(),
       client: client.trim() || 'Client',
-      site: sites.find(s => s.id === siteId)?.name || 'Hazira Yard',
+      site: sites.find(s => s.id === siteId)?.name || sites?.[0]?.name || '',
       status: 'Active',
       startDate: new Date().toISOString().slice(0, 10),
       targetEndDate,

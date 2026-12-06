@@ -92,26 +92,52 @@ export default function ContractorAnalyticsView({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
             <span className="text-[10px] font-mono text-slate-400 uppercase font-bold">Total Contracted Area</span>
-            <div className="text-2xl font-extrabold text-slate-800 font-mono">45,100 m²</div>
-            <p className="text-xs text-emerald-600 font-semibold font-mono">3 Active Projects</p>
+            <div className="text-2xl font-extrabold text-slate-800 font-mono">{(kpis.totalContractedArea || 0).toLocaleString()} m²</div>
+            <p className="text-xs text-emerald-600 font-semibold font-mono">{kpis.activeProjects || 0} Active Projects</p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
             <span className="text-[10px] font-mono text-slate-400 uppercase font-bold">Protected Surface (MTD)</span>
-            <div className="text-2xl font-extrabold text-slate-800 font-mono">6,750 m²</div>
+            <div className="text-2xl font-extrabold text-slate-800 font-mono">{(kpis.protectedSurfaceMtd || 0).toLocaleString()} m²</div>
             <p className="text-xs text-[#F7941D] font-semibold font-mono">Blasted &amp; Coated</p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
             <span className="text-[10px] font-mono text-slate-400 uppercase font-bold">Monthly Manpower CTC</span>
-            <div className="text-2xl font-extrabold text-slate-800 font-mono">₹{kpis.monthlyCtc.toLocaleString()}</div>
-            <p className="text-xs text-slate-500 font-mono">2 Allocated Personnel</p>
+            <div className="text-2xl font-extrabold text-slate-800 font-mono">₹{(kpis.monthlyCtc || 0).toLocaleString()}</div>
+            <p className="text-xs text-slate-500 font-mono">{kpis.workforceCount || 0} Allocated Personnel</p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-1">
             <span className="text-[10px] font-mono text-slate-400 uppercase font-bold">Safety &amp; Zero Lost Time</span>
-            <div className="text-2xl font-extrabold text-slate-800 font-mono">100%</div>
-            <p className="text-xs text-emerald-600 font-mono font-bold">✓ Zero Incidents</p>
+            {(() => {
+              const hasProjects = (kpis?.totalProjects || 0) > 0;
+              const logs = state?.dailyLogs || [];
+              const incidentCount = logs.filter(l =>
+                /incident|accident|lti|injury/i.test(`${l.action || ''} ${l.details || ''} ${l.type || ''}`)
+              ).length;
+              const safetyScore = !hasProjects
+                ? 'No Data'
+                : incidentCount === 0
+                  ? '100%'
+                  : `${Math.max(0, Math.round(((logs.length - incidentCount) / Math.max(1, logs.length)) * 100))}%`;
+              const statusText = !hasProjects
+                ? 'No active project logs'
+                : incidentCount === 0
+                  ? (logs.length > 0 ? '✓ Zero Incidents Logged' : '✓ No Incidents Reported')
+                  : `${incidentCount} Incident(s) Logged`;
+              const statusColor = !hasProjects
+                ? 'text-slate-400'
+                : incidentCount === 0
+                  ? 'text-emerald-600'
+                  : 'text-rose-600';
+              return (
+                <>
+                  <div className="text-2xl font-extrabold text-slate-800 font-mono">{safetyScore}</div>
+                  <p className={`text-xs font-mono font-bold ${statusColor}`}>{statusText}</p>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

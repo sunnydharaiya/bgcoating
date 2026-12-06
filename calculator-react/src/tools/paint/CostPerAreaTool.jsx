@@ -44,8 +44,20 @@ export default function CostPerAreaTool() {
         }
       }
     };
+    const handleApplyProduct = (e) => {
+      const product = e?.detail;
+      if (!product) return;
+      setPaintName(`${product.manufacturer} ${product.name}`.trim());
+      if (product.volume_solids_pct != null) setVs(String(product.volume_solids_pct));
+      if (product.default_dft_microns != null) setDft(String(product.default_dft_microns));
+      setHasCalculated(false);
+    };
     window.addEventListener('bg_restore_calculation', handleRestore);
-    return () => window.removeEventListener('bg_restore_calculation', handleRestore);
+    window.addEventListener('bg_apply_paint_product', handleApplyProduct);
+    return () => {
+      window.removeEventListener('bg_restore_calculation', handleRestore);
+      window.removeEventListener('bg_apply_paint_product', handleApplyProduct);
+    };
   }, []);
 
   const handleCalculate = () => {

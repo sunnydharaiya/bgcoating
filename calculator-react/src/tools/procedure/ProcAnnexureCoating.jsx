@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 import { PROC_PAINT_GENERICS } from '../../data/procedureDatabase';
 
 export default function ProcAnnexureCoating({ state, onChange, onNext, onPrev, onReset }) {
@@ -114,10 +115,10 @@ export default function ProcAnnexureCoating({ state, onChange, onNext, onPrev, o
                 <button
                   type="button"
                   onClick={() => removeSystem(sIdx)}
-                  className="text-gray-400 hover:text-red-400 text-sm font-bold"
+                  className="text-gray-400 hover:text-red-400 p-1 rounded hover:bg-white/10 transition flex items-center justify-center"
                   title="Delete system"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>

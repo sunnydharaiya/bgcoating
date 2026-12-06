@@ -1,15 +1,32 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Magnet,
+  BookOpen,
+  Play,
+  RotateCcw,
+  Wrench,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  Trophy,
+  CheckCircle2,
+  Info,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
 import { autoLogCalculation } from '../../services/calculatorService';
 
 function crrCls(cr) {
-  if (cr < 0.05) return { t: 'Excellent', iv: 5, bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: '🏆' };
-  if (cr <= 0.10) return { t: 'Low', iv: 5, bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: '✅' };
-  if (cr <= 0.50) return { t: 'Moderate', iv: 3, bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', ic: '🔵' };
-  if (cr <= 1.00) return { t: 'High', iv: 1, bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', ic: '⚠️' };
-  return { t: 'Severe', iv: 0.5, bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828', ic: '❌' };
+  if (cr < 0.05) return { t: 'Excellent', iv: 5, bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: 'trophy' };
+  if (cr <= 0.10) return { t: 'Low', iv: 5, bg: '#E8F5E9', bd: 'rgba(46,125,50,.35)', c1: '#1B5E20', c2: '#2E7D32', ic: 'pass' };
+  if (cr <= 0.50) return { t: 'Moderate', iv: 3, bg: '#E3F2FD', bd: 'rgba(21,101,192,.35)', c1: '#0D47A1', c2: '#1565C0', ic: 'good' };
+  if (cr <= 1.00) return { t: 'High', iv: 1, bg: '#FFF8E1', bd: 'rgba(245,127,23,.4)', c1: '#8B4500', c2: '#B26A00', ic: 'warn' };
+  return { t: 'Severe', iv: 0.5, bg: '#FFEBEE', bd: 'rgba(211,47,47,.35)', c1: '#B71C1C', c2: '#C62828', ic: 'fail' };
 }
 
 export default function CorrosionRateTool() {
@@ -233,12 +250,12 @@ export default function CorrosionRateTool() {
   return (
     <div className="sub-sec card active" id="ce-rate">
       <div className="ch">
-        <div className="ci">🧲</div>
+        <div className="ci"><Magnet className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Corrosion Rate Calculator</div>
           <div className="cs">Weight-loss (ASTM G1/G31/G102) &amp; thickness-loss methods · remaining life · inspection interval</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('ce-rate')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('ce-rate')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · CE-1</div>
       </div>
 
@@ -447,8 +464,8 @@ export default function CorrosionRateTool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Calculate Corrosion Rate</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Calculate Corrosion Rate</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {hasCalculated && cr > 0 && (
@@ -471,7 +488,7 @@ export default function CorrosionRateTool() {
                   fontWeight: 700,
                   color: g.c1
                 }}>
-                  {g.ic} Corrosion Rate {formatNum(cr, 3)} mm/yr ({formatNum(mpy, 1)} mpy) — {g.t}
+                  {g.ic === 'trophy' ? <Trophy className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : g.ic === 'pass' ? <CheckCircle2 className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : g.ic === 'good' ? <Info className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : g.ic === 'warn' ? <AlertTriangle className="w-5 h-5 inline mr-1.5 -mt-0.5" /> : <XCircle className="w-5 h-5 inline mr-1.5 -mt-0.5" />} Corrosion Rate {formatNum(cr, 3)} mm/yr ({formatNum(mpy, 1)} mpy) — {g.t}
                 </div>
                 <div style={{
                   fontSize: '12.5px',
@@ -536,12 +553,12 @@ export default function CorrosionRateTool() {
                 color: 'var(--txt2)',
                 lineHeight: 1.7
               }}>
-                <strong style={{ color: g.c1 }}>🛠 Engineering Recommendation:</strong> {rec}
+                <strong style={{ color: g.c1 }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Engineering Recommendation:</strong> {rec}
               </div>
 
               {/* Analysis Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Corrosion Analysis Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Corrosion Analysis Summary</div>
                 <div className="dr"><span className="dk">Project</span><span className="dv">{proj || '—'}</span></div>
                 {inputs.map(([k, v], idx) => (
                   <div className="dr" key={idx}><span className="dk">{k}</span><span className="dv">{v}</span></div>
@@ -561,14 +578,14 @@ export default function CorrosionRateTool() {
 
             {/* Action Bar */}
             <div className="action-bar">
-              <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+              <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
               <button className="btn-share" onClick={() => {
                 const text = `Corrosion Rate: ${formatNum(cr, 3)} mm/yr (${formatNum(mpy, 1)} mpy) — ${g.t} severity. Remaining life: ${rl !== null ? formatNum(rl, 1) : '—'} yrs.`;
                 navigator.clipboard?.writeText(text);
                 addToast('Copied', 'Summary copied to clipboard.', 'success');
-              }}>📤 Share Text</button>
-              <button className="btn-print" onClick={handleExportCSV}>⬇ Export Excel (CSV)</button>
-              <button className="btn-print xls-btn" onClick={handleExportCSV}>📊 Excel Report</button>
+              }}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handleExportCSV}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+              <button className="btn-print xls-btn" onClick={handleExportCSV}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
             </div>
           </div>
         )}

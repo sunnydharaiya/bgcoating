@@ -738,30 +738,6 @@ export default function ManpowerProjectInfo({
         </button>
       </div>
 
-      {/* BRANDED FOOTER matching 1.png */}
-      <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
-          </span>
-        </div>
-        <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
-        </div>
-        <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
-        </div>
-      </div>
-
     </div>
   );
 }

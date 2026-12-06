@@ -11,6 +11,7 @@ import {
   Check,
   RotateCcw
 } from 'lucide-react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
 
 export default function ManpowerPaintingCost({
   state,
@@ -21,6 +22,8 @@ export default function ManpowerPaintingCost({
   onValidate,
   onReset
 }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+
   const {
     paintTotal = 0,
     paintPM2 = 0,
@@ -30,8 +33,8 @@ export default function ManpowerPaintingCost({
     pD_items = [], pD_total = 0, pD_tot = 0,
     area = 0,
     coats = 1,
-    formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    formatCur = (v) => Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 }),
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = (metrics || {});
 
   // Accordion toggle states
@@ -84,10 +87,10 @@ export default function ManpowerPaintingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(pA_tot)}
+              SECTION COST {currObj.sym}{formatCur(pA_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(pA_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(pA_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION A
@@ -121,9 +124,9 @@ export default function ManpowerPaintingCost({
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                    DIESEL RATE (₹/L)
+                    DIESEL RATE ({currObj.sym}/L)
                   </label>
-                  <span className="text-[9px] font-mono text-slate-400">₹/L</span>
+                  <span className="text-[9px] font-mono text-slate-400">{currObj.sym}/L</span>
                 </div>
                 <input
                   type="number"
@@ -151,7 +154,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  PPE &amp; RESPIRATOR MASKS (₹/DAY)
+                  PPE &amp; RESPIRATOR MASKS ({currObj.sym}/DAY)
                 </label>
                 <input
                   type="number"
@@ -163,7 +166,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  MASKING TAPE &amp; PAPER (₹/SHIFT)
+                  MASKING TAPE &amp; PAPER ({currObj.sym}/SHIFT)
                 </label>
                 <input
                   type="number"
@@ -175,7 +178,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  MISC APPLICATION CONSUMABLES (₹/SHIFT)
+                  MISC APPLICATION CONSUMABLES ({currObj.sym}/SHIFT)
                 </label>
                 <input
                   type="number"
@@ -213,10 +216,10 @@ export default function ManpowerPaintingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(pB_tot)}
+              SECTION COST {currObj.sym}{formatCur(pB_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(pB_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(pB_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION B
@@ -237,8 +240,8 @@ export default function ManpowerPaintingCost({
                   <tr>
                     <th className="py-2.5 px-3">MANPOWER ROLE / DESIGNATION</th>
                     <th className="py-2.5 px-3 text-center">HEADCOUNT / SHIFT</th>
-                    <th className="py-2.5 px-3 text-right">MONTHLY CTC (₹)</th>
-                    <th className="py-2.5 px-3 text-right">TOTAL PER SHIFT (₹)</th>
+                    <th className="py-2.5 px-3 text-right">MONTHLY CTC ({currObj.sym})</th>
+                    <th className="py-2.5 px-3 text-right">TOTAL PER SHIFT ({currObj.sym})</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-orange-100 font-medium text-slate-800">
@@ -261,7 +264,7 @@ export default function ManpowerPaintingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.pSupRate ?? 32000) * (state.pSupNo ?? 1)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.pSupRate ?? 32000) * (state.pSupNo ?? 1)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -284,7 +287,7 @@ export default function ManpowerPaintingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.pSpRate ?? 28000) * (state.pSpNo ?? 2)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.pSpRate ?? 28000) * (state.pSpNo ?? 2)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -307,7 +310,7 @@ export default function ManpowerPaintingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.pHpRate ?? 18000) * (state.pHpNo ?? 3)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.pHpRate ?? 18000) * (state.pHpNo ?? 3)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -331,7 +334,7 @@ export default function ManpowerPaintingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.pSiRate ?? 45000) * (state.pSiNo ?? 0.5)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.pSiRate ?? 45000) * (state.pSiNo ?? 0.5)) / (state.workingDays || 26))}
                     </td>
                   </tr>
 
@@ -355,7 +358,7 @@ export default function ManpowerPaintingCost({
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                      ₹{formatCur(((state.pNcRate ?? 35000) * (state.pNcNo ?? 0.5)) / (state.workingDays || 26))}
+                      {currObj.sym}{formatCur(((state.pNcRate ?? 35000) * (state.pNcNo ?? 0.5)) / (state.workingDays || 26))}
                     </td>
                   </tr>
                 </tbody>
@@ -388,10 +391,10 @@ export default function ManpowerPaintingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(pC_tot)}
+              SECTION COST {currObj.sym}{formatCur(pC_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(pC_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(pC_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION C
@@ -410,7 +413,7 @@ export default function ManpowerPaintingCost({
               
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  AIRLESS SPRAY PUMP HIRE (₹/MONTH)
+                  AIRLESS SPRAY PUMP HIRE ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -422,7 +425,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  DFT GAUGES &amp; QC INSTRUMENTS (₹/MONTH)
+                  DFT GAUGES &amp; QC INSTRUMENTS ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -434,7 +437,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  SPRAY TIPS, HOSES &amp; GUNS (₹/MONTH)
+                  SPRAY TIPS, HOSES &amp; GUNS ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -472,10 +475,10 @@ export default function ManpowerPaintingCost({
 
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-100 border border-red-300 text-red-900">
-              SECTION COST ₹{formatCur(pD_tot)}
+              SECTION COST {currObj.sym}{formatCur(pD_tot)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900">
-              PER SQ.M. COST ₹{formatCur(pD_total)}
+              PER SQ.M. COST {currObj.sym}{formatCur(pD_total)}
             </span>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/80 border border-orange-300/80 text-orange-900">
               SECTION D
@@ -494,7 +497,7 @@ export default function ManpowerPaintingCost({
               
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  OFFICE / STORE COST (₹/MONTH)
+                  OFFICE / STORE COST ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -506,7 +509,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  ADMIN / LOCAL EXPENSES (₹/MONTH)
+                  ADMIN / LOCAL EXPENSES ({currObj.sym}/MONTH)
                 </label>
                 <input
                   type="number"
@@ -518,7 +521,7 @@ export default function ManpowerPaintingCost({
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                  MOB / DEMOB (₹ TOTAL)
+                  MOB / DEMOB ({currObj.sym} TOTAL)
                 </label>
                 <input
                   type="number"
@@ -597,7 +600,7 @@ export default function ManpowerPaintingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>A - APPLICATION CONSUMABLES</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(pA_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(pA_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -611,14 +614,14 @@ export default function ManpowerPaintingCost({
                   {pA_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area * coats)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area * coats)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Consumables Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(pA_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(pA_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(pA_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(pA_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -628,7 +631,7 @@ export default function ManpowerPaintingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>B - LABOR / MANPOWER COST</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(pB_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(pB_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -642,14 +645,14 @@ export default function ManpowerPaintingCost({
                   {pB_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area * coats)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area * coats)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Labor Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(pB_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(pB_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(pB_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(pB_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -659,7 +662,7 @@ export default function ManpowerPaintingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>C - EQUIPMENT &amp; SPRAY SETUP</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(pC_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(pC_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -673,14 +676,14 @@ export default function ManpowerPaintingCost({
                   {pC_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area * coats)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area * coats)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Equipment Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(pC_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(pC_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(pC_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(pC_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -690,7 +693,7 @@ export default function ManpowerPaintingCost({
             <div className="rounded-lg overflow-hidden border border-[#A82B12]/30 shadow-2xs">
               <div className="bg-[#8B1E14] text-white px-3 py-1.5 font-bold font-mono text-[11px] uppercase tracking-wider flex justify-between items-center">
                 <span>D - PROFIT &amp; OVERHEADS</span>
-                <span className="text-amber-200 font-bold">₹{formatCur(pD_total)} / m²</span>
+                <span className="text-amber-200 font-bold">{currObj.sym}{formatCur(pD_total)} / m²</span>
               </div>
               <table className="w-full text-xs">
                 <thead className="bg-[#FFF5EB] text-[#5A240A] text-[10px] font-mono font-bold uppercase border-b border-orange-200">
@@ -704,14 +707,14 @@ export default function ManpowerPaintingCost({
                   {pD_items.map((it, idx) => (
                     <tr key={idx} className="hover:bg-orange-50/50">
                       <td className="py-1.5 px-3 text-slate-900">{it.n}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-semibold">₹{formatCur(it.pm)}</td>
-                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(it.pm * area * coats)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-semibold">{currObj.sym}{formatCur(it.pm)}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(it.pm * area * coats)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#FFEAD5]/60 font-bold">
                     <td className="py-1.5 px-3 text-slate-900">Profit &amp; Overhead Subtotal</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">₹{formatCur(pD_total)}</td>
-                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">₹{formatCur(pD_tot)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700">{currObj.sym}{formatCur(pD_total)}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-emerald-700 font-bold">{currObj.sym}{formatCur(pD_tot)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -723,10 +726,10 @@ export default function ManpowerPaintingCost({
                 TOTAL PAINT APPLICATION COST
               </div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-[#C23A1B]">
-                ₹{formatCur(paintTotal)}
+                {currObj.sym}{formatCur(paintTotal)}
               </div>
               <div className="text-xs font-mono font-bold text-slate-700">
-                ₹{formatCur(paintPM2)} / m² ({coats} Coats)
+                {currObj.sym}{formatCur(paintPM2)} / m² ({coats} Coats)
               </div>
             </div>
 
@@ -772,30 +775,6 @@ export default function ManpowerPaintingCost({
         >
           <span>NEXT : RAW MATERIAL →</span>
         </button>
-      </div>
-
-      {/* BRANDED FOOTER */}
-      <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
-          </span>
-        </div>
-        <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
-        </div>
-        <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
-        </div>
       </div>
 
     </div>

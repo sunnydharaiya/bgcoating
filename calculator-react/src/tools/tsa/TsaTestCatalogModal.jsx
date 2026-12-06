@@ -6,7 +6,8 @@ import {
   Flame, 
   CheckCircle2, 
   Layers,
-  Sparkles
+  Sparkles,
+  FlaskConical
 } from 'lucide-react';
 import { 
   TSA_TEST_CATALOG, 
@@ -30,7 +31,7 @@ export default function TsaTestCatalogModal({
       if (isMounted && Array.isArray(list)) {
         setDynamicCatalog(
           list.map((it) => ({
-            ic: it.icon || '🔬',
+            ic: it.icon || '',
             t: it.title,
             std: it.standard,
             req: it.requirement
@@ -126,8 +127,8 @@ export default function TsaTestCatalogModal({
               className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#E87B1E] hover:bg-amber-50/20 dark:hover:bg-amber-950/20 transition-all cursor-pointer flex items-center justify-between group"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-base flex items-center justify-center shrink-0">
-                  {test.ic || '🧪'}
+                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-[#E87B1E] flex items-center justify-center shrink-0">
+                  <FlaskConical className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs group-hover:text-[#E87B1E] transition-colors">

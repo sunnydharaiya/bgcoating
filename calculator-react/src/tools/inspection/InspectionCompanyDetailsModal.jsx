@@ -10,6 +10,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { uploadMediaFile } from '../../services/mediaService';
 
 export const DEFAULT_BG_COMPANY = {
   name: 'BG GROUP INDUSTRIAL COATINGS LTD.',
@@ -32,7 +33,7 @@ export default function InspectionCompanyDetailsModal({
 
   if (!isOpen) return null;
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -41,12 +42,14 @@ export default function InspectionCompanyDetailsModal({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setFormData(prev => ({ ...prev, logo: event.target.result }));
+    try {
+      const uploaded = await uploadMediaFile(file, 'branding');
+      setFormData(prev => ({ ...prev, logo: uploaded.absolute_url || uploaded.url }));
       addToast('Logo Uploaded', 'Custom corporate logo preview updated.', 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      addToast('Upload Failed', `Failed to upload ${file.name}.`, 'warning');
+    }
   };
 
   const handleResetDefault = () => {

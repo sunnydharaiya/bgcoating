@@ -1,4 +1,5 @@
 import React from 'react';
+import { Printer } from 'lucide-react';
 
 export default function ProcPrintDossier({ state, companyProfile, watermarkSettings }) {
   const compName = companyProfile?.name || 'BG COATING & CORROSION ENGINEERING';
@@ -17,7 +18,8 @@ export default function ProcPrintDossier({ state, companyProfile, watermarkSetti
       <div className="max-w-[210mm] mx-auto mb-6 bg-[#1E2530] text-white p-4 rounded-xl shadow-lg flex items-center justify-between print:hidden">
         <div>
           <h2 className="text-sm font-bold flex items-center gap-2">
-            <span className="text-amber-400">🖨️</span> Print Technical Procedure Dossier
+            <Printer className="w-4 h-4 text-amber-400" />
+            <span>Print Technical Procedure Dossier</span>
           </h2>
           <p className="text-xs text-gray-300">Generated client-ready engineering procedure specification formatted for A4 physical print and PDF export.</p>
         </div>
@@ -25,9 +27,10 @@ export default function ProcPrintDossier({ state, companyProfile, watermarkSetti
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-600 hover:to-amber-500 rounded-lg shadow-md transition"
+            className="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-600 hover:to-amber-500 rounded-lg shadow-md transition flex items-center gap-1.5"
           >
-            🖨️ Print / Save as PDF
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print / Save as PDF</span>
           </button>
         </div>
       </div>

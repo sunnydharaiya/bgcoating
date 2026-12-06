@@ -1,4 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Activity,
+  BookOpen,
+  Play,
+  RotateCcw,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { ABRASIVE_DB } from '../../utils/standardsDatabase';
@@ -127,11 +141,11 @@ export default function BlastProfileTool() {
     let targetVerdict = null;
     if (tMin && tMax) {
       if (expectedProfile >= tMin && expectedProfile <= tMax) {
-        targetVerdict = { pass: true, label: `✅ Within Target (${tMin}–${tMax} µm)`, color: '#2E7D32', bg: '#E8F5E9' };
+        targetVerdict = { pass: true, status: 'pass', label: `Within Target (${tMin}–${tMax} µm)`, color: '#2E7D32', bg: '#E8F5E9' };
       } else if (expectedProfile < tMin) {
-        targetVerdict = { pass: false, label: `⚠️ Below Target (${formatNum(expectedProfile, 0)} µm vs min ${tMin} µm)`, color: '#8B4500', bg: '#FFF8E1' };
+        targetVerdict = { pass: false, status: 'warn', label: `Below Target (${formatNum(expectedProfile, 0)} µm vs min ${tMin} µm)`, color: '#8B4500', bg: '#FFF8E1' };
       } else {
-        targetVerdict = { pass: false, label: `❌ Exceeds Target (${formatNum(expectedProfile, 0)} µm vs max ${tMax} µm)`, color: '#C62828', bg: '#FFEBEE' };
+        targetVerdict = { pass: false, status: 'fail', label: `Exceeds Target (${formatNum(expectedProfile, 0)} µm vs max ${tMax} µm)`, color: '#C62828', bg: '#FFEBEE' };
       }
     }
 
@@ -227,7 +241,7 @@ export default function BlastProfileTool() {
             maxDft: 0,
             avgCons: 0,
             avgProd: 0,
-            targetVerdict: { pass: true, label: log.results.target_verdict || 'Target Achieved', color: '#1B5E20', bg: '#E8F5E9' },
+            targetVerdict: { pass: true, status: 'pass', label: log.results.target_verdict || 'Target Achieved', color: '#1B5E20', bg: '#E8F5E9' },
             gradeLbl: log.inputs?.abrasive_grade || '',
             saStd: 'Sa 2.5',
             coatDb: null,
@@ -286,12 +300,12 @@ Estimated Consumption: ${res.avgCons} kg/m² | Productivity: ${res.avgProd} m²/
   return (
     <div className="sub-sec card active" id="pro-abp">
       <div className="ch">
-        <div className="ci">🪨</div>
+        <div className="ci"><Activity className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Abrasive Size &amp; Blast Profile Calculator</div>
           <div className="cs">Predict achievable anchor profile from abrasive type, grade, pressure &amp; operating parameters — ISO 8503 / ASTM D4417</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('pro-abp')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('pro-abp')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · ABP-1</div>
       </div>
 
@@ -611,8 +625,8 @@ Estimated Consumption: ${res.avgCons} kg/m² | Productivity: ${res.avgProd} m²/
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Predict Blast Profile</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Predict Blast Profile</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {res && (
@@ -622,8 +636,9 @@ Estimated Consumption: ${res.avgCons} kg/m² | Productivity: ${res.avgProd} m²/
 
               {res.targetVerdict && (
                 <div style={{ background: res.targetVerdict.bg, border: `1.5px solid ${res.targetVerdict.color}40`, borderRadius: 'var(--r)', padding: '12px 16px', textAlign: 'center', marginBottom: '10px' }}>
-                  <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '18px', fontWeight: 700, color: res.targetVerdict.color }}>
-                    {res.targetVerdict.label}
+                  <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '18px', fontWeight: 700, color: res.targetVerdict.color }} className="flex items-center justify-center gap-2">
+                    {res.targetVerdict.status === 'warn' ? <AlertTriangle className="w-5 h-5 shrink-0" /> : res.targetVerdict.pass ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                    <span>{res.targetVerdict.label}</span>
                   </div>
                 </div>
               )}
@@ -700,7 +715,7 @@ Estimated Consumption: ${res.avgCons} kg/m² | Productivity: ${res.avgProd} m²/
 
               {/* Input Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Blast Profile Analysis Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Blast Profile Analysis Summary</div>
                 <div className="dr"><span className="dk">Abrasive</span><span className="dv">{type} ({res.gradeLbl})</span></div>
                 <div className="dr"><span className="dk">Pressure &amp; Nozzle</span><span className="dv">{pressure} bar · Ø{nozzle} mm ({ntype})</span></div>
                 <div className="dr"><span className="dk">Angle &amp; Stand-off</span><span className="dv">{angle}° · {standoff} mm</span></div>
@@ -714,11 +729,11 @@ Estimated Consumption: ${res.avgCons} kg/m² | Productivity: ${res.avgProd} m²/
             </div>
 
             <div className="action-bar">
-              <button className="btn-print" onClick={handlePrint}>🖨 Print PDF</button>
-              <button className="btn-share" onClick={handleShare}>📤 Share Text</button>
-              <button className="btn-print" onClick={handlePrint}>⬇ Export Excel (CSV)</button>
+              <button className="btn-print" onClick={handlePrint}><Printer className="w-4 h-4" /> Print PDF</button>
+              <button className="btn-share" onClick={handleShare}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handlePrint}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
               <button className="btn-print xls-btn" onClick={() => addToast('Excel Export', 'Exporting blast profile report...', 'info')}>
-                📊 Excel Report
+                <FileSpreadsheet className="w-4 h-4" /> Excel Report
               </button>
             </div>
           </div>

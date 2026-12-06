@@ -1,4 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Stethoscope,
+  BookOpen,
+  Play,
+  RotateCcw,
+  Wrench,
+  FileText,
+  Printer,
+  Share2,
+  Download,
+  FileSpreadsheet,
+  CircleDot,
+  Square
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useGuideline } from '../../context/GuidelineContext';
 import { formatNum } from '../../utils/calculations';
@@ -214,12 +228,12 @@ export default function CoatingLifePredictionTool() {
   return (
     <div className="sub-sec card active" id="ce-life">
       <div className="ch">
-        <div className="ci">🩺</div>
+        <div className="ci"><Stethoscope className="w-5 h-5 text-white" /></div>
         <div>
           <div className="ct">Coating Life Prediction Calculator</div>
           <div className="cs">Health index from ISO 4628 findings · condition factor · adjusted remaining life · recoat year</div>
         </div>
-        <button className="gd-btn" onClick={() => openGuideline('ce-life')}>📖 Guideline</button>
+        <button className="gd-btn" onClick={() => openGuideline('ce-life')}><BookOpen className="w-3.5 h-3.5" /> Guideline</button>
         <div className="ctag">PRO · CE-2</div>
       </div>
 
@@ -506,8 +520,8 @@ export default function CoatingLifePredictionTool() {
         </div>
 
         <div className="btn-row">
-          <button className="btn" onClick={handleCalculate}>▶ Predict Coating Life</button>
-          <button className="btn-reset" onClick={handleReset}>↺ Reset</button>
+          <button className="btn" onClick={handleCalculate}><Play className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5 fill-current" /> Predict Coating Life</button>
+          <button className="btn-reset" onClick={handleReset}><RotateCcw className="w-4 h-4 inline mr-1.5 -mt-0.5" /> Reset</button>
         </div>
 
         {hasCalculated && dlVal > 0 && (
@@ -530,7 +544,7 @@ export default function CoatingLifePredictionTool() {
                   fontWeight: 700,
                   color: h.col
                 }}>
-                  🩺 Health Index {formatNum(hi, 0)}% — {h.t} {overAge ? ' · BEYOND DESIGN LIFE' : ''}
+                  <Stethoscope className="w-5 h-5 inline mr-1.5 -mt-0.5" /> Health Index {formatNum(hi, 0)}% — {h.t} {overAge ? ' · BEYOND DESIGN LIFE' : ''}
                 </div>
                 <div style={{
                   fontSize: '12.5px',
@@ -636,10 +650,10 @@ export default function CoatingLifePredictionTool() {
                   <div title="Design end" style={{ position: 'absolute', left: `${X(startY + dlVal)}%`, top: '-4px', bottom: '-4px', width: '3px', background: '#B26A00' }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', color: 'var(--txt2)', marginTop: '3px' }}>
-                  <span>🔵 Applied {startY}</span>
-                  <span>⬛ Today {nowY}</span>
-                  <span>🟥 Recoat ≈ {recoatY}</span>
-                  <span>🟧 Design end {startY + dlVal}</span>
+                  <span className="inline-flex items-center gap-1"><CircleDot className="w-2.5 h-2.5 text-[#1565C0]" /> Applied {startY}</span>
+                  <span className="inline-flex items-center gap-1"><Square className="w-2.5 h-2.5 fill-[#111] text-[#111]" /> Today {nowY}</span>
+                  <span className="inline-flex items-center gap-1"><Square className="w-2.5 h-2.5 fill-[#C62828] text-[#C62828]" /> Recoat ≈ {recoatY}</span>
+                  <span className="inline-flex items-center gap-1"><Square className="w-2.5 h-2.5 fill-[#B26A00] text-[#B26A00]" /> Design end {startY + dlVal}</span>
                 </div>
               </div>
 
@@ -655,13 +669,13 @@ export default function CoatingLifePredictionTool() {
                 color: 'var(--txt2)',
                 lineHeight: 1.7
               }}>
-                <strong style={{ color: h.col }}>🛠 Recommended Maintenance Action — {h.t}:</strong> {h.rec}
+                <strong style={{ color: h.col }}><Wrench className="w-3.5 h-3.5 inline mr-1 -mt-0.5" /> Recommended Maintenance Action — {h.t}:</strong> {h.rec}
                 {overAge && ' The coating is beyond its nominal design life — prioritise condition-based planning.'}
               </div>
 
               {/* Summary */}
               <div className="input-summary" style={{ marginTop: '14px' }}>
-                <div className="input-summary-label">📝 Coating Condition Summary</div>
+                <div className="input-summary-label"><FileText className="w-3.5 h-3.5" /> Coating Condition Summary</div>
                 <div className="dr"><span className="dk">Project / Structure</span><span className="dv">{(proj || '—') + ' — ' + (str || '—')}</span></div>
                 <div className="dr"><span className="dk">Environment</span><span className="dv">{env}</span></div>
                 <div className="dr"><span className="dk">Coating System</span><span className="dv">{sys + (dft ? ` · ${dft} µm` : '')}</span></div>
@@ -685,14 +699,14 @@ export default function CoatingLifePredictionTool() {
 
             {/* Action Bar */}
             <div className="action-bar">
-              <button className="btn-print" onClick={() => window.print()}>🖨 Print PDF</button>
+              <button className="btn-print" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print PDF</button>
               <button className="btn-share" onClick={() => {
                 const text = `Coating Life Prediction: Health Index ${formatNum(hi, 0)}% (${h.t}) | Adj. Remaining: ${formatNum(adjRL, 1)} yrs | Recoat Year: ${recoatY}`;
                 navigator.clipboard?.writeText(text);
                 addToast('Copied', 'Summary copied to clipboard.', 'success');
-              }}>📤 Share Text</button>
-              <button className="btn-print" onClick={handleExportCSV}>⬇ Export Excel (CSV)</button>
-              <button className="btn-print xls-btn" onClick={handleExportCSV}>📊 Excel Report</button>
+              }}><Share2 className="w-4 h-4" /> Share Text</button>
+              <button className="btn-print" onClick={handleExportCSV}><Download className="w-4 h-4" /> Export Excel (CSV)</button>
+              <button className="btn-print xls-btn" onClick={handleExportCSV}><FileSpreadsheet className="w-4 h-4" /> Excel Report</button>
             </div>
           </div>
         )}

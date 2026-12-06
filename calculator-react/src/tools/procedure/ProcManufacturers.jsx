@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, Plus } from 'lucide-react';
 import { PROC_MANUFACTURERS, PROC_PAINT_PRODUCTS_MATRIX, PROC_PAINT_GENERICS } from '../../data/procedureDatabase';
 
 export default function ProcManufacturers({ state, onChange, onNext, onPrev, onReset }) {
@@ -63,7 +64,7 @@ export default function ProcManufacturers({ state, onChange, onNext, onPrev, onR
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                <span>{isSelected ? '✓' : '+'}</span>
+                {isSelected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                 <span>{mfr}</span>
               </button>
             );

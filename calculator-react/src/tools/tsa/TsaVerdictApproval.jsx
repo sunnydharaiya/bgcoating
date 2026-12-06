@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import brandingService from '../../services/brandingService';
 import { 
   Award, 
   CheckCircle2, 
@@ -31,6 +32,38 @@ export default function TsaVerdictApproval({
   const env = evaluation?.env || { valid: 0, ok: 0, pct: 0, finalOK: true };
 
   const isApproved = formData?.['f-status'] === 'Approved';
+  const prefilledRef = useRef(false);
+
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    prefilledRef.current = true;
+    const creds = brandingService.getInspectorCredentials();
+    if (!formData?.['sig2-name'] && creds.name) {
+      const displayName = creds.certNo ? `${creds.name} (${creds.certNo})` : creds.name;
+      onChange?.('sig2-name', displayName);
+    }
+    const stampOrSig = creds.stamp || creds.signature;
+    if (!formData?.sigStamps?.[2] && stampOrSig) {
+      onChange?.('sigStamps', {
+        ...(formData?.sigStamps || {}),
+        2: stampOrSig
+      });
+    }
+  }, []);
+
+  const handleApproveClick = () => {
+    const existing = brandingService.getInspectorCredentials();
+    const updatedName = (formData?.['sig2-name'] || '').trim();
+    const updatedStamp = formData?.sigStamps?.[2] || null;
+    if (updatedName || updatedStamp) {
+      brandingService.saveInspectorCredentials({
+        ...existing,
+        name: updatedName || existing.name || '',
+        stamp: updatedStamp || existing.stamp || null
+      });
+    }
+    onOpenApprovalModal?.();
+  };
 
   const CRITERIA = [
     {
@@ -373,7 +406,7 @@ export default function TsaVerdictApproval({
 
         <button
           type="button"
-          onClick={onOpenApprovalModal}
+          onClick={handleApproveClick}
           className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#E87B1E] to-[#9E1B1E] text-white font-extrabold text-sm shadow-lg shadow-[#E87B1E]/30 hover:opacity-95 transition flex items-center gap-2 shrink-0 cursor-pointer"
         >
           <CheckCircle2 className="w-4 h-4" />

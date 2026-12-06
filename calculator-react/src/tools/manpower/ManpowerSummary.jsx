@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { CURRENCY_CONFIG } from '../../data/manpowerDatabase';
+import { brandingService } from '../../services/brandingService';
 import {
   FileSpreadsheet,
   Building2,
@@ -20,6 +22,9 @@ export default function ManpowerSummary({
   onNavigate,
   onReset
 }) {
+  const currObj = CURRENCY_CONFIG[state?.currency || 'INR'] || CURRENCY_CONFIG.INR;
+  const company = brandingService.getCompanyProfile();
+
   const {
     grandTotal = 0,
     costPerM2 = 0,
@@ -36,8 +41,8 @@ export default function ManpowerSummary({
     sa25Rate = 0,
     sa2Rate = 0,
     sweepRate = 0,
-    formatCur = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
-    formatNum = (v, d = 0) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
+    formatCur = (v) => Number(v || 0).toLocaleString(currObj.loc, { maximumFractionDigits: 0 }),
+    formatNum = (v, d = 0) => Number(v || 0).toLocaleString(currObj.loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   } = (metrics || {});
 
   const [openA, setOpenA] = useState(true);
@@ -187,8 +192,8 @@ export default function ManpowerSummary({
                     </td>
                     <td className="py-2 px-3 text-center font-mono text-slate-400">—</td>
                     <td className="py-2 px-3 text-center font-mono">{formatNum(area, 0)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(blastPM2)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">₹{formatCur(blastTotal)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(blastPM2)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">{currObj.sym}{formatCur(blastTotal)}</td>
                   </tr>
 
                   <tr className="hover:bg-orange-50/50">
@@ -201,8 +206,8 @@ export default function ManpowerSummary({
                     </td>
                     <td className="py-2 px-3 text-center font-mono">{coats}</td>
                     <td className="py-2 px-3 text-center font-mono">{formatNum(area * coats, 0)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(paintPM2)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">₹{formatCur(paintTotal)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(paintPM2)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">{currObj.sym}{formatCur(paintTotal)}</td>
                   </tr>
 
                   <tr className="hover:bg-orange-50/50">
@@ -215,8 +220,8 @@ export default function ManpowerSummary({
                     </td>
                     <td className="py-2 px-3 text-center font-mono">{rawCoats || coats}</td>
                     <td className="py-2 px-3 text-center font-mono">{formatNum(area, 0)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">₹{formatCur(rawPM2)}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">₹{formatCur(rawTotal)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">{currObj.sym}{formatCur(rawPM2)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold text-[#C23A1B]">{currObj.sym}{formatCur(rawTotal)}</td>
                   </tr>
 
                   {/* Summary Total Row */}
@@ -228,10 +233,10 @@ export default function ManpowerSummary({
                       {formatNum(area, 0)} m²
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">
-                      ₹{formatCur(costPerM2)}
+                      {currObj.sym}{formatCur(costPerM2)}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 text-sm">
-                      ₹{formatCur(grandTotal)}
+                      {currObj.sym}{formatCur(grandTotal)}
                     </td>
                   </tr>
                 </tbody>
@@ -289,7 +294,7 @@ export default function ManpowerSummary({
                   SA 3 RATE
                 </span>
                 <div className="text-lg font-black font-mono text-slate-900">
-                  ₹{formatCur(sa3Rate)}
+                  {currObj.sym}{formatCur(sa3Rate)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Per m²
@@ -301,7 +306,7 @@ export default function ManpowerSummary({
                   SA 2.5 RATE
                 </span>
                 <div className="text-lg font-black font-mono text-[#0066CC]">
-                  ₹{formatCur(sa25Rate)}
+                  {currObj.sym}{formatCur(sa25Rate)}
                 </div>
                 <div className="text-[10px] font-mono text-blue-600 font-bold">
                   Reference
@@ -313,7 +318,7 @@ export default function ManpowerSummary({
                   SA 2 RATE
                 </span>
                 <div className="text-lg font-black font-mono text-slate-900">
-                  ₹{formatCur(sa2Rate)}
+                  {currObj.sym}{formatCur(sa2Rate)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Commercial
@@ -325,7 +330,7 @@ export default function ManpowerSummary({
                   SWEEP RATE
                 </span>
                 <div className="text-lg font-black font-mono text-slate-900">
-                  ₹{formatCur(sweepRate)}
+                  {currObj.sym}{formatCur(sweepRate)}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400">
                   Brush-off
@@ -343,10 +348,10 @@ export default function ManpowerSummary({
           GRAND TOTAL — ALL-IN PROJECT COST
         </div>
         <div className="text-3xl sm:text-4xl font-black font-mono text-[#C23A1B]">
-          ₹{formatCur(grandTotal)}
+          {currObj.sym}{formatCur(grandTotal)}
         </div>
         <div className="text-xs font-mono font-bold text-slate-700">
-          ₹{formatCur(costPerM2)}/m² · {formatNum(area, 0)} m² · INR
+          {currObj.sym}{formatCur(costPerM2)}/m² · {formatNum(area, 0)} m² · {state?.currency || 'INR'}
         </div>
       </div>
 
@@ -394,23 +399,19 @@ export default function ManpowerSummary({
       <div className="bg-[#2B0E10] text-[#D8BDBE] rounded-xl p-4 sm:p-5 border-t-2 border-[#5C1E23] flex flex-col items-center justify-center text-center space-y-1.5 mt-6">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded bg-white p-0.5 flex items-center justify-center shrink-0">
-            <img src="/logo-2.png" alt="BG Logo" className="w-full h-full object-contain" />
+            <img src={company?.logo || '/logo-2.png'} alt={company?.name || 'Company Logo'} className="w-full h-full object-contain" />
           </div>
           <span className="font-extrabold text-sm text-white tracking-wide font-mono">
-            BG GROUP <span className="text-xs font-normal text-rose-200">of Paint and Coating Consultant</span>
+            {company?.name || 'BG GROUP of Paint and Coating Consultant'}
           </span>
         </div>
         <div className="text-[11px] text-rose-200/90 font-medium">
-          Industrial Cost Estimation · Surface Protection · Coating Engineering
+          {company?.division || 'Industrial Cost Estimation · Surface Protection · Coating Engineering'}
         </div>
         <div className="text-[10px] text-rose-300/60 font-mono flex flex-wrap justify-center gap-x-2">
-          <span>E 103, Akash Echo Point, Bhimrad, Surat - 395007, Gujarat, India</span>
-          <span>|</span>
-          <span>+91 98258 10408</span>
-          <span>|</span>
-          <span>support@bgcoating.com</span>
-          <span>|</span>
-          <span>www.bgcoating.com</span>
+          <span>{[company?.address, company?.phone, company?.email, company?.website].filter(Boolean).join(' | ')}</span>
+          <span>·</span>
+          <span>&copy; {new Date().getFullYear()}</span>
         </div>
       </div>
 
